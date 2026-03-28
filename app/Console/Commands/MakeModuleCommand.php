@@ -2,11 +2,10 @@
 
 namespace App\Console\Commands;
 
-use App\Traits\HasInertiaModule;
 use Illuminate\Console\Command;
+use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Str;
-use InvalidArgumentException;
 
 // php artisan make:module <name>
 class MakeModuleCommand extends Command
@@ -22,6 +21,16 @@ class MakeModuleCommand extends Command
         if (File::exists($modulePath)) {
             $this->error("Module '{$name}' already exists.");
             return Command::FAILURE;
+        }
+
+        $moduleType = $this->choice('Is this module intended for the Web or as an API?', ['web', 'api'], 0);
+
+        if ($moduleType === 'api') {
+            if (!file_exists(base_path('routes/api.php'))) {
+                $this->info('API is not configured. Installing API features and Laravel Sanctum...');
+                Artisan::call('install:api', [], $this->getOutput());
+                $this->info('API features and Laravel Sanctum have been installed successfully.');
+            }
         }
 
         File::makeDirectory("{$modulePath}/Http/Controllers", 0755, true);
@@ -67,21 +76,40 @@ PHP;
 
         $providersFile = base_path('bootstrap/providers.php');
         $providerClass = "App\\Modules\\{$name}\\Providers\\{$name}ServiceProvider::class,";
-
         $content = File::get($providersFile);
 
-        if (! str_contains($content, $providerClass)) {
+        if (!str_contains($content, $providerClass)) {
             $content = str_replace("];", "    {$providerClass}\n];", $content);
             File::put($providersFile, $content);
         }
+        $useInertia = false;
 
-        $useInertia = $this->confirm(
-            "Generate Inertia Pages for module {$name}?",
-            true
-        );
-
-        if ($useInertia) {
+        if ($moduleType === 'api') {
             $controllerTemplate = <<<PHP
+<?php
+
+namespace App\\Modules\\{$name}\\Http\\Controllers;
+
+use App\Http\Controllers\Controller;
+use Illuminate\Http\Request;
+
+class {$name}Controller extends Controller
+{
+    public function index(Request \$request)
+    {
+        return response()->json([
+            'message' => 'API Module {$name} Loaded Successfully',
+            'data' => []
+        ]);
+    }
+}
+PHP;
+        } else {
+            $hasInertia = class_exists(\Inertia\Inertia::class) && class_exists(\App\Traits\HasInertiaModule::class);
+            $useInertia = $hasInertia ? $this->confirm("Generate Inertia Pages for module {$name}?", true) : false;
+
+            if ($useInertia) {
+                $controllerTemplate = <<<PHP
 <?php
 
 namespace App\\Modules\\{$name}\\Http\\Controllers;
@@ -97,8 +125,8 @@ class {$name}Controller extends Controller
     }
 }
 PHP;
-        } else {
-            $controllerTemplate = <<<PHP
+            } else {
+                $controllerTemplate = <<<PHP
 <?php
 
 namespace App\\Modules\\{$name}\\Http\\Controllers;
@@ -113,46 +141,63 @@ class {$name}Controller extends Controller
     }
 }
 PHP;
+            }
         }
 
-        File::put(
-            "{$modulePath}/Http/Controllers/{$name}Controller.php",
-            $controllerTemplate
-        );
+        File::put("{$modulePath}/Http/Controllers/{$name}Controller.php", $controllerTemplate);
 
-        $routeUri  = Str::kebab($name);
+        $routeUri = Str::kebab($name);
         $routeName = Str::snake($name);
 
-        File::put(
-            "{$modulePath}/Routes/web.php",
-            <<<PHP
+        if ($moduleType === 'api') {
+            File::put(
+                "{$modulePath}/Routes/api.php",
+                <<<PHP
 <?php
 
 use Illuminate\Support\Facades\Route;
 use App\\Modules\\{$name}\\Http\\Controllers\\{$name}Controller;
 
-Route::prefix('{$routeUri}')
-    ->name('{$routeName}.')
+// Use 'api' prefix and 'api' middleware & 'auth:sanctum'
+Route::prefix('api/{$routeUri}')
+    ->middleware(['api', 'auth:sanctum'])
+    ->name('api.{$routeName}.')
     ->group(function () {
-        Route::get('/', [{$name}Controller::class, 'index'])
-            ->name('index');
+        Route::get('/', [{$name}Controller::class, 'index'])->name('index');
     });
 PHP
-        );
-
-        File::put(
-            "{$modulePath}/Routes/api.php",
-            "<?php\n\nuse Illuminate\Support\Facades\Route;\n\n// API routes for {$name}\n"
-        );
-
-        if ($useInertia) {
-            HasInertiaModule::generateInertiaStructure($name);
-            $this->info("Inertia pages generated.");
+            );
+            File::put("{$modulePath}/Routes/web.php", "<?php\n\n// Web routes not used in API mode\n");
         } else {
             File::put(
-                "{$modulePath}/Resources/views/index.blade.php",
-                "<h1>{$name} Module Loaded Successfully</h1>"
+                "{$modulePath}/Routes/web.php",
+                <<<PHP
+<?php
+
+use Illuminate\Support\Facades\Route;
+use App\\Modules\\{$name}\\Http\\Controllers\\{$name}Controller;
+
+Route::middleware(['web'])
+    ->prefix('{$routeUri}')
+    ->name('{$routeName}.')
+    ->group(function () {
+        Route::get('/', [{$name}Controller::class, 'index'])->name('index');
+    });
+PHP
             );
+            File::put("{$modulePath}/Routes/api.php", "<?php\n\n// API routes not used in Web mode\n");
+        }
+        
+        if ($moduleType === 'web') {
+            if ($useInertia) {
+                \App\Traits\HasInertiaModule::generateInertiaStructure($name);
+                $this->info("Inertia pages generated.");
+            } else {
+                File::put(
+                    "{$modulePath}/resources/views/index.blade.php",
+                    "<h1>{$name} Web Module Loaded Successfully</h1>"
+                );
+            }
         }
 
         $this->info("Module '{$name}' has been successfully created.");
