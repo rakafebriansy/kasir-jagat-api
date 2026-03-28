@@ -66,8 +66,45 @@ PHP;
         File::put($filePath, $stub);
         
         $this->info("Created: $filePath");
-        $this->warn("Don't forget to add 'HandleInertiaRequests' middleware to your 'web' middleware group in app/Http/Kernel.php!");
+
+        $this->registerMiddleware();
+
         $this->info('Inertia setup completed successfully.');
+    }
+
+    protected function registerMiddleware()
+    {
+        $bootstrapAppPath = base_path('bootstrap/app.php');
+
+        if (!File::exists($bootstrapAppPath)) {
+            $this->warn("File bootstrap/app.php is not found. Please register the middleware manually.");
+            return;
+        }
+
+        $content = File::get($bootstrapAppPath);
+
+        if (str_contains($content, 'HandleInertiaRequests::class')) {
+            $this->info('Middleware HandleInertiaRequests is already registered at bootstrap/app.php.');
+            return;
+        }
+
+        $middlewareSnippet = <<<PHP
+\$middleware->web(append: [
+            \App\Http\Middleware\HandleInertiaRequests::class,
+        ]);
+PHP;
+
+        $search = '->withMiddleware(function (Middleware $middleware) {';
+
+        if (str_contains($content, $search)) {
+            $replace = $search . "\n        " . $middlewareSnippet;
+            $content = str_replace($search, $replace, $content);
+            
+            File::put($bootstrapAppPath, $content);
+            $this->info("HandleInertiaRequests middleware registered to bootstrap/app.php.");
+        } else {
+            $this->warn("withMiddleware block not found in bootstrap/app.php. Please add manually.");
+        }
     }
 
     protected function runShellCommand(array $command)

@@ -1,0 +1,59 @@
+<?php
+
+namespace App\Modules\Core\Http\Controllers;
+
+use App\Http\Controllers\Controller;
+use App\Modules\Core\Models\Outlet;
+use Illuminate\Http\Request;
+use OpenApi\Annotations as OA;
+
+class OutletController extends Controller
+{
+    /**
+     * @OA\Post(
+     * path="/api/core/outlets",
+     * summary="Create a new outlet",
+     * description="Add a new physical branch or store to an existing tenant.",
+     * tags={"Core - Outlet"},
+     * @OA\RequestBody(
+     * required=true,
+     * @OA\JsonContent(
+     * required={"tenant_id", "name"},
+     * @OA\Property(property="tenant_id", type="string", format="uuid", example="9b1deb4d-3b7d-4bad-9bdd-2b0d7b3dcb6d"),
+     * @OA\Property(property="name", type="string", example="North Branch Wholesale"),
+     * @OA\Property(property="address", type="string", example="123 Wholesale Street, North District")
+     * )
+     * ),
+     * @OA\Response(
+     * response="201",
+     * description="Outlet created successfully",
+     * @OA\JsonContent(
+     * @OA\Property(property="message", type="string", example="Outlet successfully added"),
+     * @OA\Property(property="data", ref="#/components/schemas/Outlet")
+     * )
+     * ),
+     * @OA\Response(
+     * response="422",
+     * description="Validation Error",
+     * @OA\JsonContent(
+     * @OA\Property(property="message", type="string", example="The selected tenant id is invalid.")
+     * )
+     * )
+     * )
+     */
+    public function store(Request $request)
+    {
+        $validatedData = $request->validate([
+            'tenant_id' => 'required|uuid|exists:tenants,id',
+            'name'      => 'required|string|max:255',
+            'address'   => 'nullable|string',
+        ]);
+
+        $outlet = Outlet::create($validatedData);
+
+        return response()->json([
+            'message' => 'Outlet successfully added',
+            'data'    => $outlet
+        ], 201);
+    }
+}

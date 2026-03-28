@@ -1,0 +1,255 @@
+{
+    "openapi": "3.0.0",
+    "info": {
+        "title": "Wholesale ERP API",
+        "description": "API Documentation for Multi-Outlet Wholesale System",
+        "version": "1.0.0"
+    },
+    "servers": [
+        {
+            "url": "http://localhost:8000",
+            "description": "Localhost Server"
+        }
+    ],
+    "paths": {
+        "/api/core/outlets": {
+            "post": {
+                "tags": [
+                    "Core - Outlet"
+                ],
+                "summary": "Create a new outlet",
+                "description": "Add a new physical branch or store to an existing tenant.",
+                "operationId": "78e14f2df3779b308f013e6098fbd0b3",
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "required": [
+                                    "tenant_id",
+                                    "name"
+                                ],
+                                "properties": {
+                                    "tenant_id": {
+                                        "type": "string",
+                                        "format": "uuid",
+                                        "example": "9b1deb4d-3b7d-4bad-9bdd-2b0d7b3dcb6d"
+                                    },
+                                    "name": {
+                                        "type": "string",
+                                        "example": "North Branch Wholesale"
+                                    },
+                                    "address": {
+                                        "type": "string",
+                                        "example": "123 Wholesale Street, North District"
+                                    }
+                                },
+                                "type": "object"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "201": {
+                        "description": "Outlet created successfully",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "example": "Outlet successfully added"
+                                        },
+                                        "data": {
+                                            "$ref": "#/components/schemas/Outlet"
+                                        }
+                                    },
+                                    "type": "object"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "Validation Error",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "example": "The selected tenant id is invalid."
+                                        }
+                                    },
+                                    "type": "object"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/api/core/tenants": {
+            "get": {
+                "tags": [
+                    "Core - Tenant"
+                ],
+                "summary": "Retrieve all tenants",
+                "description": "Get a list of all registered companies/tenants along with their outlets.",
+                "operationId": "f6449d8f0d6f42b3d8b29a4bbbf96b39",
+                "responses": {
+                    "200": {
+                        "description": "Successful operation",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "properties": {
+                                        "data": {
+                                            "type": "array",
+                                            "items": {
+                                                "$ref": "#/components/schemas/Tenant"
+                                            }
+                                        }
+                                    },
+                                    "type": "object"
+                                }
+                            }
+                        }
+                    }
+                }
+            },
+            "post": {
+                "tags": [
+                    "Core - Tenant"
+                ],
+                "summary": "Register a new tenant",
+                "description": "Create a new company/tenant in the system.",
+                "operationId": "907ca6a3aa78926b492df043444c31bc",
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "required": [
+                                    "name"
+                                ],
+                                "properties": {
+                                    "name": {
+                                        "type": "string",
+                                        "example": "PT Grosir Nusantara"
+                                    },
+                                    "is_active": {
+                                        "type": "boolean",
+                                        "example": true
+                                    }
+                                },
+                                "type": "object"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "201": {
+                        "description": "Tenant created successfully",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "example": "Tenant successfully registered"
+                                        },
+                                        "data": {
+                                            "$ref": "#/components/schemas/Tenant"
+                                        }
+                                    },
+                                    "type": "object"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "Validation Error",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "example": "The name field is required."
+                                        }
+                                    },
+                                    "type": "object"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    },
+    "components": {
+        "schemas": {
+            "Outlet": {
+                "title": "Outlet Model",
+                "description": "Physical Branch Entity",
+                "properties": {
+                    "id": {
+                        "type": "string",
+                        "format": "uuid",
+                        "example": "1c2deb4d-3b7d-4bad-9bdd-2b0d7b3dcb6d"
+                    },
+                    "tenant_id": {
+                        "type": "string",
+                        "format": "uuid",
+                        "example": "9b1deb4d-3b7d-4bad-9bdd-2b0d7b3dcb6d"
+                    },
+                    "name": {
+                        "type": "string",
+                        "example": "North Branch"
+                    },
+                    "address": {
+                        "type": "string",
+                        "example": "123 Wholesale St"
+                    }
+                },
+                "type": "object"
+            },
+            "Tenant": {
+                "title": "Tenant Model",
+                "description": "Company Entity",
+                "properties": {
+                    "id": {
+                        "type": "string",
+                        "format": "uuid",
+                        "example": "9b1deb4d-3b7d-4bad-9bdd-2b0d7b3dcb6d"
+                    },
+                    "name": {
+                        "type": "string",
+                        "example": "PT Grosir Nusantara"
+                    },
+                    "is_active": {
+                        "type": "boolean",
+                        "example": true
+                    }
+                },
+                "type": "object"
+            }
+        },
+        "securitySchemes": {
+            "bearerAuth": {
+                "type": "http",
+                "scheme": "bearer"
+            }
+        }
+    },
+    "tags": [
+        {
+            "name": "Core - Outlet",
+            "description": "Core - Outlet"
+        },
+        {
+            "name": "Core - Tenant",
+            "description": "Core - Tenant"
+        }
+    ]
+}

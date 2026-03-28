@@ -33,12 +33,30 @@ class MakeModuleCommand extends Command
             }
         }
 
-        File::makeDirectory("{$modulePath}/Http/Controllers", 0755, true);
-        File::makeDirectory("{$modulePath}/Models", 0755, true);
-        File::makeDirectory("{$modulePath}/database/migrations", 0755, true);
-        File::makeDirectory("{$modulePath}/Providers", 0755, true);
-        File::makeDirectory("{$modulePath}/resources/views", 0755, true);
-        File::makeDirectory("{$modulePath}/Routes", 0755, true);
+        $baseModulePath = app_path('Modules');
+        if (!File::isDirectory($baseModulePath)) {
+            File::makeDirectory($baseModulePath, 0755, true);
+        }
+
+        if (!File::isDirectory($modulePath)) {
+            File::makeDirectory($modulePath, 0755, true);
+        }
+
+        $directories = [
+            'Http/Controllers',
+            'Models',
+            'database/migrations',
+            'Providers',
+            'resources/views',
+            'Routes'
+        ];
+
+        foreach ($directories as $dir) {
+            $path = "{$modulePath}/{$dir}";
+            if (!File::isDirectory($path)) {
+                File::makeDirectory($path, 0755, true);
+            }
+        }
 
         $providerTemplate = <<<PHP
 <?php
@@ -105,10 +123,14 @@ class {$name}Controller extends Controller
 }
 PHP;
         } else {
-            $hasInertia = class_exists(\Inertia\Inertia::class) && class_exists(\App\Traits\HasInertiaModule::class);
-            $useInertia = $hasInertia ? $this->confirm("Generate Inertia Pages for module {$name}?", true) : false;
+            $useInertia = $this->confirm("Generate Inertia Pages for module {$name}?", true);
 
             if ($useInertia) {
+                if (!class_exists(\Inertia\Inertia::class)) {
+                    $this->info("Inertia was not detected. Executing module:setup-inertia...");
+                    Artisan::call('module:setup-inertia', [], $this->getOutput());
+                }
+
                 $controllerTemplate = <<<PHP
 <?php
 
@@ -158,7 +180,6 @@ PHP;
 use Illuminate\Support\Facades\Route;
 use App\\Modules\\{$name}\\Http\\Controllers\\{$name}Controller;
 
-// Use 'api' prefix and 'api' middleware & 'auth:sanctum'
 Route::prefix('api/{$routeUri}')
     ->middleware(['api', 'auth:sanctum'])
     ->name('api.{$routeName}.')
@@ -189,7 +210,7 @@ PHP
         }
         
         if ($moduleType === 'web') {
-            if ($useInertia) {
+            if ($useInertia && class_exists(\App\Traits\HasInertiaModule::class)) {
                 \App\Traits\HasInertiaModule::generateInertiaStructure($name);
                 $this->info("Inertia pages generated.");
             } else {

@@ -1,0 +1,12 @@
+Error: Required @OA\PathItem() not found
+#0 D:\CINTA_CODING\github-repo\kasir-jagat-api\vendor\laravel\framework\src\Illuminate\Foundation\Bootstrap\HandleExceptions.php(258): Illuminate\Foundation\Bootstrap\HandleExceptions->handleError(512, 'Required @OA\\Pa...', 'D:\\CINTA_CODING...', 23)
+#1 [internal function]: Illuminate\Foundation\Bootstrap\HandleExceptions->Illuminate\Foundation\Bootstrap\{closure}(512, 'Required @OA\\Pa...', 'D:\\CINTA_CODING...', 23)
+#2 D:\CINTA_CODING\github-repo\kasir-jagat-api\vendor\zircote\swagger-php\src\Loggers\DefaultLogger.php(23): trigger_error('Required @OA\\Pa...', 512)
+#3 D:\CINTA_CODING\github-repo\kasir-jagat-api\vendor\psr\log\src\LoggerTrait.php(61): OpenApi\Loggers\DefaultLogger->log('warning', 'Required @OA\\Pa...', Array)
+#4 D:\CINTA_CODING\github-repo\kasir-jagat-api\vendor\zircote\swagger-php\src\Annotations\OpenApi.php(178): Psr\Log\AbstractLogger->warning('Required @OA\\Pa...')
+#5 D:\CINTA_CODING\github-repo\kasir-jagat-api\vendor\zircote\swagger-php\src\Analysis.php(392): OpenApi\Annotations\OpenApi->validate()
+#6 D:\CINTA_CODING\github-repo\kasir-jagat-api\vendor\zircote\swagger-php\src\Generator.php(408): OpenApi\Analysis->validate()
+#7 D:\CINTA_CODING\github-repo\kasir-jagat-api\vendor\darkaonline\l5-swagger\src\Generator.php(177): OpenApi\Generator->generate(Object(OpenApi\SourceFinder), Object(OpenApi\Analysis))
+#8 D:\CINTA_CODING\github-repo\kasir-jagat-api\vendor\darkaonline\l5-swagger\src\Generator.php(118): L5Swagger\Generator->scanFilesForDocumentation()
+#9 D:\CINTA_CODING\github-repo\kasir-jagat-api\test_l5.php(9): L5Swagger\Generator->generateDocs()
+#10 {main}

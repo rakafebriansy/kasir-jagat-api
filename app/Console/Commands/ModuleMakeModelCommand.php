@@ -33,9 +33,23 @@ class ModuleMakeModelCommand extends Command
             );
         }
 
-        $this->call('make:model', [
-            'name' => "Modules/{$module}/Models/{$name}",
-        ]);
+        $modelTemplate = <<<PHP
+<?php
+
+namespace App\Modules\\{$module}\Models;
+
+use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Model;
+
+class {$name} extends Model
+{
+    use HasFactory;
+
+    protected \$guarded = ['id'];
+}
+PHP;
+        File::ensureDirectoryExists(dirname($modelFile));
+        File::put($modelFile, $modelTemplate);
 
         $this->info(
             "Model {$name} has been successfully created in the {$module} module."

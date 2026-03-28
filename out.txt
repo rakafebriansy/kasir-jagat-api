@@ -1,0 +1,25 @@
+
+Scanning: app/Http/Controllers/Controller.php
+[debug] Analysing source: D:\CINTA_CODING\github-repo\kasir-jagat-api\app\Http\Controllers\Controller.php
+[warning] Required @OA\PathItem() not found
+
+Scanning: app/Modules/Core/Http/Controllers/TenantController.php
+[debug] Analysing source: D:\CINTA_CODING\github-repo\kasir-jagat-api\app\Modules\Core\Http\Controllers\TenantController.php
+[warning] Required @OA\Info() not found
+[warning] $ref "#/components/schemas/" not found for @OA\Items() in \App\Modules\Core\Http\Controllers\TenantController->index() in D:\CINTA_CODING\github-repo\kasir-jagat-api\app\Modules\Core\Http\Controllers\TenantController.php on line 27
+[warning] $ref "#/components/schemas/" not found for @OA\Property(property="data") in \App\Modules\Core\Http\Controllers\TenantController->store() in D:\CINTA_CODING\github-repo\kasir-jagat-api\app\Modules\Core\Http\Controllers\TenantController.php on line 64
+
+Scanning: app/Modules/Core/Http/Controllers/OutletController.php
+[debug] Analysing source: D:\CINTA_CODING\github-repo\kasir-jagat-api\app\Modules\Core\Http\Controllers\OutletController.php
+[warning] Required @OA\Info() not found
+[warning] $ref "#/components/schemas/" not found for @OA\Property(property="data") in \App\Modules\Core\Http\Controllers\OutletController->store() in D:\CINTA_CODING\github-repo\kasir-jagat-api\app\Modules\Core\Http\Controllers\OutletController.php on line 44
+
+Scanning: app/Modules/Core/Models/Tenant.php
+[debug] Analysing source: D:\CINTA_CODING\github-repo\kasir-jagat-api\app\Modules\Core\Models\Tenant.php
+[warning] Required @OA\PathItem() not found
+[warning] Required @OA\Info() not found
+
+Scanning: app/Modules/Core/Models/Outlet.php
+[debug] Analysing source: D:\CINTA_CODING\github-repo\kasir-jagat-api\app\Modules\Core\Models\Outlet.php
+[warning] Required @OA\PathItem() not found
+[warning] Required @OA\Info() not found

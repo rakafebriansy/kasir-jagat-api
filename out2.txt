@@ -1,0 +1,7 @@
+
+Scanning all together
+[debug] Analysing source: D:\CINTA_CODING\github-repo\kasir-jagat-api\app\Http\Controllers\Controller.php
+[debug] Analysing source: D:\CINTA_CODING\github-repo\kasir-jagat-api\app\Modules\Core\Http\Controllers\TenantController.php
+[debug] Analysing source: D:\CINTA_CODING\github-repo\kasir-jagat-api\app\Modules\Core\Http\Controllers\OutletController.php
+[debug] Analysing source: D:\CINTA_CODING\github-repo\kasir-jagat-api\app\Modules\Core\Models\Tenant.php
+[debug] Analysing source: D:\CINTA_CODING\github-repo\kasir-jagat-api\app\Modules\Core\Models\Outlet.php
