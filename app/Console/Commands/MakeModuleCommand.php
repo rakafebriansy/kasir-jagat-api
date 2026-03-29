@@ -180,8 +180,8 @@ PHP;
 use Illuminate\Support\Facades\Route;
 use App\\Modules\\{$name}\\Http\\Controllers\\{$name}Controller;
 
-Route::prefix('api/{$routeUri}')
-    ->middleware(['api', 'auth:sanctum'])
+Route::prefix('{$routeUri}')
+    ->middleware(['auth:sanctum'])
     ->name('api.{$routeName}.')
     ->group(function () {
         Route::get('/', [{$name}Controller::class, 'index'])->name('index');

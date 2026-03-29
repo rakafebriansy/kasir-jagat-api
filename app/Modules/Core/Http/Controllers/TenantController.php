@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Modules\Core\Models\Tenant;
 use Illuminate\Http\Request;
 use OpenApi\Annotations as OA;
+use Illuminate\Support\Facades\Log;
 
 class TenantController extends Controller
 {
@@ -26,8 +27,25 @@ class TenantController extends Controller
      */
     public function index()
     {
-        $tenants = Tenant::with('outlets')->get();
-        return response()->json(['data' => $tenants]);
+        try {
+            $tenants = \Illuminate\Support\Facades\DB::table('tenants')->get();
+            $outlets = \Illuminate\Support\Facades\DB::table('outlets')
+                ->whereIn('tenant_id', $tenants->pluck('id'))
+                ->get()
+                ->groupBy('tenant_id');
+                
+            foreach ($tenants as $tenant) {
+                $tenant->outlets = $outlets->get($tenant->id, []);
+            }
+            
+            return response()->json([
+                'message' => 'Data tenant berhasil diambil.',
+                'data' => $tenants
+            ]);
+        } catch (\Exception $e) {
+            Log::error('Index Tenant Error: ' . $e->getMessage());
+            return response()->json(['message' => 'Gagal mengambil data tenant: ' . $e->getMessage()], 500);
+        }
     }
 
     /**
@@ -68,11 +86,16 @@ class TenantController extends Controller
             'is_active' => 'boolean',
         ]);
 
-        $tenant = Tenant::create($validatedData);
-
-        return response()->json([
-            'message' => 'Tenant successfully registered',
-            'data'    => $tenant
-        ], 201);
+        try {
+            $tenant = Tenant::create($validatedData);
+            return response()->json([
+                'message' => 'Tenant berhasil didaftarkan.',
+                'data'    => $tenant
+            ], 201);
+        } catch (\Exception $e) {
+            Log::error('Tenant Creation Error: ' . $e->getMessage());
+            return response()->json(['message' => 'Gagal mendaftar tenant: ' . $e->getMessage()], 500);
+        }
     }
+
 }

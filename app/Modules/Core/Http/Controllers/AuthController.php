@@ -9,8 +9,7 @@ use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Log;
 
 class AuthController extends Controller
-{
-/**
+{    /**
      * @OA\Post(
      * path="/api/core/auth/login",
      * tags={"Core - Auth"},
@@ -49,14 +48,13 @@ class AuthController extends Controller
             'password' => 'required',
         ]);
 
+        $user = User::where('email', $request->email)->first();
+
+        if (!$user || !Hash::check($request->password, $user->password)) {
+            return response()->json(['message' => 'Email atau kata sandi salah.'], 401);
+        }
+
         try {
-            $user = User::where('email', $request->email)->first();
-
-            if (!$user || !Hash::check($request->password, $user->password)) {
-                return response()->json(['message' => 'Email atau kata sandi salah.'], 401);
-            }
-
-            $user->tokens()->delete();
             $token = $user->createToken('kasir-jagat-auth-token')->plainTextToken;
 
             return response()->json([
@@ -64,9 +62,13 @@ class AuthController extends Controller
                 'token' => $token,
                 'user' => $user
             ]);
-        } catch (\Exception $e) {
+
+        }
+        catch (\Exception $e) {
             Log::error('Login Error: ' . $e->getMessage());
-            return response()->json(['message' => 'Terjadi kesalahan pada server saat login: ' . $e->getMessage()], 500);
+            return response()->json([
+                'message' => 'Gagal memproses data: ' . $e->getMessage()
+            ], 500);
         }
     }
 
@@ -124,10 +126,10 @@ class AuthController extends Controller
     public function registerEmployee(Request $request)
     {
         $validated = $request->validate([
-            'name'         => 'required|string|max:255',
-            'email'        => 'required|email|unique:users,email',
-            'password'     => 'required|min:6',
-            'outlet_ids'   => 'required|array',
+            'name' => 'required|string|max:255',
+            'email' => 'required|email|unique:users,email',
+            'password' => 'required|min:6',
+            'outlet_ids' => 'required|array',
             'outlet_ids.*' => 'uuid|exists:outlets,id',
         ]);
 
@@ -135,10 +137,10 @@ class AuthController extends Controller
 
             $user = User::create([
                 'tenant_id' => auth()->user()->tenant_id,
-                'name'      => $validated['name'],
-                'email'     => $validated['email'],
-                'password'  => Hash::make($validated['password']),
-                'role'      => 'employee',
+                'name' => $validated['name'],
+                'email' => $validated['email'],
+                'password' => Hash::make($validated['password']),
+                'role' => 'employee',
             ]);
 
             $user->accessibleOutlets()->attach($validated['outlet_ids']);
@@ -146,9 +148,10 @@ class AuthController extends Controller
 
             return response()->json([
                 'message' => 'Karyawan berhasil didaftarkan.',
-                'data'    => $user
+                'data' => $user
             ], 201);
-        } catch (\Exception $e) {
+        }
+        catch (\Exception $e) {
             Log::error('Register Employee Error: ' . $e->getMessage());
             return response()->json(['message' => 'Gagal mendaftarkan karyawan: ' . $e->getMessage()], 500);
         }

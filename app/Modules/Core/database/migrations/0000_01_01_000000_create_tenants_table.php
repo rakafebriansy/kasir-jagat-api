@@ -14,7 +14,7 @@ return new class extends Migration
         Schema::create('tenants', function (Blueprint $table) {
             $table->uuid('id')->primary();
             $table->string('name');
-            $table->string('is_active');
+            $table->boolean('is_active');
             $table->timestamps();
         });
     }

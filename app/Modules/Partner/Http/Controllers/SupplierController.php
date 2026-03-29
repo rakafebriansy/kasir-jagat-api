@@ -29,7 +29,9 @@ class SupplierController extends Controller
     public function index()
     {
         try {
-            $suppliers = Supplier::where('tenant_id', auth()->user()->tenant_id)->get();
+            $suppliers = \Illuminate\Support\Facades\DB::table('suppliers')
+                ->where('tenant_id', auth()->user()->tenant_id)
+                ->get();
             return response()->json([
                 'message' => 'Data pemasok berhasil diambil.',
                 'data' => $suppliers

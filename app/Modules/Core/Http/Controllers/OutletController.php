@@ -49,11 +49,16 @@ class OutletController extends Controller
             'address'   => 'nullable|string',
         ]);
 
-        $outlet = Outlet::create($validatedData);
+        try {
+            $outlet = Outlet::create($validatedData);
 
-        return response()->json([
-            'message' => 'Outlet successfully added',
-            'data'    => $outlet
-        ], 201);
+            return response()->json([
+                'message' => 'Outlet berhasil ditambahkan.',
+                'data'    => $outlet
+            ], 201);
+        } catch (\Exception $e) {
+            \Illuminate\Support\Facades\Log::error('Outlet Creation Error: ' . $e->getMessage());
+            return response()->json(['message' => 'Gagal menambah outlet: ' . $e->getMessage()], 500);
+        }
     }
 }

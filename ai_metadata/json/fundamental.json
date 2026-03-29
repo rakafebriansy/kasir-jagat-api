@@ -1,0 +1,53 @@
+{
+  "_meta": {
+    "project_name": "Kasir Jagat API",
+    "description": "Multi-Tenant SaaS POS (Point of Sale) & ERP System",
+    "target_audience": "Indonesian Mobile App Users (Wholesale & Retail Businesses)",
+    "version": "1.0.0"
+  },
+  "project_vision": {
+    "primary_goal": "To build a highly scalable, secure, and modular SaaS ERP & POS system specifically tailored for Indonesian wholesale (grosir) and retail businesses with multiple outlets/branches.",
+    "core_philosophy": "Clean architecture, strict data isolation per tenant, and readiness for future expansions (offline-first mobile POS, advanced SCM, CRM, and automated promotions).",
+    "user_experience": "Backend API must be English-standard for developers, but provide 100% localized Indonesian responses for the mobile frontend to ensure seamless user experience."
+  },
+  "core_features": {
+    "multi_tenant_management": "A centralized system where a 'Tenant' (Business Owner) can manage multiple 'Outlets' (Branches) and assign specific 'Employees' to specific branches.",
+    "identity_and_access": "Role-based access control (RBAC). Tenants have global access; Employees are restricted to assigned outlets. All user access is governed by secure Sanctum tokens. SaaS application management is strictly isolated using a dedicated 'superadmin' guard.",
+    "partner_management": "Dedicated tracking for 'Customers' (for loyalty & price tiering) and 'Suppliers' (for purchasing & payables). Kept decoupled from system users.",
+    "product_and_inventory": "Planned feature. Will handle complex wholesale product variants, multi-warehouse stock tracking, and real-time inventory sync.",
+    "sales_and_transactions": "Planned feature. Will handle POS operations, wholesale pricing logic, discounts, and payment processing."
+  },
+  "architecture_rules": {
+    "modularity": "System is divided into Modules (e.g., Core, Partners, Inventory, Sales) to prevent monolithic coupling.",
+    "core_module": "Handles Tenants, Outlets, Users, Superadmins, and Authentication. It acts as the central gatekeeper, utilizing separate auth guards for operational users and system administrators.",
+    "partners_module": "Handles Customers and Suppliers. Kept separate from Users to allow future CRM/SCM expansions.",
+    "multi_tenancy": "All operational data MUST be scoped by `tenant_id`. NEVER trust client payload for `tenant_id`. Always extract it via `auth()->user()->tenant_id`."
+  },
+  "database_rules": {
+    "primary_keys": "All tables use UUIDs (`$table->uuid('id')->primary()`).",
+    "foreign_keys": "All foreign keys must be UUIDs (`$table->foreignUuid('column')->constrained()->cascadeOnDelete()`).",
+    "users_table": "Strictly for operational users. Uses an ENUM `role` ('tenant', 'employee') to distinguish owners from staff. The `tenant_id` column MUST be NOT NULL.",
+    "superadmins_table": "A dedicated table for SaaS owners/administrators. Completely separated from the `users` table to guarantee strict tenant data isolation."
+  },
+  "controller_and_logic_rules": {
+    "validation_placement": "Validation (`$request->validate`) MUST be placed OUTSIDE the `try-catch` block so Laravel automatically handles 422 responses.",
+    "query_placement": "Database queries for checking existence (e.g., `where('id', $id)->first()`) MUST be OUTSIDE the `try-catch` block. If not found, return a custom 404 JSON response.",
+    "try_catch_execution": "Only actual database mutations (`create`, `update`, `delete`) and complex logic belong INSIDE the `try-catch` block.",
+    "error_logging": "Every `catch (\\Exception $e)` block MUST include `Log::error('Context: ' . $e->getMessage());` before returning the response.",
+    "query_optimization": "Use DB::table() and optimized queries instead of Eloquent models for pure SELECT queries to improve performance. Only use Eloquent models for mutations."
+  },
+  "language_and_response_rules": {
+    "swagger_annotations": "ALL Swagger tags, summaries, descriptions, and property names MUST be in ENGLISH.",
+    "api_response_messages": "ALL response messages returned in the JSON payload (e.g., `{'message': '...'}`) MUST be in INDONESIAN, as they will be displayed directly to local mobile users.",
+    "validation_messages": "Laravel's `lang/id/validation.php` is configured to return 422 validation errors in INDONESIAN.",
+    "not_found_messages": "404 errors must return INDONESIAN messages (e.g., 'Data tidak ditemukan.').",
+    "server_error_messages": "500 errors must return INDONESIAN messages with error context (e.g., 'Gagal memproses data: ' . $e->getMessage())."
+  },
+  "development_principles": {
+    "security_first": "Never expose sensitive data. Always validate user boundaries (tenant isolation).",
+    "documentation_driven": "Every new endpoint MUST be documented using L5-Swagger annotations immediately upon creation.",
+    "future_proofing": "Write code assuming the database will eventually hold millions of rows (e.g., proper indexing, avoiding N+1 query problems).",
+    "mandatory_testing": "Unit testing is strictly mandatory. Must add comprehensive tests in the 'tests' folder for all generated APIs. All tests must pass fully before the task is considered complete.",
+    "ai_issue_creation": "When creating issue prompts for junior developers or cheaper AI models, save the prompt as a markdown file inside 'ai_metadata/issues/' folder using the strict snake_case naming convention: '<issue_number>_<module>_<description>.md'."
+  }
+}

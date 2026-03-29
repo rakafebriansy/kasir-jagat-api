@@ -29,7 +29,9 @@ class CustomerController extends Controller
     public function index()
     {
     try {
-        $customers = Customer::where('tenant_id', auth()->user()->tenant_id)->get();
+            $customers = \Illuminate\Support\Facades\DB::table('customers')
+                ->where('tenant_id', auth()->user()->tenant_id)
+                ->get();
             return response()->json([
                 'message' => 'Data pelanggan berhasil diambil.',
                 'data' => $customers
