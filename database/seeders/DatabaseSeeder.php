@@ -13,8 +13,13 @@ class DatabaseSeeder extends Seeder
      */
     public function run(): void
     {
-        // User::factory(10)->create();
-
-        $this->call([]);
+        $this->call([
+            \App\Modules\Core\database\seeders\TenantSeeder::class,
+            \App\Modules\Core\database\seeders\OutletSeeder::class,
+            UserSeeder::class,
+            \App\Modules\MasterData\database\seeders\UomSeeder::class,
+            \App\Modules\MasterData\database\seeders\CategorySeeder::class,
+            \App\Modules\MasterData\database\seeders\ItemSeeder::class,
+        ]);
     }
 }

@@ -67,6 +67,6 @@ class User extends Authenticatable
     }
     
     public function accessibleOutlets() { 
-        return $this->belongsToMany(Outlet::class); 
+        return $this->belongsToMany(Outlet::class, 'outlet_users'); 
     }
 }

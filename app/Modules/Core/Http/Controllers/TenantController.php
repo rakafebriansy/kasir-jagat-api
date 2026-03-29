@@ -16,6 +16,7 @@ class TenantController extends Controller
      * summary="Retrieve all tenants",
      * description="Get a list of all registered companies/tenants along with their outlets.",
      * tags={"Core - Tenant"},
+     * security={{"bearerAuth": {}}},
      * @OA\Response(
      * response="200",
      * description="Successful operation",
@@ -54,6 +55,7 @@ class TenantController extends Controller
      * summary="Register a new tenant",
      * description="Create a new company/tenant in the system.",
      * tags={"Core - Tenant"},
+     * security={{"bearerAuth": {}}},
      * @OA\RequestBody(
      * required=true,
      * @OA\JsonContent(

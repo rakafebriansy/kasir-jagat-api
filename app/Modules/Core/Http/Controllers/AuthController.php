@@ -19,8 +19,8 @@ class AuthController extends Controller
      * required=true,
      * @OA\JsonContent(
      * required={"email", "password"},
-     * @OA\Property(property="email", type="string", format="email", example="admin@kasirjagat.com"),
-     * @OA\Property(property="password", type="string", format="password", example="secret123")
+     * @OA\Property(property="email", type="string", format="email", example="owner@grosir.com"),
+     * @OA\Property(property="password", type="string", format="password", example="password123")
      * )
      * ),
      * @OA\Response(

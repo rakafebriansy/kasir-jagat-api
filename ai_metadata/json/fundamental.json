@@ -37,7 +37,7 @@
     "query_optimization": "Use DB::table() and optimized queries instead of Eloquent models for pure SELECT queries to improve performance. Only use Eloquent models for mutations."
   },
   "language_and_response_rules": {
-    "swagger_annotations": "ALL Swagger tags, summaries, descriptions, and property names MUST be in ENGLISH.",
+    "swagger_annotations": "ALL Swagger tags, summaries, descriptions, and property names MUST be in ENGLISH. You MUST provide complete Request and Response JSON examples (@OA\\JsonContent) for EVERY endpoint to avoid missing documentations.",
     "api_response_messages": "ALL response messages returned in the JSON payload (e.g., `{'message': '...'}`) MUST be in INDONESIAN, as they will be displayed directly to local mobile users.",
     "validation_messages": "Laravel's `lang/id/validation.php` is configured to return 422 validation errors in INDONESIAN.",
     "not_found_messages": "404 errors must return INDONESIAN messages (e.g., 'Data tidak ditemukan.').",
@@ -45,9 +45,10 @@
   },
   "development_principles": {
     "security_first": "Never expose sensitive data. Always validate user boundaries (tenant isolation).",
-    "documentation_driven": "Every new endpoint MUST be documented using L5-Swagger annotations immediately upon creation.",
+    "documentation_driven": "Every new endpoint MUST be documented using L5-Swagger annotations immediately upon creation, complete with sample payloads and possible response structures.",
+    "seeding_requirement": "Whenever generating new modules, you MUST create comprehensive Seeders providing at least 20 realistic rows. Seeders MUST be separated by table in their respective module folders (e.g., 'app/Modules/<Module>/database/seeders/<Table>Seeder.php'), except for 'UserSeeder.php', which remains in the global 'database/seeders/' directory.",
     "future_proofing": "Write code assuming the database will eventually hold millions of rows (e.g., proper indexing, avoiding N+1 query problems).",
     "mandatory_testing": "Unit testing is strictly mandatory. Must add comprehensive tests in the 'tests' folder for all generated APIs. All tests must pass fully before the task is considered complete.",
-    "ai_issue_creation": "When creating issue prompts for junior developers or cheaper AI models, save the prompt as a markdown file inside 'ai_metadata/issues/' folder using the strict snake_case naming convention: '<issue_number>_<module>_<description>.md'."
+    "ai_issue_creation": "When creating issue prompts for junior developers or cheaper AI models, save the prompt as a markdown file inside 'ai_metadata/issues/' folder using the strict snake_case naming convention: '<issue_number>_<module>_<description>.md'. The prompt MUST instruct the AI to always provide a complete ERD (Entity Relationship Diagram) in its implementation plan, detailing all columns, data types, and the rationalization for the design choices."
   }
 }

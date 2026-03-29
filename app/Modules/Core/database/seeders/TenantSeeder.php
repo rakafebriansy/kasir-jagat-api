@@ -1,17 +1,17 @@
 <?php
 
-namespace App\Modules\Core\Database\Seeders;
+namespace App\Modules\Core\database\seeders;
 
-use Illuminate\Database\Console\Seeds\WithoutModelEvents;
+use App\Modules\Core\Models\Tenant;
 use Illuminate\Database\Seeder;
 
 class TenantSeeder extends Seeder
 {
-    /**
-     * Run the database seeds.
-     */
     public function run(): void
     {
-        //
+        Tenant::updateOrCreate(
+            ['name' => 'PT Grosir Nusantara'],
+            ['is_active' => true]
+        );
     }
 }

@@ -15,6 +15,7 @@ class OutletController extends Controller
      * summary="Create a new outlet",
      * description="Add a new physical branch or store to an existing tenant.",
      * tags={"Core - Outlet"},
+     * security={{"bearerAuth": {}}},
      * @OA\RequestBody(
      * required=true,
      * @OA\JsonContent(
