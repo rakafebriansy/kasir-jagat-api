@@ -3,14 +3,28 @@
 namespace App\Models;
 
 // use Illuminate\Contracts\Auth\MustVerifyEmail;
-use Illuminate\Database\Eloquent\Factories\HasFactory;
+use App\Modules\Core\Models\Outlet;
+use App\Modules\Core\Models\Tenant;
+use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
+use Laravel\Sanctum\HasApiTokens;
 
+/**
+ * @OA\Schema(
+ * schema="User",
+ * title="User Model",
+ * description="Employee or Owner Entity",
+ * @OA\Property(property="id", type="string", format="uuid", example="550e8400-e29b-41d4-a716-446655440000"),
+ * @OA\Property(property="tenant_id", type="string", format="uuid", example="9b1deb4d-3b7d-4bad-9bdd-2b0d7b3dcb6d"),
+ * @OA\Property(property="name", type="string", example="Budi Cashier"),
+ * @OA\Property(property="email", type="string", example="budi@grosir.com"),
+ * @OA\Property(property="role", type="string", enum={"tenant", "employee"}, example="tenant")
+ * )
+ */
 class User extends Authenticatable
 {
-    /** @use HasFactory<\Database\Factories\UserFactory> */
-    use HasFactory, Notifiable;
+    use HasApiTokens, HasUuids, Notifiable;
 
     /**
      * The attributes that are mass assignable.
@@ -18,9 +32,11 @@ class User extends Authenticatable
      * @var list<string>
      */
     protected $fillable = [
+        'tenant_id',
         'name',
         'email',
         'password',
+        'role',
     ];
 
     /**
@@ -44,5 +60,13 @@ class User extends Authenticatable
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
         ];
+    }
+
+    public function tenant() { 
+        return $this->belongsTo(Tenant::class); 
+    }
+    
+    public function accessibleOutlets() { 
+        return $this->belongsToMany(Outlet::class); 
     }
 }
