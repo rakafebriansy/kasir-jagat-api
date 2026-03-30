@@ -7,4 +7,5 @@ return [
     App\Modules\MasterData\Providers\MasterDataServiceProvider::class,
     App\Modules\Inventory\Providers\InventoryServiceProvider::class,
     App\Modules\Sales\Providers\SalesServiceProvider::class,
+    App\Modules\Report\Providers\ReportServiceProvider::class,
 ];

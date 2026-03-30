@@ -136,6 +136,9 @@ class SalesOrderController extends Controller
                 ]);
             }
 
+            // [NEW] Record credit if order is not fully paid and has customer
+            \App\Modules\Report\Services\ReportService::recordSalesCredit($order);
+
             DB::commit();
 
             return response()->json([

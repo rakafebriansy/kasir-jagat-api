@@ -27,7 +27,7 @@ class StockAdjustmentTest extends TestCase
     {
         parent::setUp();
 
-        $this->tenant = Tenant::create(['name' => 'Test Tenant']);
+        $this->tenant = Tenant::create(['name' => 'Test Tenant', 'is_active' => true]);
         $this->user = User::create([
             'tenant_id' => $this->tenant->id,
             'name' => 'Test User',

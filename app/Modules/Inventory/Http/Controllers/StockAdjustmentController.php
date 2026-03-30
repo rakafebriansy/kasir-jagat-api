@@ -67,8 +67,8 @@ class StockAdjustmentController extends Controller
                 'tenant_id' => $tenantId,
                 'outlet_id' => $validated['outlet_id'],
                 'adjustment_date' => $validated['adjustment_date'],
-                'reason' => $validated['reason'],
-                'notes' => $validated['notes'],
+                'reason' => $validated['reason'] ?? null,
+                'notes' => $validated['notes'] ?? null,
             ]);
 
             foreach ($validated['items'] as $itemData) {

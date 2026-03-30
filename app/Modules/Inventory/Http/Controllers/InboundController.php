@@ -71,12 +71,13 @@ class InboundController extends Controller
             $inbound = StockInbound::create([
                 'tenant_id' => $tenantId,
                 'outlet_id' => $validated['outlet_id'],
-                'supplier_id' => $validated['supplier_id'],
+                'supplier_id' => $validated['supplier_id'] ?? null,
                 'reference_number' => $validated['reference_number'],
                 'inbound_date' => $validated['inbound_date'],
-                'notes' => $validated['notes'],
+                'notes' => $validated['notes'] ?? null,
             ]);
 
+            $totalAmount = 0;
             foreach ($validated['items'] as $itemData) {
                 // 2. Create Inbound Line
                 StockInboundLine::create([
@@ -86,6 +87,8 @@ class InboundController extends Controller
                     'quantity' => $itemData['quantity'],
                     'cost_price' => $itemData['cost_price'] ?? null,
                 ]);
+
+                $totalAmount += ($itemData['quantity'] * ($itemData['cost_price'] ?? 0));
 
                 // 3. Update/Create Stock Balance
                 $stock = Stock::firstOrNew([
@@ -110,6 +113,9 @@ class InboundController extends Controller
                     'date' => now(),
                 ]);
             }
+
+            // [NEW] Record debt if supplier is present
+            \App\Modules\Report\Services\ReportService::recordInboundDebt($inbound, $totalAmount);
 
             DB::commit();
 

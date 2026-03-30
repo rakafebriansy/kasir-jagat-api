@@ -1,0 +1,126 @@
+<?php
+
+namespace Tests\Feature\Report;
+
+use App\Models\User;
+use App\Modules\Core\Models\Outlet;
+use App\Modules\Core\Models\Tenant;
+use App\Modules\Partner\Models\Customer;
+use App\Modules\Sales\Models\SalesOrder;
+use App\Modules\Report\Models\AccountReceivable;
+use App\Modules\Report\Services\ReportService;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\TestCase;
+use Laravel\Sanctum\Sanctum;
+
+class PayableReceivableTest extends TestCase
+{
+    use RefreshDatabase;
+
+    protected $tenant;
+    protected $user;
+    protected $customer;
+    protected $outlet;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        $this->tenant = Tenant::create(['name' => 'Report Test Tenant', 'is_active' => true]);
+        $this->user = User::create([
+            'tenant_id' => $this->tenant->id,
+            'name' => 'Test User',
+            'email' => 'report@example.com',
+            'password' => bcrypt('password'),
+            'role' => 'tenant'
+        ]);
+
+        $this->outlet = Outlet::create([
+            'tenant_id' => $this->tenant->id,
+            'name' => 'Report Outlet'
+        ]);
+
+        $this->customer = Customer::create([
+            'tenant_id' => $this->tenant->id,
+            'name' => 'Credit Customer'
+        ]);
+
+        Sanctum::actingAs($this->user);
+    }
+
+    public function test_sales_credit_is_automatically_created_for_unpaid_orders()
+    {
+        $order = SalesOrder::create([
+            'tenant_id' => $this->tenant->id,
+            'outlet_id' => $this->outlet->id,
+            'customer_id' => $this->customer->id,
+            'user_id' => $this->user->id,
+            'order_number' => 'TEST-CREDIT-01',
+            'date' => now()->toDateString(),
+            'subtotal' => 200000,
+            'total_amount' => 200000,
+            'payment_status' => 'unpaid',
+            'order_status' => 'confirmed',
+            'source' => 'manual'
+        ]);
+
+        // Explicit call to simulate integration logic in controller
+        ReportService::recordSalesCredit($order);
+
+        $this->assertDatabaseHas('account_receivables', [
+            'tenant_id' => $this->tenant->id,
+            'customer_id' => $this->customer->id,
+            'source_id' => $order->id,
+            'amount_due' => 200000,
+            'status' => 'unpaid'
+        ]);
+    }
+
+    public function test_partial_payment_updates_receivable_and_order_status()
+    {
+        $order = SalesOrder::create([
+            'tenant_id' => $this->tenant->id,
+            'outlet_id' => $this->outlet->id,
+            'customer_id' => $this->customer->id,
+            'user_id' => $this->user->id,
+            'order_number' => 'TEST-PAY-01',
+            'date' => now()->toDateString(),
+            'subtotal' => 100000,
+            'total_amount' => 100000,
+            'payment_status' => 'unpaid',
+            'order_status' => 'confirmed',
+            'source' => 'manual'
+        ]);
+
+        ReportService::recordSalesCredit($order);
+        $receivable = AccountReceivable::where('source_id', $order->id)->first();
+
+        // 1. Pay 40,000 (Partial)
+        $response = $this->postJson("/api/report/receivables/{$receivable->id}/pay", [
+            'amount' => 40000,
+            'payment_method' => 'cash',
+            'notes' => 'Cicilan 1'
+        ]);
+
+        $response->assertStatus(200);
+        $this->assertDatabaseHas('account_receivables', [
+            'id' => $receivable->id,
+            'amount_due' => 60000,
+            'status' => 'partial'
+        ]);
+        $this->assertEquals('partial', $order->fresh()->payment_status);
+
+        // 2. Pay remaining 60,000 (Full)
+        $this->postJson("/api/report/receivables/{$receivable->id}/pay", [
+            'amount' => 60000,
+            'payment_method' => 'cash'
+        ])->assertStatus(200);
+
+        $this->assertDatabaseHas('account_receivables', [
+            'id' => $receivable->id,
+            'amount_due' => 0,
+            'status' => 'paid'
+        ]);
+        $this->assertEquals('paid', $order->fresh()->payment_status);
+    }
+}
