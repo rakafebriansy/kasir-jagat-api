@@ -20,6 +20,7 @@ class DatabaseSeeder extends Seeder
             \App\Modules\MasterData\database\seeders\UomSeeder::class,
             \App\Modules\MasterData\database\seeders\CategorySeeder::class,
             \App\Modules\MasterData\database\seeders\ItemSeeder::class,
+            \App\Modules\Inventory\database\seeders\InventorySeeder::class,
         ]);
     }
 }

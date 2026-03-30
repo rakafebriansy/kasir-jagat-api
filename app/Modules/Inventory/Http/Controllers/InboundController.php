@@ -1,0 +1,129 @@
+<?php
+
+namespace App\Modules\Inventory\Http\Controllers;
+
+use App\Http\Controllers\Controller;
+use App\Modules\Inventory\Models\Stock;
+use App\Modules\Inventory\Models\StockHistory;
+use App\Modules\Inventory\Models\StockInbound;
+use App\Modules\Inventory\Models\StockInboundLine;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
+use OpenApi\Annotations as OA;
+
+class InboundController extends Controller
+{
+    /**
+     * @OA\Post(
+     *     path="/api/inventory/inbounds",
+     *     summary="Create stock inbound",
+     *     description="Process a new goods receiving (kulakan) to increase stock levels.",
+     *     tags={"Inventory - Inbounds"},
+     *     security={{"bearerAuth": {}}},
+     *     @OA\RequestBody(
+     *         required=true,
+     *         @OA\JsonContent(
+     *             required={"outlet_id", "reference_number", "inbound_date", "items"},
+     *             @OA\Property(property="outlet_id", type="string", format="uuid"),
+     *             @OA\Property(property="supplier_id", type="string", format="uuid", nullable=true),
+     *             @OA\Property(property="reference_number", type="string", example="INV/2024/001"),
+     *             @OA\Property(property="inbound_date", type="string", format="date", example="2024-03-30"),
+     *             @OA\Property(property="notes", type="string", nullable=true),
+     *             @OA\Property(property="items", type="array", @OA\Items(
+     *                 @OA\Property(property="item_id", type="string", format="uuid"),
+     *                 @OA\Property(property="item_variant_id", type="string", format="uuid", nullable=true),
+     *                 @OA\Property(property="quantity", type="number", format="float", example=10),
+     *                 @OA\Property(property="cost_price", type="number", format="float", example=15000)
+     *             ))
+     *         )
+     *     ),
+     *     @OA\Response(
+     *         response="201",
+     *         description="Inbound processed successfully",
+     *         @OA\JsonContent(
+     *             @OA\Property(property="message", type="string", example="Penerimaan barang berhasil diproses.")
+     *         )
+     *     )
+     * )
+     */
+    public function store(Request $request)
+    {
+        $tenantId = auth()->user()->tenant_id;
+
+        $validated = $request->validate([
+            'outlet_id' => 'required|uuid|exists:outlets,id',
+            'supplier_id' => 'nullable|uuid|exists:suppliers,id',
+            'reference_number' => 'required|string|max:50',
+            'inbound_date' => 'required|date',
+            'notes' => 'nullable|string',
+            'items' => 'required|array|min:1',
+            'items.*.item_id' => 'required|uuid|exists:items,id',
+            'items.*.item_variant_id' => 'nullable|uuid|exists:item_variants,id',
+            'items.*.quantity' => 'required|numeric|gt:0',
+            'items.*.cost_price' => 'nullable|numeric|min:0',
+        ]);
+
+        try {
+            DB::beginTransaction();
+
+            // 1. Create Inbound Header
+            $inbound = StockInbound::create([
+                'tenant_id' => $tenantId,
+                'outlet_id' => $validated['outlet_id'],
+                'supplier_id' => $validated['supplier_id'],
+                'reference_number' => $validated['reference_number'],
+                'inbound_date' => $validated['inbound_date'],
+                'notes' => $validated['notes'],
+            ]);
+
+            foreach ($validated['items'] as $itemData) {
+                // 2. Create Inbound Line
+                StockInboundLine::create([
+                    'stock_inbound_id' => $inbound->id,
+                    'item_id' => $itemData['item_id'],
+                    'item_variant_id' => $itemData['item_variant_id'] ?? null,
+                    'quantity' => $itemData['quantity'],
+                    'cost_price' => $itemData['cost_price'] ?? null,
+                ]);
+
+                // 3. Update/Create Stock Balance
+                $stock = Stock::firstOrNew([
+                    'tenant_id' => $tenantId,
+                    'outlet_id' => $validated['outlet_id'],
+                    'item_id' => $itemData['item_id'],
+                    'item_variant_id' => $itemData['item_variant_id'] ?? null,
+                ]);
+
+                $stock->quantity += $itemData['quantity'];
+                $stock->save();
+
+                // 4. Record History
+                StockHistory::create([
+                    'tenant_id' => $tenantId,
+                    'outlet_id' => $validated['outlet_id'],
+                    'item_id' => $itemData['item_id'],
+                    'item_variant_id' => $itemData['item_variant_id'] ?? null,
+                    'quantity_change' => $itemData['quantity'],
+                    'reference_type' => 'inbound',
+                    'reference_id' => $inbound->id,
+                    'date' => now(),
+                ]);
+            }
+
+            DB::commit();
+
+            return response()->json([
+                'message' => 'Penerimaan barang berhasil diproses.',
+                'data' => $inbound->load('lines')
+            ], 201);
+
+        } catch (\Exception $e) {
+            DB::rollBack();
+            Log::error('Inbound Processing Error: ' . $e->getMessage());
+            return response()->json([
+                'message' => 'Gagal memproses penerimaan barang: ' . $e->getMessage()
+            ], 500);
+        }
+    }
+}
