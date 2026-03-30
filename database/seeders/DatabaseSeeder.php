@@ -21,6 +21,7 @@ class DatabaseSeeder extends Seeder
             \App\Modules\MasterData\database\seeders\CategorySeeder::class,
             \App\Modules\MasterData\database\seeders\ItemSeeder::class,
             \App\Modules\Inventory\database\seeders\InventorySeeder::class,
+            \App\Modules\Sales\database\seeders\SalesSeeder::class,
         ]);
     }
 }
