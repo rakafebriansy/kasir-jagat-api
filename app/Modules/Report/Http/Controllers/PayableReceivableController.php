@@ -19,7 +19,13 @@ class PayableReceivableController extends Controller
      *     summary="List all customer credits (Piutang)",
      *     tags={"Report - A/R & A/P"},
      *     security={{"bearerAuth": {}}},
-     *     @OA\Response(response="200", description="Successful")
+     *     @OA\Response(
+     *         response="200", 
+     *         description="Successful",
+     *         @OA\JsonContent(
+     *             @OA\Property(property="data", type="array", @OA\Items(ref="#/components/schemas/AccountReceivable"))
+     *         )
+     *     )
      * )
      */
     public function indexReceivables(Request $request)
@@ -46,6 +52,44 @@ class PayableReceivableController extends Controller
     }
 
     /**
+     * @OA\Get(
+     *     path="/api/report/payables",
+     *     summary="List all supplier debts (Hutang)",
+     *     tags={"Report - A/R & A/P"},
+     *     security={{"bearerAuth": {}}},
+     *     @OA\Response(
+     *         response="200", 
+     *         description="Successful",
+     *         @OA\JsonContent(
+     *             @OA\Property(property="data", type="array", @OA\Items(ref="#/components/schemas/AccountPayable"))
+     *         )
+     *     )
+     * )
+     */
+    public function indexPayables(Request $request)
+    {
+        $tenantId = auth()->user()->tenant_id;
+        $status = $request->query('status');
+
+        $query = DB::table('account_payables')
+            ->join('suppliers', 'account_payables.supplier_id', '=', 'suppliers.id')
+            ->where('account_payables.tenant_id', $tenantId)
+            ->select([
+                'account_payables.*',
+                'suppliers.name as supplier_name'
+            ]);
+
+        if ($status) {
+            $query->where('account_payables.status', $status);
+        }
+
+        return response()->json([
+            'message' => 'Daftar hutang berhasil diambil.',
+            'data' => $query->paginate(20)
+        ]);
+    }
+
+    /**
      * @OA\Post(
      *     path="/api/report/receivables/{id}/pay",
      *     summary="Register a payment for a customer credit",
@@ -61,7 +105,11 @@ class PayableReceivableController extends Controller
      *             @OA\Property(property="notes", type="string", nullable=true)
      *         )
      *     ),
-     *     @OA\Response(response="200", description="Payment Registered")
+     *     @OA\Response(
+     *         response="200", 
+     *         description="Payment Registered",
+     *         @OA\JsonContent(ref="#/components/schemas/AccountReceivable")
+     *     )
      * )
      */
     public function payReceivable(Request $request, $id)
@@ -121,6 +169,78 @@ class PayableReceivableController extends Controller
             DB::rollBack();
             Log::error('PayReceivable Error: ' . $e->getMessage());
             return response()->json(['message' => 'Gagal mencatat pembayaran piutang: ' . $e->getMessage()], 500);
+        }
+    }
+
+    /**
+     * @OA\Post(
+     *     path="/api/report/payables/{id}/pay",
+     *     summary="Register a payment for a supplier debt",
+     *     tags={"Report - A/R & A/P"},
+     *     security={{"bearerAuth": {}}},
+     *     @OA\Parameter(name="id", in="path", required=true, @OA\Schema(type="string", format="uuid")),
+     *     @OA\RequestBody(
+     *         required=true,
+     *         @OA\JsonContent(
+     *             required={"amount", "payment_method"},
+     *             @OA\Property(property="amount", type="number", example=500000),
+     *             @OA\Property(property="payment_method", type="string", example="transfer"),
+     *             @OA\Property(property="notes", type="string", nullable=true)
+     *         )
+     *     ),
+     *     @OA\Response(response="200", description="Payment Registered")
+     * )
+     */
+    public function payPayable(Request $request, $id)
+    {
+        $tenantId = auth()->user()->tenant_id;
+        $payable = AccountPayable::where('tenant_id', $tenantId)->findOrFail($id);
+
+        if ($payable->status === 'paid') {
+            return response()->json(['message' => 'Hutang ini sudah lunas.'], 400);
+        }
+
+        $validated = $request->validate([
+            'amount' => 'required|numeric|min:1',
+            'payment_method' => 'required|string',
+            'notes' => 'nullable|string'
+        ]);
+
+        try {
+            DB::beginTransaction();
+
+            // 1. Log Payment
+            ReportPayment::create([
+                'tenant_id' => $tenantId,
+                'type' => 'payable',
+                'payable_id' => $payable->id,
+                'payment_method' => $validated['payment_method'],
+                'amount' => $validated['amount'],
+                'payment_date' => now()->toDateString(),
+                'notes' => $validated['notes'] ?? null
+            ]);
+
+            // 2. Update Payable status
+            $payable->amount_due -= $validated['amount'];
+            if ($payable->amount_due <= 0) {
+                $payable->amount_due = 0;
+                $payable->status = 'paid';
+            } else {
+                $payable->status = 'partial';
+            }
+            $payable->save();
+
+            DB::commit();
+
+            return response()->json([
+                'message' => 'Pembayaran hutang berhasil dicatat.',
+                'data' => $payable
+            ]);
+
+        } catch (\Exception $e) {
+            DB::rollBack();
+            Log::error('PayPayable Error: ' . $e->getMessage());
+            return response()->json(['message' => 'Gagal mencatat pembayaran hutang: ' . $e->getMessage()], 500);
         }
     }
 }

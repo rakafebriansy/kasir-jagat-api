@@ -9,6 +9,28 @@ use App\Modules\Partner\Models\Customer;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Model;
 
+/**
+ * @OA\Schema(
+ *     schema="SalesOrder",
+ *     title="Sales Order",
+ *     description="Sales Order model",
+ *     @OA\Property(property="id", type="string", format="uuid"),
+ *     @OA\Property(property="tenant_id", type="string", format="uuid"),
+ *     @OA\Property(property="outlet_id", type="string", format="uuid"),
+ *     @OA\Property(property="customer_id", type="string", format="uuid", nullable=true),
+ *     @OA\Property(property="user_id", type="string", format="uuid"),
+ *     @OA\Property(property="order_number", type="string", example="SO-2026-0001"),
+ *     @OA\Property(property="date", type="string", format="date", example="2026-03-30"),
+ *     @OA\Property(property="subtotal", type="number", format="float", example=100000),
+ *     @OA\Property(property="discount_amount", type="number", format="float", example=5000),
+ *     @OA\Property(property="total_amount", type="number", format="float", example=95000),
+ *     @OA\Property(property="payment_status", type="string", enum={"unpaid", "partial", "paid"}),
+ *     @OA\Property(property="order_status", type="string", enum={"draft", "confirmed", "cancelled", "cancellation_requested"}),
+ *     @OA\Property(property="source", type="string", enum={"pos", "manual"}),
+ *     @OA\Property(property="created_at", type="string", format="date-time"),
+ *     @OA\Property(property="updated_at", type="string", format="date-time")
+ * )
+ */
 class SalesOrder extends Model
 {
     use HasUuids;

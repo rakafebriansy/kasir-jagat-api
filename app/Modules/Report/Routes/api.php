@@ -13,6 +13,8 @@ Route::name('api.report.')->prefix('report')->middleware(['auth:sanctum'])->grou
     // A/R & A/P Management
     Route::get('receivables', [PayableReceivableController::class, 'indexReceivables']);
     Route::post('receivables/{id}/pay', [PayableReceivableController::class, 'payReceivable']);
+    Route::get('payables', [PayableReceivableController::class, 'indexPayables']);
+    Route::post('payables/{id}/pay', [PayableReceivableController::class, 'payPayable']);
 
     // Dashboard
     Route::get('dashboard/summary', [DashboardController::class, 'summary']);

@@ -412,6 +412,340 @@
                 ]
             }
         },
+        "/api/inventory/inbounds": {
+            "post": {
+                "tags": [
+                    "Inventory - Inbounds"
+                ],
+                "summary": "Create stock inbound",
+                "description": "Process a new goods receiving (kulakan) to increase stock levels.",
+                "operationId": "f7bc32aaba3d78a2c82abcc1b137696e",
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "required": [
+                                    "outlet_id",
+                                    "reference_number",
+                                    "inbound_date",
+                                    "items"
+                                ],
+                                "properties": {
+                                    "outlet_id": {
+                                        "type": "string",
+                                        "format": "uuid"
+                                    },
+                                    "supplier_id": {
+                                        "type": "string",
+                                        "format": "uuid",
+                                        "nullable": true
+                                    },
+                                    "reference_number": {
+                                        "type": "string",
+                                        "example": "INV/2024/001"
+                                    },
+                                    "inbound_date": {
+                                        "type": "string",
+                                        "format": "date",
+                                        "example": "2024-03-30"
+                                    },
+                                    "notes": {
+                                        "type": "string",
+                                        "nullable": true
+                                    },
+                                    "items": {
+                                        "type": "array",
+                                        "items": {
+                                            "properties": {
+                                                "item_id": {
+                                                    "type": "string",
+                                                    "format": "uuid"
+                                                },
+                                                "item_variant_id": {
+                                                    "type": "string",
+                                                    "format": "uuid",
+                                                    "nullable": true
+                                                },
+                                                "quantity": {
+                                                    "type": "number",
+                                                    "format": "float",
+                                                    "example": 10
+                                                },
+                                                "cost_price": {
+                                                    "type": "number",
+                                                    "format": "float",
+                                                    "example": 15000
+                                                }
+                                            },
+                                            "type": "object"
+                                        }
+                                    }
+                                },
+                                "type": "object"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "201": {
+                        "description": "Inbound processed successfully",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "example": "Penerimaan barang berhasil diproses."
+                                        }
+                                    },
+                                    "type": "object"
+                                }
+                            }
+                        }
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            }
+        },
+        "/api/inventory/adjustments": {
+            "post": {
+                "tags": [
+                    "Inventory - Adjustments"
+                ],
+                "summary": "Create stock adjustment (Opname)",
+                "description": "Process a new stock adjustment session to match system stock with physical count.",
+                "operationId": "2c4841e301f2a8978660532bde69a53d",
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "required": [
+                                    "outlet_id",
+                                    "adjustment_date",
+                                    "items"
+                                ],
+                                "properties": {
+                                    "outlet_id": {
+                                        "type": "string",
+                                        "format": "uuid"
+                                    },
+                                    "adjustment_date": {
+                                        "type": "string",
+                                        "format": "date",
+                                        "example": "2024-03-30"
+                                    },
+                                    "reason": {
+                                        "type": "string",
+                                        "example": "Stock Opname Tahunan"
+                                    },
+                                    "notes": {
+                                        "type": "string",
+                                        "nullable": true
+                                    },
+                                    "items": {
+                                        "type": "array",
+                                        "items": {
+                                            "properties": {
+                                                "item_id": {
+                                                    "type": "string",
+                                                    "format": "uuid"
+                                                },
+                                                "item_variant_id": {
+                                                    "type": "string",
+                                                    "format": "uuid",
+                                                    "nullable": true
+                                                },
+                                                "checked_quantity": {
+                                                    "type": "number",
+                                                    "format": "float",
+                                                    "example": 50
+                                                }
+                                            },
+                                            "type": "object"
+                                        }
+                                    }
+                                },
+                                "type": "object"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "201": {
+                        "description": "Adjustment processed successfully",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "example": "Penyesuaian stok berhasil disimpan."
+                                        }
+                                    },
+                                    "type": "object"
+                                }
+                            }
+                        }
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            }
+        },
+        "/api/inventory/stocks": {
+            "get": {
+                "tags": [
+                    "Inventory - Stocks"
+                ],
+                "summary": "Get current stock levels",
+                "description": "Retrieve physical stock quantities per outlet for storable products.",
+                "operationId": "e820eb86a50366f12b7a5c63d331d3e9",
+                "parameters": [
+                    {
+                        "name": "outlet_id",
+                        "in": "query",
+                        "description": "Filter by specific outlet UUID",
+                        "required": false,
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Successful stock listing",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "example": "Daftar stok berhasil diambil."
+                                        },
+                                        "data": {
+                                            "type": "array",
+                                            "items": {
+                                                "properties": {
+                                                    "id": {
+                                                        "type": "string",
+                                                        "format": "uuid"
+                                                    },
+                                                    "outlet_id": {
+                                                        "type": "string",
+                                                        "format": "uuid"
+                                                    },
+                                                    "item_id": {
+                                                        "type": "string",
+                                                        "format": "uuid"
+                                                    },
+                                                    "item_name": {
+                                                        "type": "string"
+                                                    },
+                                                    "variant_name": {
+                                                        "type": "string",
+                                                        "nullable": true
+                                                    },
+                                                    "quantity": {
+                                                        "type": "number",
+                                                        "format": "float"
+                                                    }
+                                                },
+                                                "type": "object"
+                                            }
+                                        }
+                                    },
+                                    "type": "object"
+                                }
+                            }
+                        }
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            }
+        },
+        "/api/inventory/stocks/{item_id}/history": {
+            "get": {
+                "tags": [
+                    "Inventory - Stocks"
+                ],
+                "summary": "Get item stock history",
+                "description": "Retrieve all stock movements for a specific item.",
+                "operationId": "56ae7bcff1a5402c75f23e1005b2a590",
+                "parameters": [
+                    {
+                        "name": "item_id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        }
+                    },
+                    {
+                        "name": "item_variant_id",
+                        "in": "query",
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Successful history listing",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "properties": {
+                                        "data": {
+                                            "type": "array",
+                                            "items": {
+                                                "properties": {
+                                                    "date": {
+                                                        "type": "string",
+                                                        "format": "date-time"
+                                                    },
+                                                    "quantity_change": {
+                                                        "type": "number"
+                                                    },
+                                                    "reference_type": {
+                                                        "type": "string"
+                                                    },
+                                                    "outlet_name": {
+                                                        "type": "string"
+                                                    }
+                                                },
+                                                "type": "object"
+                                            }
+                                        }
+                                    },
+                                    "type": "object"
+                                }
+                            }
+                        }
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            }
+        },
         "/api/master-data/categories": {
             "get": {
                 "tags": [
@@ -1655,6 +1989,726 @@
                     }
                 ]
             }
+        },
+        "/api/report/dashboard/summary": {
+            "get": {
+                "tags": [
+                    "Report - Analytics"
+                ],
+                "summary": "Get financial dashboard summary",
+                "operationId": "2a417883ab9fba281855b90637167c0f",
+                "responses": {
+                    "200": {
+                        "description": "Summary Data"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            }
+        },
+        "/api/report/exports/request": {
+            "post": {
+                "tags": [
+                    "Report - Exports"
+                ],
+                "summary": "Request a new financial report export",
+                "description": "Dispatches an async job to generate PDF/Excel and sends link to email. File expires in 30 minutes.",
+                "operationId": "f6534b3b215bd6aa80d59230baad429d",
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "required": [
+                                    "type",
+                                    "format"
+                                ],
+                                "properties": {
+                                    "type": {
+                                        "type": "string",
+                                        "example": "sales_summary"
+                                    },
+                                    "format": {
+                                        "type": "string",
+                                        "example": "pdf"
+                                    },
+                                    "date_from": {
+                                        "type": "string",
+                                        "format": "date"
+                                    },
+                                    "date_to": {
+                                        "type": "string",
+                                        "format": "date"
+                                    }
+                                },
+                                "type": "object"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "202": {
+                        "description": "Request Accepted"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            }
+        },
+        "/api/report/invoices/{id}/print-data": {
+            "get": {
+                "tags": [
+                    "Report - Invoicing"
+                ],
+                "summary": "Get structured JSON for thermal printing",
+                "description": "Returns a lightweight JSON for Flutter clients to print receipts directly.",
+                "operationId": "f1977915a817a3f44c549e6633e02d50",
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Successful"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            }
+        },
+        "/api/report/receivables": {
+            "get": {
+                "tags": [
+                    "Report - A/R & A/P"
+                ],
+                "summary": "List all customer credits (Piutang)",
+                "operationId": "514562d101a6bbaf3810085ad2b5a60a",
+                "responses": {
+                    "200": {
+                        "description": "Successful",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "properties": {
+                                        "data": {
+                                            "type": "array",
+                                            "items": {
+                                                "$ref": "#/components/schemas/AccountReceivable"
+                                            }
+                                        }
+                                    },
+                                    "type": "object"
+                                }
+                            }
+                        }
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            }
+        },
+        "/api/report/payables": {
+            "get": {
+                "tags": [
+                    "Report - A/R & A/P"
+                ],
+                "summary": "List all supplier debts (Hutang)",
+                "operationId": "fc08e943c6d29280b41de206ace67aa7",
+                "responses": {
+                    "200": {
+                        "description": "Successful",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "properties": {
+                                        "data": {
+                                            "type": "array",
+                                            "items": {
+                                                "$ref": "#/components/schemas/AccountPayable"
+                                            }
+                                        }
+                                    },
+                                    "type": "object"
+                                }
+                            }
+                        }
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            }
+        },
+        "/api/report/receivables/{id}/pay": {
+            "post": {
+                "tags": [
+                    "Report - A/R & A/P"
+                ],
+                "summary": "Register a payment for a customer credit",
+                "operationId": "a253687a327f19ddb82a06563429e69f",
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "required": [
+                                    "amount",
+                                    "payment_method"
+                                ],
+                                "properties": {
+                                    "amount": {
+                                        "type": "number",
+                                        "example": 100000
+                                    },
+                                    "payment_method": {
+                                        "type": "string",
+                                        "example": "transfer"
+                                    },
+                                    "notes": {
+                                        "type": "string",
+                                        "nullable": true
+                                    }
+                                },
+                                "type": "object"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "Payment Registered",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/AccountReceivable"
+                                }
+                            }
+                        }
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            }
+        },
+        "/api/report/payables/{id}/pay": {
+            "post": {
+                "tags": [
+                    "Report - A/R & A/P"
+                ],
+                "summary": "Register a payment for a supplier debt",
+                "operationId": "8e39a886a8a039e690360d7023f68074",
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "required": [
+                                    "amount",
+                                    "payment_method"
+                                ],
+                                "properties": {
+                                    "amount": {
+                                        "type": "number",
+                                        "example": 500000
+                                    },
+                                    "payment_method": {
+                                        "type": "string",
+                                        "example": "transfer"
+                                    },
+                                    "notes": {
+                                        "type": "string",
+                                        "nullable": true
+                                    }
+                                },
+                                "type": "object"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "Payment Registered"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            }
+        },
+        "/api/sales/pos/checkout": {
+            "post": {
+                "tags": [
+                    "Sales - POS"
+                ],
+                "summary": "High-speed POS Checkout",
+                "description": "Process a retail sale: creates order, marks as paid, and deducts stock in one atomic transaction.",
+                "operationId": "734b2284edd6b9d7c2683d6497400338",
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "required": [
+                                    "outlet_id",
+                                    "payment_method",
+                                    "amount_paid",
+                                    "items"
+                                ],
+                                "properties": {
+                                    "outlet_id": {
+                                        "type": "string",
+                                        "format": "uuid"
+                                    },
+                                    "customer_id": {
+                                        "type": "string",
+                                        "format": "uuid",
+                                        "nullable": true
+                                    },
+                                    "payment_method": {
+                                        "type": "string",
+                                        "example": "cash"
+                                    },
+                                    "amount_paid": {
+                                        "type": "number",
+                                        "example": 50000
+                                    },
+                                    "items": {
+                                        "type": "array",
+                                        "items": {
+                                            "properties": {
+                                                "item_id": {
+                                                    "type": "string",
+                                                    "format": "uuid"
+                                                },
+                                                "item_variant_id": {
+                                                    "type": "string",
+                                                    "format": "uuid",
+                                                    "nullable": true
+                                                },
+                                                "quantity": {
+                                                    "type": "number",
+                                                    "example": 2
+                                                },
+                                                "price_unit": {
+                                                    "type": "number",
+                                                    "example": 15000
+                                                }
+                                            },
+                                            "type": "object"
+                                        }
+                                    }
+                                },
+                                "type": "object"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "201": {
+                        "description": "Checkout Success"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            }
+        },
+        "/api/sales/pricelists": {
+            "get": {
+                "tags": [
+                    "Sales - Pricelist"
+                ],
+                "summary": "List all pricelists",
+                "operationId": "8c4ac979e45d28797eb98f7b47e0ebb4",
+                "responses": {
+                    "200": {
+                        "description": "Successful",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "example": "Daftar pricelist berhasil diambil."
+                                        },
+                                        "data": {
+                                            "type": "array",
+                                            "items": {
+                                                "$ref": "#/components/schemas/Pricelist"
+                                            }
+                                        }
+                                    },
+                                    "type": "object"
+                                }
+                            }
+                        }
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            },
+            "post": {
+                "tags": [
+                    "Sales - Pricelist"
+                ],
+                "summary": "Create a new pricelist",
+                "operationId": "b0ff2805fdff95873da9e5b0422d348d",
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "required": [
+                                    "name"
+                                ],
+                                "properties": {
+                                    "name": {
+                                        "type": "string",
+                                        "example": "Reseller Tier 1"
+                                    },
+                                    "is_active": {
+                                        "type": "boolean",
+                                        "example": true
+                                    }
+                                },
+                                "type": "object"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "201": {
+                        "description": "Created",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "example": "Pricelist berhasil dibuat."
+                                        }
+                                    },
+                                    "type": "object"
+                                }
+                            }
+                        }
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            }
+        },
+        "/api/sales/pricelists/{id}/items": {
+            "post": {
+                "tags": [
+                    "Sales - Pricelist"
+                ],
+                "summary": "Add or update items in pricelist",
+                "operationId": "edcfc88e7e7b9e52425de868e5215e44",
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "required": [
+                                    "items"
+                                ],
+                                "properties": {
+                                    "items": {
+                                        "type": "array",
+                                        "items": {
+                                            "properties": {
+                                                "item_id": {
+                                                    "type": "string",
+                                                    "format": "uuid"
+                                                },
+                                                "item_variant_id": {
+                                                    "type": "string",
+                                                    "format": "uuid",
+                                                    "nullable": true
+                                                },
+                                                "price": {
+                                                    "type": "number",
+                                                    "format": "float",
+                                                    "example": 15000
+                                                }
+                                            },
+                                            "type": "object"
+                                        }
+                                    }
+                                },
+                                "type": "object"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "Updated"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            }
+        },
+        "/api/sales/orders/{id}/cancel": {
+            "post": {
+                "tags": [
+                    "Sales - Cancellation"
+                ],
+                "summary": "Cancel or request cancellation for a sales order",
+                "operationId": "072a27748e765dbb51d205e2ebbf0d44",
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "required": [
+                                    "reason"
+                                ],
+                                "properties": {
+                                    "reason": {
+                                        "type": "string",
+                                        "example": "Salah input item"
+                                    }
+                                },
+                                "type": "object"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "201": {
+                        "description": "Requested or Cancelled"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            }
+        },
+        "/api/sales/cancellations/{id}/approve": {
+            "post": {
+                "tags": [
+                    "Sales - Cancellation"
+                ],
+                "summary": "Approve a cancellation request (Owner only)",
+                "operationId": "4d9542c215dc8e4a0c8ffc9be135c19c",
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Approved"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            }
+        },
+        "/api/sales/orders": {
+            "get": {
+                "tags": [
+                    "Sales - Order"
+                ],
+                "summary": "List all sales orders",
+                "operationId": "3c57695177595c634e2c48f7bdb7634b",
+                "parameters": [
+                    {
+                        "name": "customer_id",
+                        "in": "query",
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Successful"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            },
+            "post": {
+                "tags": [
+                    "Sales - Order"
+                ],
+                "summary": "Create a new sales order (B2B/Manual)",
+                "operationId": "88c31e0846c0997bcf61f0d3ed675ec2",
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "required": [
+                                    "outlet_id",
+                                    "date",
+                                    "items"
+                                ],
+                                "properties": {
+                                    "outlet_id": {
+                                        "type": "string",
+                                        "format": "uuid"
+                                    },
+                                    "customer_id": {
+                                        "type": "string",
+                                        "format": "uuid",
+                                        "nullable": true
+                                    },
+                                    "date": {
+                                        "type": "string",
+                                        "format": "date",
+                                        "example": "2024-03-30"
+                                    },
+                                    "discount_amount": {
+                                        "type": "number",
+                                        "example": 5000
+                                    },
+                                    "items": {
+                                        "type": "array",
+                                        "items": {
+                                            "properties": {
+                                                "item_id": {
+                                                    "type": "string",
+                                                    "format": "uuid"
+                                                },
+                                                "item_variant_id": {
+                                                    "type": "string",
+                                                    "format": "uuid",
+                                                    "nullable": true
+                                                },
+                                                "quantity": {
+                                                    "type": "number",
+                                                    "example": 10
+                                                },
+                                                "price_unit": {
+                                                    "type": "number",
+                                                    "example": 15000
+                                                },
+                                                "discount_amount": {
+                                                    "type": "number",
+                                                    "example": 0
+                                                }
+                                            },
+                                            "type": "object"
+                                        }
+                                    }
+                                },
+                                "type": "object"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "201": {
+                        "description": "Created"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            }
         }
     },
     "components": {
@@ -1796,6 +2850,305 @@
                     }
                 },
                 "type": "object"
+            },
+            "AccountPayable": {
+                "title": "Account Payable",
+                "description": "Account Payable model (Hutang)",
+                "properties": {
+                    "id": {
+                        "type": "string",
+                        "format": "uuid"
+                    },
+                    "tenant_id": {
+                        "type": "string",
+                        "format": "uuid"
+                    },
+                    "supplier_id": {
+                        "type": "string",
+                        "format": "uuid"
+                    },
+                    "source_type": {
+                        "type": "string",
+                        "example": "inbound"
+                    },
+                    "source_id": {
+                        "type": "string",
+                        "format": "uuid"
+                    },
+                    "reference_number": {
+                        "type": "string",
+                        "example": "INB-2026-0001",
+                        "nullable": true
+                    },
+                    "total_amount": {
+                        "type": "number",
+                        "format": "float",
+                        "example": 1000000
+                    },
+                    "amount_due": {
+                        "type": "number",
+                        "format": "float",
+                        "example": 500000
+                    },
+                    "status": {
+                        "type": "string",
+                        "enum": [
+                            "unpaid",
+                            "partial",
+                            "paid"
+                        ]
+                    },
+                    "due_date": {
+                        "type": "string",
+                        "format": "date",
+                        "example": "2026-04-30"
+                    },
+                    "created_at": {
+                        "type": "string",
+                        "format": "date-time"
+                    },
+                    "updated_at": {
+                        "type": "string",
+                        "format": "date-time"
+                    }
+                },
+                "type": "object"
+            },
+            "AccountReceivable": {
+                "title": "Account Receivable",
+                "description": "Account Receivable model (Piutang)",
+                "properties": {
+                    "id": {
+                        "type": "string",
+                        "format": "uuid"
+                    },
+                    "tenant_id": {
+                        "type": "string",
+                        "format": "uuid"
+                    },
+                    "customer_id": {
+                        "type": "string",
+                        "format": "uuid"
+                    },
+                    "source_type": {
+                        "type": "string",
+                        "example": "sales_order"
+                    },
+                    "source_id": {
+                        "type": "string",
+                        "format": "uuid"
+                    },
+                    "reference_number": {
+                        "type": "string",
+                        "example": "SO-2026-0001",
+                        "nullable": true
+                    },
+                    "total_amount": {
+                        "type": "number",
+                        "format": "float",
+                        "example": 500000
+                    },
+                    "amount_due": {
+                        "type": "number",
+                        "format": "float",
+                        "example": 100000
+                    },
+                    "status": {
+                        "type": "string",
+                        "enum": [
+                            "unpaid",
+                            "partial",
+                            "paid"
+                        ]
+                    },
+                    "due_date": {
+                        "type": "string",
+                        "format": "date",
+                        "example": "2026-04-14"
+                    },
+                    "created_at": {
+                        "type": "string",
+                        "format": "date-time"
+                    },
+                    "updated_at": {
+                        "type": "string",
+                        "format": "date-time"
+                    }
+                },
+                "type": "object"
+            },
+            "ReportPayment": {
+                "title": "Report Payment",
+                "description": "Report Payment model for A/P and A/R settlement",
+                "properties": {
+                    "id": {
+                        "type": "string",
+                        "format": "uuid"
+                    },
+                    "tenant_id": {
+                        "type": "string",
+                        "format": "uuid"
+                    },
+                    "type": {
+                        "type": "string",
+                        "enum": [
+                            "payable",
+                            "receivable"
+                        ]
+                    },
+                    "payable_id": {
+                        "type": "string",
+                        "format": "uuid",
+                        "nullable": true
+                    },
+                    "receivable_id": {
+                        "type": "string",
+                        "format": "uuid",
+                        "nullable": true
+                    },
+                    "payment_method": {
+                        "type": "string",
+                        "example": "cash"
+                    },
+                    "amount": {
+                        "type": "number",
+                        "format": "float",
+                        "example": 500000
+                    },
+                    "payment_date": {
+                        "type": "string",
+                        "format": "date",
+                        "example": "2026-03-30"
+                    },
+                    "notes": {
+                        "type": "string",
+                        "nullable": true
+                    },
+                    "created_at": {
+                        "type": "string",
+                        "format": "date-time"
+                    },
+                    "updated_at": {
+                        "type": "string",
+                        "format": "date-time"
+                    }
+                },
+                "type": "object"
+            },
+            "Pricelist": {
+                "title": "Pricelist",
+                "description": "Pricelist model",
+                "properties": {
+                    "id": {
+                        "type": "string",
+                        "format": "uuid"
+                    },
+                    "tenant_id": {
+                        "type": "string",
+                        "format": "uuid"
+                    },
+                    "name": {
+                        "type": "string",
+                        "example": "Reseller Tier 1"
+                    },
+                    "is_active": {
+                        "type": "boolean",
+                        "example": true
+                    },
+                    "created_at": {
+                        "type": "string",
+                        "format": "date-time"
+                    },
+                    "updated_at": {
+                        "type": "string",
+                        "format": "date-time"
+                    }
+                },
+                "type": "object"
+            },
+            "SalesOrder": {
+                "title": "Sales Order",
+                "description": "Sales Order model",
+                "properties": {
+                    "id": {
+                        "type": "string",
+                        "format": "uuid"
+                    },
+                    "tenant_id": {
+                        "type": "string",
+                        "format": "uuid"
+                    },
+                    "outlet_id": {
+                        "type": "string",
+                        "format": "uuid"
+                    },
+                    "customer_id": {
+                        "type": "string",
+                        "format": "uuid",
+                        "nullable": true
+                    },
+                    "user_id": {
+                        "type": "string",
+                        "format": "uuid"
+                    },
+                    "order_number": {
+                        "type": "string",
+                        "example": "SO-2026-0001"
+                    },
+                    "date": {
+                        "type": "string",
+                        "format": "date",
+                        "example": "2026-03-30"
+                    },
+                    "subtotal": {
+                        "type": "number",
+                        "format": "float",
+                        "example": 100000
+                    },
+                    "discount_amount": {
+                        "type": "number",
+                        "format": "float",
+                        "example": 5000
+                    },
+                    "total_amount": {
+                        "type": "number",
+                        "format": "float",
+                        "example": 95000
+                    },
+                    "payment_status": {
+                        "type": "string",
+                        "enum": [
+                            "unpaid",
+                            "partial",
+                            "paid"
+                        ]
+                    },
+                    "order_status": {
+                        "type": "string",
+                        "enum": [
+                            "draft",
+                            "confirmed",
+                            "cancelled",
+                            "cancellation_requested"
+                        ]
+                    },
+                    "source": {
+                        "type": "string",
+                        "enum": [
+                            "pos",
+                            "manual"
+                        ]
+                    },
+                    "created_at": {
+                        "type": "string",
+                        "format": "date-time"
+                    },
+                    "updated_at": {
+                        "type": "string",
+                        "format": "date-time"
+                    }
+                },
+                "type": "object"
             }
         },
         "securitySchemes": {
@@ -1819,6 +3172,18 @@
             "description": "Core - Tenant"
         },
         {
+            "name": "Inventory - Inbounds",
+            "description": "Inventory - Inbounds"
+        },
+        {
+            "name": "Inventory - Adjustments",
+            "description": "Inventory - Adjustments"
+        },
+        {
+            "name": "Inventory - Stocks",
+            "description": "Inventory - Stocks"
+        },
+        {
             "name": "Master Data - Categories",
             "description": "Master Data - Categories"
         },
@@ -1837,6 +3202,38 @@
         {
             "name": "Partners - Supplier",
             "description": "Partners - Supplier"
+        },
+        {
+            "name": "Report - Analytics",
+            "description": "Report - Analytics"
+        },
+        {
+            "name": "Report - Exports",
+            "description": "Report - Exports"
+        },
+        {
+            "name": "Report - Invoicing",
+            "description": "Report - Invoicing"
+        },
+        {
+            "name": "Report - A/R & A/P",
+            "description": "Report - A/R & A/P"
+        },
+        {
+            "name": "Sales - POS",
+            "description": "Sales - POS"
+        },
+        {
+            "name": "Sales - Pricelist",
+            "description": "Sales - Pricelist"
+        },
+        {
+            "name": "Sales - Cancellation",
+            "description": "Sales - Cancellation"
+        },
+        {
+            "name": "Sales - Order",
+            "description": "Sales - Order"
         }
     ]
 }

@@ -6,6 +6,19 @@ use App\Modules\Core\Models\Tenant;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Model;
 
+/**
+ * @OA\Schema(
+ *     schema="Pricelist",
+ *     title="Pricelist",
+ *     description="Pricelist model",
+ *     @OA\Property(property="id", type="string", format="uuid"),
+ *     @OA\Property(property="tenant_id", type="string", format="uuid"),
+ *     @OA\Property(property="name", type="string", example="Reseller Tier 1"),
+ *     @OA\Property(property="is_active", type="boolean", example=true),
+ *     @OA\Property(property="created_at", type="string", format="date-time"),
+ *     @OA\Property(property="updated_at", type="string", format="date-time")
+ * )
+ */
 class Pricelist extends Model
 {
     use HasUuids;

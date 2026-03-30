@@ -6,8 +6,11 @@ use App\Models\User;
 use App\Modules\Core\Models\Outlet;
 use App\Modules\Core\Models\Tenant;
 use App\Modules\Partner\Models\Customer;
+use App\Modules\Partner\Models\Supplier;
+use App\Modules\Inventory\Models\StockInbound;
 use App\Modules\Sales\Models\SalesOrder;
 use App\Modules\Report\Models\AccountReceivable;
+use App\Modules\Report\Models\AccountPayable;
 use App\Modules\Report\Services\ReportService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
@@ -122,5 +125,62 @@ class PayableReceivableTest extends TestCase
             'status' => 'paid'
         ]);
         $this->assertEquals('paid', $order->fresh()->payment_status);
+    }
+
+    public function test_inbound_debt_is_automatically_created_for_inbounds()
+    {
+        $supplier = Supplier::create([
+            'tenant_id' => $this->tenant->id,
+            'name' => 'Supplier A'
+        ]);
+
+        $inbound = StockInbound::create([
+            'tenant_id' => $this->tenant->id,
+            'outlet_id' => $this->outlet->id,
+            'supplier_id' => $supplier->id,
+            'reference_number' => 'INB-01',
+            'inbound_date' => now()->toDateString()
+        ]);
+
+        ReportService::recordInboundDebt($inbound, 500000);
+
+        $this->assertDatabaseHas('account_payables', [
+            'tenant_id' => $this->tenant->id,
+            'supplier_id' => $supplier->id,
+            'source_id' => $inbound->id,
+            'total_amount' => 500000,
+            'amount_due' => 500000,
+            'status' => 'unpaid'
+        ]);
+    }
+
+    public function test_paying_payable_updates_status()
+    {
+        $supplier = Supplier::create([
+            'tenant_id' => $this->tenant->id,
+            'name' => 'Supplier B'
+        ]);
+
+        $payable = AccountPayable::create([
+            'tenant_id' => $this->tenant->id,
+            'supplier_id' => $supplier->id,
+            'source_type' => 'inbound',
+            'source_id' => \Illuminate\Support\Str::uuid(),
+            'total_amount' => 1000000,
+            'amount_due' => 1000000,
+            'status' => 'unpaid'
+        ]);
+
+        // Pay 600,000
+        $this->postJson("/api/report/payables/{$payable->id}/pay", [
+            'amount' => 600000,
+            'payment_method' => 'bank_transfer'
+        ])->assertStatus(200);
+
+        $this->assertDatabaseHas('account_payables', [
+            'id' => $payable->id,
+            'amount_due' => 400000,
+            'status' => 'partial'
+        ]);
     }
 }
