@@ -15,8 +15,8 @@ class DatabaseSeeder extends Seeder
     {
         $this->call([
             \App\Modules\Core\database\seeders\TenantSeeder::class,
+	    UserSeeder::class,
             \App\Modules\Core\database\seeders\OutletSeeder::class,
-            UserSeeder::class,
             \App\Modules\MasterData\database\seeders\UomSeeder::class,
             \App\Modules\MasterData\database\seeders\CategorySeeder::class,
             \App\Modules\MasterData\database\seeders\ItemSeeder::class,

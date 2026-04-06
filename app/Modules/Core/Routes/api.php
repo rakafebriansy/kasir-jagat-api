@@ -25,5 +25,6 @@ Route::name('api.core.')->prefix('core')->middleware(['auth:sanctum', Diagnostic
     Route::get('/tenants', [TenantController::class, 'index'])->name('tenants.index');
     Route::post('/tenants', [TenantController::class, 'store'])->name('tenants.store');
 
+    Route::get('/outlets', [OutletController::class, 'index'])->name('outlets.index');
     Route::post('/outlets', [OutletController::class, 'store'])->name('outlets.store');
 });

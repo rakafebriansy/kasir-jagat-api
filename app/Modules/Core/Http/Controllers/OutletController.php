@@ -10,6 +10,43 @@ use OpenApi\Annotations as OA;
 class OutletController extends Controller
 {
     /**
+     * @OA\Get(
+     * path="/api/core/outlets",
+     * summary="Retrieve all outlets",
+     * description="Get a list of outlets. If the user is a tenant, returns all outlets for their tenant. If an employee, returns outlets they have access to.",
+     * tags={"Core - Outlet"},
+     * security={{"bearerAuth": {}}},
+     * @OA\Response(
+     * response="200",
+     * description="Successful operation",
+     * @OA\JsonContent(
+     * @OA\Property(property="data", type="array", @OA\Items(ref="#/components/schemas/Outlet"))
+     * )
+     * )
+     * )
+     */
+    public function index()
+    {
+        try {
+            $user = auth()->user();
+            
+            if ($user->role === 'tenant') {
+                $outlets = Outlet::where('tenant_id', $user->tenant_id)->get();
+            } else {
+                $outlets = $user->accessibleOutlets;
+            }
+
+            return response()->json([
+                'message' => 'Data outlet berhasil diambil.',
+                'data'    => $outlets
+            ]);
+        } catch (\Exception $e) {
+            \Illuminate\Support\Facades\Log::error('Index Outlet Error: ' . $e->getMessage());
+            return response()->json(['message' => 'Gagal mengambil data outlet: ' . $e->getMessage()], 500);
+        }
+    }
+
+    /**
      * @OA\Post(
      * path="/api/core/outlets",
      * summary="Create a new outlet",
