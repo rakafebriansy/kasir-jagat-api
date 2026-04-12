@@ -10,7 +10,23 @@ class Item extends Model
 {
     use HasUuids;
 
-    protected $fillable = ['tenant_id', 'category_id', 'name', 'description', 'is_active'];
+    protected $fillable = [
+        'tenant_id', 
+        'category_id', 
+        'uom_id',
+        'name', 
+        'sku',
+        'base_price',
+        'description', 
+        'attributes',
+        'is_active'
+    ];
+
+    protected $casts = [
+        'base_price' => 'double',
+        'attributes' => 'json',
+        'is_active' => 'boolean'
+    ];
 
     public function tenant()
     {
@@ -20,6 +36,11 @@ class Item extends Model
     public function category()
     {
         return $this->belongsTo(Category::class);
+    }
+
+    public function uom()
+    {
+        return $this->belongsTo(Uom::class);
     }
 
     public function variants()

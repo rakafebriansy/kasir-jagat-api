@@ -85,7 +85,7 @@ class PricelistController extends Controller
                 'data' => $pricelist
             ], 201);
         } catch (\Exception $e) {
-            Log::error('Pricelist Creation Error: ' . $e->getMessage());
+            Log::error('Pricelist Creation Error: ' . $e->getMessage(), ['exception' => $e]);
             return response()->json(['message' => 'Gagal membuat pricelist: ' . $e->getMessage()], 500);
         }
     }
@@ -143,7 +143,7 @@ class PricelistController extends Controller
             return response()->json(['message' => 'Harga item berhasil diperbarui.']);
         } catch (\Exception $e) {
             DB::rollBack();
-            Log::error('Pricelist Sync Error: ' . $e->getMessage());
+            Log::error('Pricelist Sync Error: ' . $e->getMessage(), ['exception' => $e]);
             return response()->json(['message' => 'Gagal memperbarui harga item: ' . $e->getMessage()], 500);
         }
     }

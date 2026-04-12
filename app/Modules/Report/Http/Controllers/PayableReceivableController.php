@@ -167,7 +167,7 @@ class PayableReceivableController extends Controller
 
         } catch (\Exception $e) {
             DB::rollBack();
-            Log::error('PayReceivable Error: ' . $e->getMessage());
+            Log::error('PayReceivable Error: ' . $e->getMessage(), ['exception' => $e]);
             return response()->json(['message' => 'Gagal mencatat pembayaran piutang: ' . $e->getMessage()], 500);
         }
     }
@@ -239,7 +239,7 @@ class PayableReceivableController extends Controller
 
         } catch (\Exception $e) {
             DB::rollBack();
-            Log::error('PayPayable Error: ' . $e->getMessage());
+            Log::error('PayPayable Error: ' . $e->getMessage(), ['exception' => $e]);
             return response()->json(['message' => 'Gagal mencatat pembayaran hutang: ' . $e->getMessage()], 500);
         }
     }

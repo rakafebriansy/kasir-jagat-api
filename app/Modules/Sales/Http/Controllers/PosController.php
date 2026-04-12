@@ -145,7 +145,7 @@ class PosController extends Controller
 
         } catch (\Exception $e) {
             DB::rollBack();
-            Log::error('POS Checkout Error: ' . $e->getMessage());
+            Log::error('POS Checkout Error: ' . $e->getMessage(), ['exception' => $e]);
             return response()->json(['message' => 'Gagal memproses transaksi: ' . $e->getMessage()], 500);
         }
     }

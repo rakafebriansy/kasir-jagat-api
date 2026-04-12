@@ -126,7 +126,7 @@ class InboundController extends Controller
 
         } catch (\Exception $e) {
             DB::rollBack();
-            Log::error('Inbound Processing Error: ' . $e->getMessage());
+            Log::error('Inbound Processing Error: ' . $e->getMessage(), ['exception' => $e]);
             return response()->json([
                 'message' => 'Gagal memproses penerimaan barang: ' . $e->getMessage()
             ], 500);

@@ -69,7 +69,7 @@ class SaleCancellationController extends Controller
             return response()->json(['message' => $message]);
         } catch (\Exception $e) {
             DB::rollBack();
-            Log::error('Cancellation Request Error: ' . $e->getMessage());
+            Log::error('Cancellation Request Error: ' . $e->getMessage(), ['exception' => $e]);
             return response()->json(['message' => 'Gagal memproses pembatalan: ' . $e->getMessage()], 500);
         }
     }
@@ -108,7 +108,7 @@ class SaleCancellationController extends Controller
             return response()->json(['message' => 'Pembatalan disetujui. Stok telah dikembalikan.']);
         } catch (\Exception $e) {
             DB::rollBack();
-            Log::error('Cancellation Approval Error: ' . $e->getMessage());
+            Log::error('Cancellation Approval Error: ' . $e->getMessage(), ['exception' => $e]);
             return response()->json(['message' => 'Gagal menyetujui pembatalan: ' . $e->getMessage()], 500);
         }
     }

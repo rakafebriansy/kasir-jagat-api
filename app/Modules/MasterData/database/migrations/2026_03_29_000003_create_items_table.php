@@ -12,8 +12,12 @@ return new class extends Migration
             $table->uuid('id')->primary();
             $table->foreignUuid('tenant_id')->constrained('tenants')->cascadeOnDelete();
             $table->foreignUuid('category_id')->nullable()->constrained('categories')->nullOnDelete();
+            $table->foreignUuid('uom_id')->nullable()->constrained('uoms')->nullOnDelete();
             $table->string('name');
+            $table->string('sku')->nullable();
+            $table->decimal('base_price', 15, 2)->default(0);
             $table->text('description')->nullable();
+            $table->json('attributes')->nullable();
             $table->boolean('is_active')->default(true);
             $table->timestamps();
         });

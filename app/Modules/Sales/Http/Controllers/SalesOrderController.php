@@ -148,7 +148,7 @@ class SalesOrderController extends Controller
 
         } catch (\Exception $e) {
             DB::rollBack();
-            Log::error('SalesOrder Creation Error: ' . $e->getMessage());
+            Log::error('SalesOrder Creation Error: ' . $e->getMessage(), ['exception' => $e]);
             return response()->json(['message' => 'Gagal membuat pesanan: ' . $e->getMessage()], 500);
         }
     }

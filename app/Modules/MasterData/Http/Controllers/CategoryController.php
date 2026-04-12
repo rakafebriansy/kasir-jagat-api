@@ -43,7 +43,7 @@ class CategoryController extends Controller
                 'data' => $categories
             ]);
         } catch (\Exception $e) {
-            Log::error('Index Category Error: ' . $e->getMessage());
+            Log::error('Index Category Error: ' . $e->getMessage(), ['exception' => $e]);
             return response()->json(['message' => 'Gagal mengambil data kategori: ' . $e->getMessage()], 500);
         }
     }
@@ -93,8 +93,64 @@ class CategoryController extends Controller
                 'data' => $category
             ], 201);
         } catch (\Exception $e) {
-            Log::error('Store Category Error: ' . $e->getMessage());
+            Log::error('Store Category Error: ' . $e->getMessage(), ['exception' => $e]);
             return response()->json(['message' => 'Gagal menambahkan kategori: ' . $e->getMessage()], 500);
+        }
+    }
+
+    /**
+     * @OA\Put(
+     *     path="/api/master-data/categories/{id}",
+     *     summary="Update category",
+     *     tags={"Master Data - Categories"},
+     *     security={{"bearerAuth":{}}},
+     *     @OA\Parameter(name="id", in="path", required=true, @OA\Schema(type="string", format="uuid")),
+     *     @OA\RequestBody(
+     *         required=true,
+     *         @OA\JsonContent(
+     *             required={"name"},
+     *             @OA\Property(property="name", type="string", example="Minuman Berkarbonasi Baru")
+     *         )
+     *     ),
+     *     @OA\Response(
+     *         response=200, 
+     *         description="Category updated successfully",
+     *         @OA\JsonContent(
+     *             @OA\Property(property="message", type="string", example="Kategori berhasil diperbaharui."),
+     *             @OA\Property(property="data", type="object",
+     *                 @OA\Property(property="id", type="string", format="uuid"),
+     *                 @OA\Property(property="name", type="string", example="Minuman Berkarbonasi Baru"),
+     *                 @OA\Property(property="slug", type="string", example="minuman-berkarbonasi-baru")
+     *             )
+     *         )
+     *     )
+     * )
+     */
+    public function update(Request $request, $id)
+    {
+        $validated = $request->validate([
+            'name' => 'required|string|max:255'
+        ]);
+
+        try {
+            $category = Category::where('tenant_id', auth()->user()->tenant_id)->where('id', $id)->first();
+            
+            if (!$category) {
+                return response()->json(['message' => 'Data kategori tidak ditemukan.'], 404);
+            }
+
+            $category->update([
+                'name' => $validated['name'],
+                'slug' => Str::slug($validated['name'])
+            ]);
+
+            return response()->json([
+                'message' => 'Kategori berhasil diperbaharui.',
+                'data' => $category
+            ]);
+        } catch (\Exception $e) {
+            Log::error('Update Category Error: ' . $e->getMessage(), ['exception' => $e]);
+            return response()->json(['message' => 'Gagal memperbaharui kategori: ' . $e->getMessage()], 500);
         }
     }
 
@@ -124,7 +180,7 @@ class CategoryController extends Controller
             $category->delete();
             return response()->json(['message' => 'Kategori berhasil dihapus.']);
         } catch (\Exception $e) {
-            Log::error('Delete Category Error: ' . $e->getMessage());
+            Log::error('Delete Category Error: ' . $e->getMessage(), ['exception' => $e]);
             return response()->json(['message' => 'Gagal menghapus kategori: ' . $e->getMessage()], 500);
         }
     }

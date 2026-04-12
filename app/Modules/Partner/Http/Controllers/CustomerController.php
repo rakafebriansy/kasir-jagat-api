@@ -37,7 +37,7 @@ class CustomerController extends Controller
                 'data' => $customers
             ]);
         } catch (\Exception $e) {
-            Log::error('Index Customer Error: ' . $e->getMessage());
+            Log::error('Index Customer Error: ' . $e->getMessage(), ['exception' => $e]);
             return response()->json(['message' => 'Gagal mengambil data pelanggan: ' . $e->getMessage()], 500);
         }
     }
@@ -81,7 +81,7 @@ class CustomerController extends Controller
 
             return response()->json(['message' => 'Pelanggan berhasil ditambahkan.', 'data' => $customer], 201);
         } catch (\Exception $e) {
-            Log::error('Store Customer Error: ' . $e->getMessage());
+            Log::error('Store Customer Error: ' . $e->getMessage(), ['exception' => $e]);
             return response()->json(['message' => 'Gagal menambahkan pelanggan: ' . $e->getMessage()], 500);
         }
     }
@@ -124,7 +124,7 @@ class CustomerController extends Controller
             $customer->update($validated);
             return response()->json(['message' => 'Data pelanggan berhasil diperbarui.', 'data' => $customer]);
         } catch (\Exception $e) {
-            Log::error('Update Customer Error: ' . $e->getMessage());
+            Log::error('Update Customer Error: ' . $e->getMessage(), ['exception' => $e]);
             return response()->json(['message' => 'Gagal memperbarui data pelanggan: ' . $e->getMessage()], 500);
         }
     }
@@ -157,7 +157,7 @@ class CustomerController extends Controller
             
             return response()->json(['message' => 'Pelanggan berhasil dihapus.']);
         } catch (\Exception $e) {
-            Log::error('Delete Customer Error: ' . $e->getMessage());
+            Log::error('Delete Customer Error: ' . $e->getMessage(), ['exception' => $e]);
             return response()->json(['message' => 'Gagal menghapus pelanggan: ' . $e->getMessage()], 500);
         }
     }

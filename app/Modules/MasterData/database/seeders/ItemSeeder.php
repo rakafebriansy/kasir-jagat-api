@@ -60,19 +60,28 @@ class ItemSeeder extends Seeder
 
         foreach ($itemsData as $data) {
             $item = Item::updateOrCreate(
-            ['tenant_id' => $tenant->id, 'name' => $data['name']],
-            ['category_id' => $data['cat']->id ?? null, 'description' => 'Produk grosir ' . $data['name']]
+                ['tenant_id' => $tenant->id, 'name' => $data['name']],
+                [
+                    'category_id' => $data['cat']->id ?? null,
+                    'uom_id' => $data['uom']->id ?? ($uomPcs->id ?? null),
+                    'sku' => $data['sku'],
+                    'base_price' => $data['price'],
+                    'description' => 'Produk grosir ' . $data['name'],
+                    'attributes' => [],
+                    'is_active' => true
+                ]
             );
 
             ItemVariant::updateOrCreate(
-            ['sku' => $data['sku']],
-            [
-                'item_id' => $item->id,
-                'uom_id' => $data['uom']->id ?? $uomPcs->id,
-                'name' => $data['variant'] ?? 'Default',
-                'base_price' => $data['price'],
-                'attributes' => []
-            ]
+                ['sku' => $data['sku']],
+                [
+                    'item_id' => $item->id,
+                    'uom_id' => $data['uom']->id ?? ($uomPcs->id ?? null),
+                    'name' => $data['variant'] ?? 'Default',
+                    'base_price' => $data['price'],
+                    'attributes' => [],
+                    'is_active' => true
+                ]
             );
         }
     }

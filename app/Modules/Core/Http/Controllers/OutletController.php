@@ -41,7 +41,7 @@ class OutletController extends Controller
                 'data'    => $outlets
             ]);
         } catch (\Exception $e) {
-            \Illuminate\Support\Facades\Log::error('Index Outlet Error: ' . $e->getMessage());
+            \Illuminate\Support\Facades\Log::error('Index Outlet Error: ' . $e->getMessage(), ['exception' => $e]);
             return response()->json(['message' => 'Gagal mengambil data outlet: ' . $e->getMessage()], 500);
         }
     }
@@ -95,7 +95,7 @@ class OutletController extends Controller
                 'data'    => $outlet
             ], 201);
         } catch (\Exception $e) {
-            \Illuminate\Support\Facades\Log::error('Outlet Creation Error: ' . $e->getMessage());
+            \Illuminate\Support\Facades\Log::error('Outlet Creation Error: ' . $e->getMessage(), ['exception' => $e]);
             return response()->json(['message' => 'Gagal menambah outlet: ' . $e->getMessage()], 500);
         }
     }

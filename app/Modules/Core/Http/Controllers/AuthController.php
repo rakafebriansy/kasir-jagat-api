@@ -59,13 +59,15 @@ class AuthController extends Controller
 
             return response()->json([
                 'message' => 'Login berhasil.',
-                'token' => $token,
-                'user' => $user
+                'data' => [
+                    'token' => $token,
+                    'user' => $user
+                ]
             ]);
 
         }
         catch (\Exception $e) {
-            Log::error('Login Error: ' . $e->getMessage());
+            Log::error('Login Error: ' . $e->getMessage(), ['exception' => $e]);
             return response()->json([
                 'message' => 'Gagal memproses data: ' . $e->getMessage()
             ], 500);
@@ -152,7 +154,7 @@ class AuthController extends Controller
             ], 201);
         }
         catch (\Exception $e) {
-            Log::error('Register Employee Error: ' . $e->getMessage());
+            Log::error('Register Employee Error: ' . $e->getMessage(), ['exception' => $e]);
             return response()->json(['message' => 'Gagal mendaftarkan karyawan: ' . $e->getMessage()], 500);
         }
     }

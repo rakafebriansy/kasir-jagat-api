@@ -37,7 +37,7 @@ class SupplierController extends Controller
                 'data' => $suppliers
             ]);
         } catch (\Exception $e) {
-            Log::error('Index Supplier Error: ' . $e->getMessage());
+            Log::error('Index Supplier Error: ' . $e->getMessage(), ['exception' => $e]);
             return response()->json(['message' => 'Gagal mengambil data pemasok: ' . $e->getMessage()], 500);
         }
     }
@@ -79,7 +79,7 @@ class SupplierController extends Controller
 
             return response()->json(['message' => 'Pemasok berhasil ditambahkan.', 'data' => $supplier], 201);
         } catch (\Exception $e) {
-            Log::error('Store Supplier Error: ' . $e->getMessage());
+            Log::error('Store Supplier Error: ' . $e->getMessage(), ['exception' => $e]);
             return response()->json(['message' => 'Gagal menambahkan pemasok: ' . $e->getMessage()], 500);
         }
     }
@@ -122,7 +122,7 @@ class SupplierController extends Controller
             $supplier->update($validated);
             return response()->json(['message' => 'Data pemasok berhasil diperbarui.', 'data' => $supplier]);
         } catch (\Exception $e) {
-            Log::error('Update Supplier Error: ' . $e->getMessage());
+            Log::error('Update Supplier Error: ' . $e->getMessage(), ['exception' => $e]);
             return response()->json(['message' => 'Gagal memperbarui data pemasok: ' . $e->getMessage()], 500);
         }
     }
@@ -154,7 +154,7 @@ class SupplierController extends Controller
             
             return response()->json(['message' => 'Pemasok berhasil dihapus.']);
         } catch (\Exception $e) {
-            Log::error('Delete Supplier Error: ' . $e->getMessage());
+            Log::error('Delete Supplier Error: ' . $e->getMessage(), ['exception' => $e]);
             return response()->json(['message' => 'Gagal menghapus pemasok: ' . $e->getMessage()], 500);
         }
     }

@@ -224,6 +224,39 @@
             }
         },
         "/api/core/outlets": {
+            "get": {
+                "tags": [
+                    "Core - Outlet"
+                ],
+                "summary": "Retrieve all outlets",
+                "description": "Get a list of outlets. If the user is a tenant, returns all outlets for their tenant. If an employee, returns outlets they have access to.",
+                "operationId": "2e6e962fd92cd767d8d8cdd70220c36a",
+                "responses": {
+                    "200": {
+                        "description": "Successful operation",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "properties": {
+                                        "data": {
+                                            "type": "array",
+                                            "items": {
+                                                "$ref": "#/components/schemas/Outlet"
+                                            }
+                                        }
+                                    },
+                                    "type": "object"
+                                }
+                            }
+                        }
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            },
             "post": {
                 "tags": [
                     "Core - Outlet"

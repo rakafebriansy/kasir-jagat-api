@@ -44,7 +44,7 @@ class TenantController extends Controller
                 'data' => $tenants
             ]);
         } catch (\Exception $e) {
-            Log::error('Index Tenant Error: ' . $e->getMessage());
+            Log::error('Index Tenant Error: ' . $e->getMessage(), ['exception' => $e]);
             return response()->json(['message' => 'Gagal mengambil data tenant: ' . $e->getMessage()], 500);
         }
     }
@@ -95,7 +95,7 @@ class TenantController extends Controller
                 'data'    => $tenant
             ], 201);
         } catch (\Exception $e) {
-            Log::error('Tenant Creation Error: ' . $e->getMessage());
+            Log::error('Tenant Creation Error: ' . $e->getMessage(), ['exception' => $e]);
             return response()->json(['message' => 'Gagal mendaftar tenant: ' . $e->getMessage()], 500);
         }
     }

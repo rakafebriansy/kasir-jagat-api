@@ -122,7 +122,7 @@ class StockAdjustmentController extends Controller
 
         } catch (\Exception $e) {
             DB::rollBack();
-            Log::error('Adjustment Processing Error: ' . $e->getMessage());
+            Log::error('Adjustment Processing Error: ' . $e->getMessage(), ['exception' => $e]);
             return response()->json(['message' => 'Gagal memproses penyesuaian: ' . $e->getMessage()], 500);
         }
     }

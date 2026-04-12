@@ -31,12 +31,13 @@ class ItemController extends Controller
      *                      type="object",
      *                      @OA\Property(property="id", type="string", format="uuid", example="123e4567-e89b-12d3..."),
      *                      @OA\Property(property="name", type="string", example="Minyak Goreng Bimoli"),
+     *                      @OA\Property(property="sku", type="string", example="SKU-001"),
+     *                      @OA\Property(property="base_price", type="number", example=35000),
+     *                      @OA\Property(property="category_id", type="string", format="uuid"),
+     *                      @OA\Property(property="uom_id", type="string", format="uuid"),
      *                      @OA\Property(property="category_name", type="string", example="Sembako"),
-     *                      @OA\Property(property="variants", type="array", @OA\Items(
-     *                          @OA\Property(property="sku", type="string", example="BIM-2L"),
-     *                          @OA\Property(property="variant_name", type="string", example="Pouch 2 Liter"),
-     *                          @OA\Property(property="base_price", type="number", example=35000)
-     *                      ))
+     *                      @OA\Property(property="attributes", type="object"),
+     *                      @OA\Property(property="is_active", type="boolean", example=true)
      *                  )
      *             )
      *         )
@@ -54,7 +55,12 @@ class ItemController extends Controller
                 ->select([
                     'items.id',
                     'items.name',
+                    'items.sku',
+                    'items.base_price',
+                    'items.category_id',
+                    'items.uom_id',
                     'items.description',
+                    'items.attributes',
                     'categories.name as category_name',
                     'items.is_active'
                 ])
@@ -85,8 +91,13 @@ class ItemController extends Controller
                 ->groupBy('item_id');
 
             foreach ($items as $item) {
-                // Attach nested variants directly instead of flat duplicating
                 $item->variants = $variants->get($item->id, []);
+                
+                if (is_string($item->attributes)) {
+                    $decoded = json_decode($item->attributes, true);
+                    
+                    $item->attributes = empty($decoded) ? (object)[] : $decoded;
+                }
             }
 
             return response()->json([
@@ -94,7 +105,7 @@ class ItemController extends Controller
                 'data' => $items
             ]);
         } catch (\Exception $e) {
-            Log::error('Index Item Error: ' . $e->getMessage());
+            Log::error('Index Item Error: ' . $e->getMessage(), ['exception' => $e]);
             return response()->json(['message' => 'Gagal mengambil data item: ' . $e->getMessage()], 500);
         }
     }
@@ -125,12 +136,14 @@ class ItemController extends Controller
      *         @OA\JsonContent(
      *              @OA\Property(property="message", type="string", example="Item berhasil ditambahkan."),
      *              @OA\Property(property="data", type="object",
-     *                  @OA\Property(property="name", type="string", example="Kopi Susu Gula Aren"),
      *                  @OA\Property(property="id", type="string", format="uuid"),
-     *                  @OA\Property(property="variant", type="object",
-     *                      @OA\Property(property="sku", type="string", example="KSGA-001"),
-     *                      @OA\Property(property="base_price", type="number", example=15000)
-     *                  )
+     *                  @OA\Property(property="name", type="string", example="Kopi Susu Gula Aren"),
+     *                  @OA\Property(property="sku", type="string", example="KSGA-001"),
+     *                  @OA\Property(property="base_price", type="number", example=15000),
+     *                  @OA\Property(property="category_id", type="string", format="uuid"),
+     *                  @OA\Property(property="uom_id", type="string", format="uuid"),
+     *                  @OA\Property(property="attributes", type="object"),
+     *                  @OA\Property(property="is_active", type="boolean", example=true)
      *              )
      *         )
      *     )
@@ -143,9 +156,10 @@ class ItemController extends Controller
             'category_id' => 'nullable|uuid|exists:categories,id',
             'description' => 'nullable|string',
             'uom_id' => 'required|uuid|exists:uoms,id',
-            'sku' => 'required|string|unique:item_variants,sku',
+            'sku' => 'nullable|string|unique:items,sku',
             'base_price' => 'required|numeric|min:0',
-            'attributes' => 'nullable|array'
+            'attributes' => 'nullable|array',
+            'is_active' => 'nullable|boolean'
         ]);
 
         try {
@@ -154,27 +168,34 @@ class ItemController extends Controller
 
                 $item = Item::create([
                     'tenant_id' => $tenantId,
-                    'category_id' => $validated['category_id'],
+                    'category_id' => $validated['category_id'] ?? null,
+                    'uom_id' => $validated['uom_id'],
                     'name' => $validated['name'],
-                    'description' => $validated['description']
+                    'sku' => $validated['sku'] ?? null,
+                    'base_price' => $validated['base_price'],
+                    'description' => $validated['description'] ?? null,
+                    'attributes' => $validated['attributes'] ?? null,
+                    'is_active' => $validated['is_active'] ?? true
                 ]);
 
-                $variant = ItemVariant::create([
+                // Also create a default variant for backward compatibility
+                ItemVariant::create([
                     'item_id' => $item->id,
                     'uom_id' => $validated['uom_id'],
-                    'sku' => $validated['sku'],
+                    'sku' => $validated['sku'] ?? Str::slug($validated['name']) . '-' . time(),
                     'name' => 'Default',
                     'base_price' => $validated['base_price'],
-                    'attributes' => $validated['attributes'] ?? []
+                    'attributes' => $validated['attributes'] ?? [],
+                    'is_active' => $validated['is_active'] ?? true
                 ]);
 
                 return response()->json([
                     'message' => 'Item berhasil ditambahkan.',
-                    'data' => array_merge($item->toArray(), ['variant' => $variant])
+                    'data' => $item
                 ], 201);
             });
         } catch (\Exception $e) {
-            Log::error('Store Item Error: ' . $e->getMessage());
+            Log::error('Store Item Error: ' . $e->getMessage(), ['exception' => $e]);
             return response()->json(['message' => 'Gagal menambahkan item: ' . $e->getMessage()], 500);
         }
     }
@@ -194,10 +215,12 @@ class ItemController extends Controller
      *              @OA\Property(property="data", type="object",
      *                  @OA\Property(property="id", type="string", format="uuid"),
      *                  @OA\Property(property="name", type="string", example="Mie Goreng Indomie"),
-     *                  @OA\Property(property="variants", type="array", @OA\Items(
-     *                      @OA\Property(property="sku", type="string", example="MGI-DUS"),
-     *                      @OA\Property(property="base_price", type="number", example=115000)
-     *                  ))
+     *                  @OA\Property(property="sku", type="string", example="MGI-001"),
+     *                  @OA\Property(property="base_price", type="number", example=2500),
+     *                  @OA\Property(property="category_id", type="string", format="uuid"),
+     *                  @OA\Property(property="uom_id", type="string", format="uuid"),
+     *                  @OA\Property(property="attributes", type="object"),
+     *                  @OA\Property(property="is_active", type="boolean", example=true)
      *              )
      *         )
      *     )
@@ -222,7 +245,7 @@ class ItemController extends Controller
 
         return response()->json([
             'message' => 'Detail item berhasil diambil.',
-            'data' => array_merge((array)$item, ['variants' => $variants])
+            'data' => $item
         ]);
     }
 
@@ -257,25 +280,43 @@ class ItemController extends Controller
         $validated = $request->validate([
             'name' => 'sometimes|required|string|max:255',
             'category_id' => 'nullable|uuid|exists:categories,id',
+            'uom_id' => 'nullable|uuid|exists:uoms,id',
+            'sku' => 'nullable|string|unique:items,sku,' . $id,
+            'base_price' => 'numeric|min:0',
             'description' => 'nullable|string',
+            'attributes' => 'nullable|array',
             'is_active' => 'boolean'
         ]);
 
         try {
-            $item = Item::where('tenant_id', auth()->user()->tenant_id)->where('id', $id)->first();
-            
-            if (!$item) {
-                return response()->json(['message' => 'Data item tidak ditemukan.'], 404);
-            }
+            return DB::transaction(function () use ($validated, $id) {
+                $item = Item::where('tenant_id', auth()->user()->tenant_id)->where('id', $id)->first();
+                
+                if (!$item) {
+                    return response()->json(['message' => 'Data item tidak ditemukan.'], 404);
+                }
 
-            $item->update($validated);
+                $item->update($validated);
 
-            return response()->json([
-                'message' => 'Item berhasil diperbarui.',
-                'data' => $item
-            ]);
+                // Sync with the default variant if it exists, or update the first one
+                $variant = ItemVariant::where('item_id', $item->id)->first();
+                if ($variant) {
+                    $variant->update([
+                        'uom_id' => $validated['uom_id'] ?? $variant->uom_id,
+                        'sku' => $validated['sku'] ?? $variant->sku,
+                        'base_price' => $validated['base_price'] ?? $variant->base_price,
+                        'attributes' => $validated['attributes'] ?? $variant->attributes,
+                        'is_active' => $validated['is_active'] ?? $variant->is_active
+                    ]);
+                }
+
+                return response()->json([
+                    'message' => 'Item berhasil diperbarui.',
+                    'data' => $item
+                ]);
+            });
         } catch (\Exception $e) {
-            Log::error('Update Item Error: ' . $e->getMessage());
+            Log::error('Update Item Error: ' . $e->getMessage(), ['exception' => $e]);
             return response()->json(['message' => 'Gagal memperbarui item: ' . $e->getMessage()], 500);
         }
     }
@@ -309,7 +350,7 @@ class ItemController extends Controller
 
             return response()->json(['message' => 'Item berhasil dihapus.']);
         } catch (\Exception $e) {
-            Log::error('Delete Item Error: ' . $e->getMessage());
+            Log::error('Delete Item Error: ' . $e->getMessage(), ['exception' => $e]);
             return response()->json(['message' => 'Gagal menghapus item: ' . $e->getMessage()], 500);
         }
     }

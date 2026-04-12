@@ -51,7 +51,7 @@ class UomController extends Controller
                 'data' => $uoms
             ]);
         } catch (\Exception $e) {
-            Log::error('Index Uom Error: ' . $e->getMessage());
+            Log::error('Index Uom Error: ' . $e->getMessage(), ['exception' => $e]);
             return response()->json(['message' => 'Gagal mengambil data satuan: ' . $e->getMessage()], 500);
         }
     }
@@ -102,7 +102,7 @@ class UomController extends Controller
                 'data' => $uom
             ], 201);
         } catch (\Exception $e) {
-            Log::error('Store Uom Error: ' . $e->getMessage());
+            Log::error('Store Uom Error: ' . $e->getMessage(), ['exception' => $e]);
             return response()->json(['message' => 'Gagal menambahkan satuan: ' . $e->getMessage()], 500);
         }
     }
@@ -135,7 +135,7 @@ class UomController extends Controller
             $uom->delete();
             return response()->json(['message' => 'Satuan berhasil dihapus.']);
         } catch (\Exception $e) {
-            Log::error('Delete Uom Error: ' . $e->getMessage());
+            Log::error('Delete Uom Error: ' . $e->getMessage(), ['exception' => $e]);
             return response()->json(['message' => 'Gagal menghapus satuan: ' . $e->getMessage()], 500);
         }
     }
