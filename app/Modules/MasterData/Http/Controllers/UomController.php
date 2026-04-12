@@ -129,11 +129,20 @@ class UomController extends Controller
             $uom = Uom::where('tenant_id', auth()->user()->tenant_id)->where('id', $id)->first();
             
             if (!$uom) {
-                return response()->json(['message' => 'Data satuan tidak ditemukan atau satuan sistem tidak dapat dihapus.'], 404);
+                return response()->json(['message' => 'Data satuan tidak ditemukan.'], 404);
             }
 
             $uom->delete();
             return response()->json(['message' => 'Satuan berhasil dihapus.']);
+        } catch (\Illuminate\Database\QueryException $e) {
+            if ($e->errorInfo[1] == 1451) {
+                return response()->json([
+                    'message' => 'Satuan ini tidak bisa dihapus karena masih digunakan oleh satu atau beberapa produk.'
+                ], 422);
+            }
+            
+            Log::error('Delete UOM Database Error: ' . $e->getMessage());
+            return response()->json(['message' => 'Terjadi kesalahan pada database.'], 500);
         } catch (\Exception $e) {
             Log::error('Delete Uom Error: ' . $e->getMessage(), ['exception' => $e]);
             return response()->json(['message' => 'Gagal menghapus satuan: ' . $e->getMessage()], 500);

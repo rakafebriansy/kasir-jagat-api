@@ -156,6 +156,15 @@ class CustomerController extends Controller
             $customer->delete();
             
             return response()->json(['message' => 'Pelanggan berhasil dihapus.']);
+        } catch (\Illuminate\Database\QueryException $e) {
+            if ($e->errorInfo[1] == 1451) {
+                return response()->json([
+                    'message' => 'Pelanggan ini tidak bisa dihapus karena masih digunakan/terkait dengan data lain.'
+                ], 422);
+            }
+            
+            Log::error('Delete Customer Database Error: ' . $e->getMessage());
+            return response()->json(['message' => 'Terjadi kesalahan pada database.'], 500);
         } catch (\Exception $e) {
             Log::error('Delete Customer Error: ' . $e->getMessage(), ['exception' => $e]);
             return response()->json(['message' => 'Gagal menghapus pelanggan: ' . $e->getMessage()], 500);

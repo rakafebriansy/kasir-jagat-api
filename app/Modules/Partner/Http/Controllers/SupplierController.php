@@ -153,6 +153,15 @@ class SupplierController extends Controller
             $supplier->delete();
             
             return response()->json(['message' => 'Pemasok berhasil dihapus.']);
+        } catch (\Illuminate\Database\QueryException $e) {
+            if ($e->errorInfo[1] == 1451) {
+                return response()->json([
+                    'message' => 'Pemasok ini tidak bisa dihapus karena masih digunakan/terkait dengan data lain.'
+                ], 422);
+            }
+            
+            Log::error('Delete Supplier Database Error: ' . $e->getMessage());
+            return response()->json(['message' => 'Terjadi kesalahan pada database.'], 500);
         } catch (\Exception $e) {
             Log::error('Delete Supplier Error: ' . $e->getMessage(), ['exception' => $e]);
             return response()->json(['message' => 'Gagal menghapus pemasok: ' . $e->getMessage()], 500);

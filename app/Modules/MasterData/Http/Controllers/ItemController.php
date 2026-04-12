@@ -349,6 +349,15 @@ class ItemController extends Controller
             $item->delete();
 
             return response()->json(['message' => 'Item berhasil dihapus.']);
+        } catch (\Illuminate\Database\QueryException $e) {
+            if ($e->errorInfo[1] == 1451) {
+                return response()->json([
+                    'message' => 'Item ini tidak bisa dihapus karena masih digunakan/terkait dengan data lain (misal: stok atau transaksi).'
+                ], 422);
+            }
+            
+            Log::error('Delete Item Database Error: ' . $e->getMessage());
+            return response()->json(['message' => 'Terjadi kesalahan pada database.'], 500);
         } catch (\Exception $e) {
             Log::error('Delete Item Error: ' . $e->getMessage(), ['exception' => $e]);
             return response()->json(['message' => 'Gagal menghapus item: ' . $e->getMessage()], 500);

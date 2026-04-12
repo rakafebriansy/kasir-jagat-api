@@ -5,6 +5,7 @@ namespace App\Modules\Core\Http\Controllers;
 use App\Http\Controllers\Controller;
 use App\Models\User;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Log;
 
@@ -150,12 +151,33 @@ class AuthController extends Controller
 
             return response()->json([
                 'message' => 'Karyawan berhasil didaftarkan.',
-                'data' => $user
+                'data' => [
+                    'user' => $user
+                ]
             ], 201);
         }
         catch (\Exception $e) {
             Log::error('Register Employee Error: ' . $e->getMessage(), ['exception' => $e]);
             return response()->json(['message' => 'Gagal mendaftarkan karyawan: ' . $e->getMessage()], 500);
+        }
+    }
+
+    public function checkStatus(Request $request)
+    {
+        try {
+            if(Auth::guard('sanctum')->check()) {
+                return response()->json([
+                    'message' => 'Berhasil cek status login.',
+                    'data' => [
+                        'user' => auth()->user()
+                    ]
+                ], 200);
+            }
+
+            return response()->json(['message' => 'Token tidak valid atau telah kadaluwarsa'], 401);
+        } catch (\Exception $e) {
+            Log::error('Check Status Error: ' . $e->getMessage(), ['exception' => $e]);
+            return response()->json(['message' => 'Gagal cek status login: ' . $e->getMessage()], 500);
         }
     }
 }

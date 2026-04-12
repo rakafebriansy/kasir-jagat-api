@@ -179,6 +179,15 @@ class CategoryController extends Controller
             }
             $category->delete();
             return response()->json(['message' => 'Kategori berhasil dihapus.']);
+        } catch (\Illuminate\Database\QueryException $e) {
+            if ($e->errorInfo[1] == 1451) {
+                return response()->json([
+                    'message' => 'Kategori ini tidak bisa dihapus karena masih digunakan oleh satu atau beberapa produk.'
+                ], 422);
+            }
+            
+            Log::error('Delete Category Database Error: ' . $e->getMessage());
+            return response()->json(['message' => 'Terjadi kesalahan pada database.'], 500);
         } catch (\Exception $e) {
             Log::error('Delete Category Error: ' . $e->getMessage(), ['exception' => $e]);
             return response()->json(['message' => 'Gagal menghapus kategori: ' . $e->getMessage()], 500);

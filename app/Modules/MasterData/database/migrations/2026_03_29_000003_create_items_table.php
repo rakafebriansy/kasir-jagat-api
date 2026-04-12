@@ -11,8 +11,8 @@ return new class extends Migration
         Schema::create('items', function (Blueprint $table) {
             $table->uuid('id')->primary();
             $table->foreignUuid('tenant_id')->constrained('tenants')->cascadeOnDelete();
-            $table->foreignUuid('category_id')->nullable()->constrained('categories')->nullOnDelete();
-            $table->foreignUuid('uom_id')->nullable()->constrained('uoms')->nullOnDelete();
+            $table->foreignUuid('category_id')->nullable()->constrained('categories')->restrictOnDelete();
+            $table->foreignUuid('uom_id')->nullable()->constrained('uoms')->restrictOnDelete();
             $table->string('name');
             $table->string('sku')->nullable();
             $table->decimal('base_price', 15, 2)->default(0);

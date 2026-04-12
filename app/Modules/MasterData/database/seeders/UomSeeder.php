@@ -13,7 +13,7 @@ class UomSeeder extends Seeder
         $tenant = Tenant::where('name', 'PT Grosir Nusantara')->first();
         if (!$tenant) return;
 
-        Uom::updateOrCreate(['name' => 'Pcs', 'tenant_id' => null], ['is_active' => true]);
+        Uom::updateOrCreate(['name' => 'Pcs', 'tenant_id' => $tenant->id], ['is_active' => true]);
         Uom::updateOrCreate(['tenant_id' => $tenant->id, 'name' => 'Dus']);
         Uom::updateOrCreate(['tenant_id' => $tenant->id, 'name' => 'Renteng']);
         Uom::updateOrCreate(['tenant_id' => $tenant->id, 'name' => 'Lusin']);
