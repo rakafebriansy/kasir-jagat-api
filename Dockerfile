@@ -7,7 +7,11 @@ RUN apk add --no-cache \
     unzip \
     curl \
     oniguruma-dev \
-    && docker-php-ext-install pdo pdo_pgsql mbstring pcntl bcmath zip
+    libpng-dev \
+    freetype-dev \
+    libjpeg-turbo-dev \
+    && docker-php-ext-configure gd --with-freetype --with-jpeg \
+    && docker-php-ext-install pdo pdo_pgsql mbstring pcntl bcmath zip gd
 
 COPY --from=composer:latest /usr/bin/composer /usr/bin/composer
 
