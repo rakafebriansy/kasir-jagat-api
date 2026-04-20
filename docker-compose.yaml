@@ -33,7 +33,7 @@ services:
     environment:
       POSTGRES_DB: ${DB_DATABASE:-kasir_jagat}
       POSTGRES_USER: ${DB_USERNAME:-postgres}
-      POSTGRES_PASSWORD: ${DB_PASSWORD:-rahasia123}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-4FVKl558P5O1pm42nvt1}
     ports:
       - "5432:5432"
     volumes:
