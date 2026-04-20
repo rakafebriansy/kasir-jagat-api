@@ -56,8 +56,7 @@ class OutletController extends Controller
      * @OA\RequestBody(
      * required=true,
      * @OA\JsonContent(
-     * required={"tenant_id", "name"},
-     * @OA\Property(property="tenant_id", type="string", format="uuid", example="9b1deb4d-3b7d-4bad-9bdd-2b0d7b3dcb6d"),
+     * required={"name"},
      * @OA\Property(property="name", type="string", example="North Branch Wholesale"),
      * @OA\Property(property="address", type="string", example="123 Wholesale Street, North District")
      * )
@@ -66,7 +65,7 @@ class OutletController extends Controller
      * response="201",
      * description="Outlet created successfully",
      * @OA\JsonContent(
-     * @OA\Property(property="message", type="string", example="Outlet successfully added"),
+     * @OA\Property(property="message", type="string", example="Outlet berhasil ditambahkan."),
      * @OA\Property(property="data", ref="#/components/schemas/Outlet")
      * )
      * ),
@@ -74,7 +73,7 @@ class OutletController extends Controller
      * response="422",
      * description="Validation Error",
      * @OA\JsonContent(
-     * @OA\Property(property="message", type="string", example="The selected tenant id is invalid.")
+     * @OA\Property(property="message", type="string", example="The name field is required.")
      * )
      * )
      * )
@@ -82,10 +81,11 @@ class OutletController extends Controller
     public function store(Request $request)
     {
         $validatedData = $request->validate([
-            'tenant_id' => 'required|uuid|exists:tenants,id',
             'name'      => 'required|string|max:255',
-            'address'   => 'nullable|string',
+            'address'   => 'nullable|string|max:500',
         ]);
+        
+        $validatedData['tenant_id'] = $request->user()->tenant_id;
 
         try {
             $outlet = Outlet::create($validatedData);
@@ -98,5 +98,128 @@ class OutletController extends Controller
             \Illuminate\Support\Facades\Log::error('Outlet Creation Error: ' . $e->getMessage(), ['exception' => $e]);
             return response()->json(['message' => 'Gagal menambah outlet: ' . $e->getMessage()], 500);
         }
+    }
+
+    /**
+     * @OA\Put(
+     * path="/api/core/outlets/{outlet}",
+     * summary="Update an outlet",
+     * description="Update the name and/or address of an existing outlet belonging to the authenticated tenant.",
+     * tags={"Core - Outlet"},
+     * security={{"bearerAuth": {}}},
+     * @OA\Parameter(
+     * name="outlet",
+     * in="path",
+     * required=true,
+     * @OA\Schema(type="string", format="uuid")
+     * ),
+     * @OA\RequestBody(
+     * required=true,
+     * @OA\JsonContent(
+     * required={"name"},
+     * @OA\Property(property="name", type="string", example="Nama Outlet Baru"),
+     * @OA\Property(property="address", type="string", example="Jl. Alamat Baru No. 456")
+     * )
+     * ),
+     * @OA\Response(
+     * response="200",
+     * description="Outlet updated successfully",
+     * @OA\JsonContent(
+     * @OA\Property(property="message", type="string", example="Outlet berhasil diperbarui"),
+     * @OA\Property(property="data", ref="#/components/schemas/Outlet")
+     * )
+     * ),
+     * @OA\Response(
+     * response="404",
+     * description="Outlet not found or not owned by tenant",
+     * @OA\JsonContent(
+     * @OA\Property(property="message", type="string", example="Outlet tidak ditemukan")
+     * )
+     * )
+     * )
+     */
+    public function update(Request $request, Outlet $outlet)
+    {
+        if ($outlet->tenant_id !== $request->user()->tenant_id) {
+            return response()->json([
+                'message' => 'Outlet tidak ditemukan',
+            ], 404);
+        }
+
+        $validated = $request->validate([
+            'name'    => 'required|string|max:255',
+            'address' => 'nullable|string|max:500',
+        ]);
+
+        $outlet->update($validated);
+
+        return response()->json([
+            'message' => 'Outlet berhasil diperbarui',
+            'data'    => $outlet->fresh(),
+        ]);
+    }
+
+    /**
+     * @OA\Delete(
+     * path="/api/core/outlets/{outlet}",
+     * summary="Delete an outlet",
+     * description="Delete an outlet belonging to the authenticated tenant. Will fail if the outlet has active relations (stocks, inbounds, adjustments, or orders).",
+     * tags={"Core - Outlet"},
+     * security={{"bearerAuth": {}}},
+     * @OA\Parameter(
+     * name="outlet",
+     * in="path",
+     * required=true,
+     * @OA\Schema(type="string", format="uuid")
+     * ),
+     * @OA\Response(
+     * response="200",
+     * description="Outlet deleted successfully",
+     * @OA\JsonContent(
+     * @OA\Property(property="message", type="string", example="Outlet berhasil dihapus"),
+     * @OA\Property(property="data", type="null")
+     * )
+     * ),
+     * @OA\Response(
+     * response="422",
+     * description="Outlet still has active relations",
+     * @OA\JsonContent(
+     * @OA\Property(property="message", type="string", example="Outlet tidak dapat dihapus karena masih memiliki data transaksi terkait.")
+     * )
+     * ),
+     * @OA\Response(
+     * response="404",
+     * description="Outlet not found or not owned by tenant",
+     * @OA\JsonContent(
+     * @OA\Property(property="message", type="string", example="Outlet tidak ditemukan")
+     * )
+     * )
+     * )
+     */
+    public function destroy(Request $request, Outlet $outlet)
+    {
+        if ($outlet->tenant_id !== $request->user()->tenant_id) {
+            return response()->json([
+                'message' => 'Outlet tidak ditemukan',
+            ], 404);
+        }
+
+        $hasRelations = $outlet->stocks()->exists()
+            || $outlet->inbounds()->exists()
+            || $outlet->adjustments()->exists()
+            || $outlet->orders()->exists();
+
+        if ($hasRelations) {
+            return response()->json([
+                'message' => 'Outlet tidak dapat dihapus karena masih memiliki data transaksi terkait.',
+            ], 422);
+        }
+
+        $outlet->delete();
+
+        return response()->json([
+            'message' => 'Outlet berhasil dihapus',
+            'data'    => null,
+        ]);
     }
 }

@@ -38,7 +38,8 @@ class PayableReceivableController extends Controller
             ->where('account_receivables.tenant_id', $tenantId)
             ->select([
                 'account_receivables.*',
-                'customers.name as customer_name'
+                'customers.name as name',
+                'account_receivables.amount_due as amount'
             ]);
 
         if ($status) {
@@ -47,7 +48,7 @@ class PayableReceivableController extends Controller
 
         return response()->json([
             'message' => 'Daftar piutang berhasil diambil.',
-            'data' => $query->paginate(20)
+            'data' => $query->get()
         ]);
     }
 
@@ -76,7 +77,8 @@ class PayableReceivableController extends Controller
             ->where('account_payables.tenant_id', $tenantId)
             ->select([
                 'account_payables.*',
-                'suppliers.name as supplier_name'
+                'suppliers.name as name',
+                'account_payables.amount_due as amount'
             ]);
 
         if ($status) {
@@ -85,7 +87,7 @@ class PayableReceivableController extends Controller
 
         return response()->json([
             'message' => 'Daftar hutang berhasil diambil.',
-            'data' => $query->paginate(20)
+            'data' => $query->get()
         ]);
     }
 

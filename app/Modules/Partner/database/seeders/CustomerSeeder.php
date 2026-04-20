@@ -2,7 +2,8 @@
 
 namespace App\Modules\Partner\Database\Seeders;
 
-use Illuminate\Database\Console\Seeds\WithoutModelEvents;
+use App\Modules\Core\Models\Tenant;
+use App\Modules\Partner\Models\Customer;
 use Illuminate\Database\Seeder;
 
 class CustomerSeeder extends Seeder
@@ -12,6 +13,49 @@ class CustomerSeeder extends Seeder
      */
     public function run(): void
     {
-        //
+        $tenant = Tenant::where('name', 'PT Grosir Nusantara')->first();
+        if (!$tenant) return;
+
+        $customers = [
+            [
+                'tenant_id' => $tenant->id,
+                'name' => 'Toko Berkah Abadi',
+                'phone' => '08123456789',
+                'email' => 'berkah@example.com',
+                'address' => 'Jl. Raya No. 1, Jakarta',
+            ],
+            [
+                'tenant_id' => $tenant->id,
+                'name' => 'Warung Pojok',
+                'phone' => '08223344556',
+                'email' => 'pojok@example.com',
+                'address' => 'Jl. Mawar No. 12, Bandung',
+            ],
+            [
+                'tenant_id' => $tenant->id,
+                'name' => 'Minimarket Sejahtera',
+                'phone' => '08334455667',
+                'email' => 'sejahtera@example.com',
+                'address' => 'Jl. Melati No. 5, Surabaya',
+            ],
+            [
+                'tenant_id' => $tenant->id,
+                'name' => 'Bpk. Budi (Personal)',
+                'phone' => '08556677889',
+                'email' => 'budi@example.com',
+                'address' => 'Perum Indah Blok A, Tangerang',
+            ],
+            [
+                'tenant_id' => $tenant->id,
+                'name' => 'Ibu Siti',
+                'phone' => '08778899001',
+                'email' => 'siti@example.com',
+                'address' => 'Jl. Anggrek No. 8, Semarang',
+            ],
+        ];
+
+        foreach ($customers as $customer) {
+            Customer::create($customer);
+        }
     }
 }

@@ -24,12 +24,18 @@ class DashboardController extends Controller
         $dateFrom = $request->query('date_from', now()->startOfMonth());
         $dateTo = $request->query('date_to', now()->endOfMonth());
 
-        // 1. Total Omzet (Revenue)
         $omzet = DB::table('sales_orders')
             ->where('tenant_id', $tenantId)
             ->whereBetween('date', [$dateFrom, $dateTo])
             ->where('order_status', '!=', 'cancelled')
             ->sum('total_amount');
+
+        // 1.1 Total Transactions
+        $totalTransactions = DB::table('sales_orders')
+            ->where('tenant_id', $tenantId)
+            ->whereBetween('date', [$dateFrom, $dateTo])
+            ->where('order_status', '!=', 'cancelled')
+            ->count();
 
         // 2. Gross Profit & Average COGS Logic
         // We calculate Profit by (Sales Price - average cost_price from stock_inbounds)
@@ -76,13 +82,12 @@ class DashboardController extends Controller
         return response()->json([
             'message' => 'Ringkasan dashboard berhasil dimuat.',
             'data' => [
-                'omzet' => (float)$omzet,
+                'total_revenue' => (float)$omzet,
+                'total_transactions' => (int)$totalTransactions,
+                'total_receivables' => (float)$receivableTotal,
+                'total_payables' => (float)$payableTotal,
                 'gross_profit' => (float)($profitData->total_sales - $profitData->total_cost),
                 'best_sellers' => $bestSellers,
-                'financial_health' => [
-                    'active_receivables' => (float)$receivableTotal,
-                    'active_payables' => (float)$payableTotal,
-                ]
             ]
         ]);
     }

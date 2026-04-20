@@ -2,6 +2,10 @@
 
 namespace App\Modules\Core\Models;
 
+use App\Modules\Inventory\Models\Stock;
+use App\Modules\Inventory\Models\StockAdjustment;
+use App\Modules\Inventory\Models\StockInbound;
+use App\Modules\Sales\Models\SalesOrder;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Model;
 use OpenApi\Annotations as OA;
@@ -21,8 +25,25 @@ class Outlet extends Model
 {
     use HasUuids; 
     protected $fillable = ['tenant_id', 'name', 'address'];
+
     public function tenant() 
     { 
         return $this->belongsTo(Tenant::class); 
+    }
+    public function stocks()
+    {
+        return $this->hasMany(Stock::class, 'outlet_id');
+    }
+    public function inbounds()
+    {
+        return $this->hasMany(StockInbound::class, 'outlet_id');
+    }
+    public function adjustments()
+    {
+        return $this->hasMany(StockAdjustment::class, 'outlet_id');
+    }
+    public function orders()
+    {
+        return $this->hasMany(SalesOrder::class, 'outlet_id');
     }
 }

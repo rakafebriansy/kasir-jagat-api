@@ -34,10 +34,10 @@ class SalesOrderController extends Controller
             ->select([
                 'sales_orders.id',
                 'sales_orders.order_number',
-                'sales_orders.date',
+                'sales_orders.date as created_at',
                 'sales_orders.total_amount',
                 'sales_orders.payment_status',
-                'sales_orders.order_status',
+                'sales_orders.order_status as status',
                 'users.name as created_by',
                 'customers.name as customer_name'
             ])

@@ -26,5 +26,7 @@ Route::name('api.core.')->prefix('core')->group(function () {
 
         Route::get('/outlets', [OutletController::class, 'index'])->name('outlets.index');
         Route::post('/outlets', [OutletController::class, 'store'])->name('outlets.store');
+        Route::put('/outlets/{outlet}', [OutletController::class, 'update'])->name('outlets.update');
+        Route::delete('/outlets/{outlet}', [OutletController::class, 'destroy'])->name('outlets.destroy');
     });
 });

@@ -20,9 +20,12 @@ class DatabaseSeeder extends Seeder
             \App\Modules\MasterData\database\seeders\UomSeeder::class,
             \App\Modules\MasterData\database\seeders\CategorySeeder::class,
             \App\Modules\MasterData\database\seeders\ItemSeeder::class,
+            \App\Modules\Partner\Database\Seeders\CustomerSeeder::class,
+            \App\Modules\Partner\Database\Seeders\SupplierSeeder::class,
             \App\Modules\Inventory\database\seeders\InventorySeeder::class,
             \App\Modules\Sales\database\seeders\SalesSeeder::class,
             \App\Modules\Report\database\seeders\ReportSeeder::class,
+            \App\Modules\Report\database\seeders\ReportAndHistorySeeder::class,
         ]);
     }
 }
