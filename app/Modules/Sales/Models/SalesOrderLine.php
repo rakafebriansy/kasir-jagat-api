@@ -21,6 +21,13 @@ class SalesOrderLine extends Model
         'total_price',
     ];
 
+    protected $casts = [
+        'quantity' => 'float',
+        'price_unit' => 'float',
+        'discount_amount' => 'float',
+        'total_price' => 'float',
+    ];
+
     public function order()
     {
         return $this->belongsTo(SalesOrder::class, 'sales_order_id');

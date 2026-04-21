@@ -21,7 +21,8 @@ class ItemVariant extends Model
 
     protected $casts = [
         'attributes' => 'json',
-        'base_price' => 'decimal:2'
+        'base_price' => 'double',
+        'is_active' => 'boolean'
     ];
 
     public function item()

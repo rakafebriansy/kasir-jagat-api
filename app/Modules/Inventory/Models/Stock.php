@@ -21,6 +21,10 @@ class Stock extends Model
         'quantity',
     ];
 
+    protected $casts = [
+        'quantity' => 'float',
+    ];
+
     public function tenant()
     {
         return $this->belongsTo(Tenant::class);

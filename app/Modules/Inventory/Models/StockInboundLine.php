@@ -19,6 +19,11 @@ class StockInboundLine extends Model
         'cost_price',
     ];
 
+    protected $casts = [
+        'quantity' => 'float',
+        'cost_price' => 'float',
+    ];
+
     public function inbound()
     {
         return $this->belongsTo(StockInbound::class, 'stock_inbound_id');

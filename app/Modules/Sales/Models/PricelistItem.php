@@ -18,6 +18,10 @@ class PricelistItem extends Model
         'price',
     ];
 
+    protected $casts = [
+        'price' => 'float',
+    ];
+
     public function pricelist()
     {
         return $this->belongsTo(Pricelist::class);

@@ -43,6 +43,11 @@ class AccountPayable extends Model
         'due_date',
     ];
 
+    protected $casts = [
+        'total_amount' => 'float',
+        'amount_due' => 'float',
+    ];
+
     public function tenant()
     {
         return $this->belongsTo(Tenant::class);

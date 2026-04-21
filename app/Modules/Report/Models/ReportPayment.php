@@ -39,6 +39,10 @@ class ReportPayment extends Model
         'notes',
     ];
 
+    protected $casts = [
+        'amount' => 'float',
+    ];
+
     public function tenant()
     {
         return $this->belongsTo(Tenant::class);

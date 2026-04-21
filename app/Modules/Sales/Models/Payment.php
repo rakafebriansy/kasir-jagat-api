@@ -18,6 +18,10 @@ class Payment extends Model
         'payment_date',
     ];
 
+    protected $casts = [
+        'amount' => 'float',
+    ];
+
     public function tenant()
     {
         return $this->belongsTo(Tenant::class);

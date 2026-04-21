@@ -20,6 +20,12 @@ class StockAdjustmentLine extends Model
         'variance',
     ];
 
+    protected $casts = [
+        'prev_quantity' => 'float',
+        'checked_quantity' => 'float',
+        'variance' => 'float',
+    ];
+
     public function adjustment()
     {
         return $this->belongsTo(StockAdjustment::class, 'stock_adjustment_id');

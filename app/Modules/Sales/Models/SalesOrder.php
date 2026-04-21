@@ -50,6 +50,12 @@ class SalesOrder extends Model
         'source',
     ];
 
+    protected $casts = [
+        'subtotal' => 'float',
+        'discount_amount' => 'float',
+        'total_amount' => 'float',
+    ];
+
     public function tenant()
     {
         return $this->belongsTo(Tenant::class);

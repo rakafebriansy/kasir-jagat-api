@@ -24,6 +24,10 @@ class StockHistory extends Model
         'date',
     ];
 
+    protected $casts = [
+        'quantity_change' => 'float',
+    ];
+
     public function tenant()
     {
         return $this->belongsTo(Tenant::class);
