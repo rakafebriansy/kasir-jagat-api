@@ -21,4 +21,5 @@ Route::name('api.report.')->prefix('report')->middleware(['auth:sanctum'])->grou
 
     // Exports
     Route::post('exports/request', [ExportReportController::class, 'requestExport']);
+    Route::get('download/{filename}', [ExportReportController::class, 'download'])->name('download');
 });

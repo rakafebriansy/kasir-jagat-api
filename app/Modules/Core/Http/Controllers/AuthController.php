@@ -162,6 +162,37 @@ class AuthController extends Controller
         }
     }
 
+    /**
+     * @OA\Get(
+     * path="/api/core/employees",
+     * tags={"Core - Auth"},
+     * summary="Get List of Employees",
+     * description="Returns a list of all employees for the current tenant.",
+     * security={{"bearerAuth": {}}},
+     * @OA\Response(
+     * response="200", description="Successful operation",
+     * @OA\JsonContent(@OA\Property(property="data", type="array", @OA\Items(type="object")))
+     * )
+     * )
+     */
+    public function index()
+    {
+        try {
+            $employees = User::where('tenant_id', auth()->user()->tenant_id)
+                ->where('role', 'employee')
+                ->with('accessibleOutlets')
+                ->get();
+
+            return response()->json([
+                'message' => 'Berhasil mengambil daftar karyawan.',
+                'data' => $employees
+            ]);
+        } catch (\Exception $e) {
+            Log::error('Get Employees Error: ' . $e->getMessage(), ['exception' => $e]);
+            return response()->json(['message' => 'Gagal mengambil daftar karyawan: ' . $e->getMessage()], 500);
+        }
+    }
+
     public function checkStatus(Request $request)
     {
         try {

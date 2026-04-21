@@ -20,6 +20,7 @@ Route::name('api.core.')->prefix('core')->group(function () {
 
         Route::post('/auth/check', [AuthController::class, 'checkStatus'])->name('auth.check-status');
         Route::post('/auth/register-employee', [AuthController::class, 'registerEmployee'])->name('auth.register-employee');
+        Route::get('/employees', [AuthController::class, 'index'])->name('employees.index');
 
         Route::get('/tenants', [TenantController::class, 'index'])->name('tenants.index');
         Route::post('/tenants', [TenantController::class, 'store'])->name('tenants.store');

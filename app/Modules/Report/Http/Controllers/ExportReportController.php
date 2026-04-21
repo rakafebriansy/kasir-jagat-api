@@ -3,8 +3,14 @@
 namespace App\Modules\Report\Http\Controllers;
 
 use App\Http\Controllers\Controller;
-use App\Modules\Report\Jobs\GenerateReportJob;
+use App\Modules\Report\Models\ReportExport;
+use App\Modules\Sales\Models\SalesOrder;
+use App\Modules\Report\Exports\SalesSummaryExport;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
+use Barryvdh\DomPDF\Facade\Pdf;
+use Maatwebsite\Excel\Facades\Excel;
 use OpenApi\Annotations as OA;
 
 class ExportReportController extends Controller
@@ -13,7 +19,7 @@ class ExportReportController extends Controller
      * @OA\Post(
      *     path="/api/report/exports/request",
      *     summary="Request a new financial report export",
-     *     description="Dispatches an async job to generate PDF/Excel and sends link to email. File expires in 30 minutes.",
+     *     description="Generates PDF/Excel synchronously and returns a download URL. File expires in 30 minutes.",
      *     tags={"Report - Exports"},
      *     security={{"bearerAuth": {}}},
      *     @OA\RequestBody(
@@ -26,7 +32,17 @@ class ExportReportController extends Controller
      *             @OA\Property(property="date_to", type="string", format="date")
      *         )
      *     ),
-     *     @OA\Response(response="202", description="Request Accepted")
+     *     @OA\Response(
+     *         response="200",
+     *         description="Report generated successfully",
+     *         @OA\JsonContent(
+     *             @OA\Property(property="message", type="string"),
+     *             @OA\Property(property="data", type="object",
+     *                 @OA\Property(property="file_url", type="string"),
+     *                 @OA\Property(property="file_name", type="string")
+     *             )
+     *         )
+     *     )
      * )
      */
     public function requestExport(Request $request)
@@ -40,18 +56,93 @@ class ExportReportController extends Controller
             'date_to' => 'nullable|date'
         ]);
 
-        // Dispatch async job
-        GenerateReportJob::dispatch(
-            $user->tenant_id,
-            $user->id,
-            $validated['type'],
-            $validated['format'],
-            $validated['date_from'] ?? now()->startOfMonth()->toDateString(),
-            $validated['date_to'] ?? now()->endOfMonth()->toDateString()
-        );
+        $dateFrom = $validated['date_from'] ?? now()->startOfMonth()->toDateString();
+        $dateTo = $validated['date_to'] ?? now()->endOfMonth()->toDateString();
+
+        // 1. Fetch Data
+        $data = $this->getReportData($validated['type'], $user->tenant_id, $dateFrom, $dateTo);
+
+        if ($data->isEmpty()) {
+            return response()->json([
+                'message' => 'Tidak ada data untuk diekspor pada rentang tanggal tersebut.',
+            ], 404);
+        }
+
+        // 2. Generate File
+        $fileName = "report_{$validated['type']}_" . time() . "." . ($validated['format'] === 'pdf' ? 'pdf' : 'xlsx');
+        $folderPath = "reports/{$user->tenant_id}";
+        $filePath = "{$folderPath}/{$fileName}";
+
+        if ($validated['format'] === 'pdf') {
+            $pdf = Pdf::loadView("reports.{$validated['type']}", [
+                'data' => $data,
+                'date_from' => $dateFrom,
+                'date_to' => $dateTo
+            ]);
+            Storage::put($filePath, $pdf->output());
+        } else {
+            Excel::store(new SalesSummaryExport($data), $filePath);
+        }
+
+        // 3. Record in DB
+        ReportExport::create([
+            'tenant_id' => $user->tenant_id,
+            'file_name' => $fileName,
+            'file_path' => $filePath,
+            'file_type' => $validated['format'],
+            'expires_at' => now()->addMinutes(30),
+        ]);
 
         return response()->json([
-            'message' => 'Permintaan laporan sedang diproses. Tautan unduhan akan dikirim ke email Anda dalam beberapa saat.',
-        ], 202);
+            'message' => 'Laporan berhasil dibuat.',
+            'data' => [
+                'file_url' => route('api.report.download', ['filename' => $fileName]),
+                'file_name' => $fileName
+            ]
+        ]);
     }
+
+    public function download($filename)
+    {
+        $user = auth()->user();
+        $filePath = "reports/{$user->tenant_id}/{$filename}";
+
+        if (!Storage::exists($filePath)) {
+            abort(404, 'File tidak ditemukan atau sudah kadaluarsa.');
+        }
+
+        return Storage::download($filePath);
+    }
+
+    protected function getReportData($type, $tenantId, $dateFrom, $dateTo)
+    {
+        if ($type === 'sales_summary') {
+            return SalesOrder::with('customer')
+                ->where('tenant_id', $tenantId)
+                ->whereBetween('date', [$dateFrom, $dateTo])
+                ->orderBy('date', 'desc')
+                ->get();
+        }
+
+        // Add other report types here
+        return collect();
+    }
+
+    /**
+     * @OA\Get(
+     *     path="/api/report/download/{filename}",
+     *     summary="Download a generated report file",
+     *     description="Downloads the requested report file if it exists and belongs to the user's tenant.",
+     *     tags={"Report - Exports"},
+     *     security={{"bearerAuth": {}}},
+     *     @OA\Parameter(
+     *         name="filename",
+     *         in="path",
+     *         required=true,
+     *         @OA\Schema(type="string")
+     *     ),
+     *     @OA\Response(response="200", description="File download"),
+     *     @OA\Response(response="404", description="File not found")
+     * )
+     */
 }
