@@ -21,54 +21,65 @@ class DashboardController extends Controller
     public function summary(Request $request)
     {
         $tenantId = auth()->user()->tenant_id;
-        $dateFrom = $request->query('date_from', now()->startOfMonth());
-        $dateTo = $request->query('date_to', now()->endOfMonth());
+        $dateFrom = $request->query('date_from');
+        $dateTo = $request->query('date_to');
 
-        $omzet = DB::table('sales_orders')
-            ->where('tenant_id', $tenantId)
-            ->whereBetween('date', [$dateFrom, $dateTo])
-            ->where('order_status', '!=', 'cancelled')
-            ->sum('total_amount');
+        // Base query for Sales Orders (shared across metrics)
+        $baseQuery = DB::table('sales_orders')
+            ->where('tenant_id', $tenantId);
 
-        // 1.1 Total Transactions
-        $totalTransactions = DB::table('sales_orders')
-            ->where('tenant_id', $tenantId)
-            ->whereBetween('date', [$dateFrom, $dateTo])
-            ->where('order_status', '!=', 'cancelled')
-            ->count();
+        if ($dateFrom && $dateTo) {
+            $baseQuery->whereBetween('date', [$dateFrom, $dateTo]);
+        }
 
-        // 2. Gross Profit & Average COGS Logic
-        // We calculate Profit by (Sales Price - average cost_price from stock_inbounds)
-        // For simplicity in this simplified retail, we join with inbounds average
-        $profitData = DB::table('sales_order_lines')
-            ->join('sales_orders', 'sales_order_lines.sales_order_id', '=', 'sales_orders.id')
-            ->leftJoin('stock_inbound_lines', function($join) {
-                $join->on('sales_order_lines.item_id', '=', 'stock_inbound_lines.item_id');
-                // This is a naive average, in real systems you'd use FIFO/Average
-            })
-            ->where('sales_orders.tenant_id', $tenantId)
-            ->whereBetween('sales_orders.date', [$dateFrom, $dateTo])
-            ->where('sales_orders.order_status', '!=', 'cancelled')
+        // 1. Total Revenue & Transactions
+        $summary = (clone $baseQuery)
             ->select([
+                DB::raw("SUM(CASE WHEN order_status != 'cancelled' THEN total_amount ELSE 0 END) as total_revenue"),
+                DB::raw("SUM(CASE WHEN order_status != 'cancelled' THEN 1 ELSE 0 END) as successful_transactions"),
+                DB::raw("SUM(CASE WHEN order_status = 'cancelled' THEN 1 ELSE 0 END) as cancelled_transactions")
+            ])
+            ->first();
+
+        $omzet = $summary->total_revenue ?? 0;
+        $successfulTransactions = $summary->successful_transactions ?? 0;
+        $cancelledTransactions = $summary->cancelled_transactions ?? 0;
+
+        // 2. Gross Profit Logic
+        $profitQuery = DB::table('sales_order_lines')
+            ->join('sales_orders', 'sales_order_lines.sales_order_id', '=', 'sales_orders.id')
+            ->leftJoin('stock_inbound_lines', 'sales_order_lines.item_id', '=', 'stock_inbound_lines.item_id')
+            ->where('sales_orders.tenant_id', $tenantId)
+            ->where('sales_orders.order_status', '!=', 'cancelled');
+
+        if ($dateFrom && $dateTo) {
+            $profitQuery->whereBetween('sales_orders.date', [$dateFrom, $dateTo]);
+        }
+
+        $profitData = $profitQuery->select([
                 DB::raw('SUM(sales_order_lines.total_price) as total_sales'),
                 DB::raw('SUM(sales_order_lines.quantity * COALESCE(stock_inbound_lines.cost_price, 0)) as total_cost')
             ])
             ->first();
 
         // 3. Best Selling Items
-        $bestSellers = DB::table('sales_order_lines')
+        $bestSellersQuery = DB::table('sales_order_lines')
             ->join('sales_orders', 'sales_order_lines.sales_order_id', '=', 'sales_orders.id')
             ->join('items', 'sales_order_lines.item_id', '=', 'items.id')
             ->where('sales_orders.tenant_id', $tenantId)
-            ->whereBetween('sales_orders.date', [$dateFrom, $dateTo])
-            ->where('sales_orders.order_status', '!=', 'cancelled')
-            ->select('items.name', DB::raw('SUM(sales_order_lines.quantity) as total_qty'))
+            ->where('sales_orders.order_status', '!=', 'cancelled');
+
+        if ($dateFrom && $dateTo) {
+            $bestSellersQuery->whereBetween('sales_orders.date', [$dateFrom, $dateTo]);
+        }
+
+        $bestSellers = $bestSellersQuery->select('items.name', DB::raw('SUM(sales_order_lines.quantity) as total_qty'))
             ->groupBy('items.id', 'items.name')
             ->orderBy('total_qty', 'desc')
             ->limit(5)
             ->get();
 
-        // 4. Receivables/Payables Aging Summary
+        // 4. Receivables/Payables Aging (Always current balance, not usually date-filtered)
         $receivableTotal = DB::table('account_receivables')
             ->where('tenant_id', $tenantId)
             ->where('status', '!=', 'paid')
@@ -83,7 +94,8 @@ class DashboardController extends Controller
             'message' => 'Ringkasan dashboard berhasil dimuat.',
             'data' => [
                 'total_revenue' => (float)$omzet,
-                'total_transactions' => (int)$totalTransactions,
+                'successful_transactions' => (int)$successfulTransactions,
+                'cancelled_transactions' => (int)$cancelledTransactions,
                 'total_receivables' => (float)$receivableTotal,
                 'total_payables' => (float)$payableTotal,
                 'gross_profit' => (float)($profitData->total_sales - $profitData->total_cost),
