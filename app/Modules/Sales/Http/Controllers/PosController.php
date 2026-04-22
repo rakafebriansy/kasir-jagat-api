@@ -66,10 +66,19 @@ class PosController extends Controller
             foreach ($validated['items'] as $item) {
                 $subtotal += ($item['quantity'] * $item['price_unit']);
 
+                $variantId = $item['item_variant_id'] ?? null;
+                
+                // Fallback: If no variant ID is provided, try to find the first variant of the item
+                if (!$variantId) {
+                    $variantId = DB::table('item_variants')
+                        ->where('item_id', $item['item_id'])
+                        ->value('id');
+                }
+
                 $stock = Stock::where([
                     'outlet_id' => $validated['outlet_id'],
                     'item_id' => $item['item_id'],
-                    'item_variant_id' => $item['item_variant_id'] ?? null,
+                    'item_variant_id' => $variantId,
                 ])->lockForUpdate()->first();
 
                 $currentQty = $stock ? $stock->quantity : 0;
@@ -110,10 +119,17 @@ class PosController extends Controller
                 ]);
 
                 // Deduction logic to Inventory module
+                $variantId = $itemData['item_variant_id'] ?? null;
+                if (!$variantId) {
+                    $variantId = DB::table('item_variants')
+                        ->where('item_id', $itemData['item_id'])
+                        ->value('id');
+                }
+
                 $stock = Stock::where([
                     'outlet_id' => $validated['outlet_id'],
                     'item_id' => $itemData['item_id'],
-                    'item_variant_id' => $itemData['item_variant_id'] ?? null,
+                    'item_variant_id' => $variantId,
                 ])->first();
 
                 if ($stock) {
@@ -125,7 +141,7 @@ class PosController extends Controller
                     'tenant_id' => $tenantId,
                     'outlet_id' => $validated['outlet_id'],
                     'item_id' => $itemData['item_id'],
-                    'item_variant_id' => $itemData['item_variant_id'] ?? null,
+                    'item_variant_id' => $variantId,
                     'quantity_change' => -$itemData['quantity'],
                     'reference_type' => 'sale',
                     'reference_id' => $order->id,
