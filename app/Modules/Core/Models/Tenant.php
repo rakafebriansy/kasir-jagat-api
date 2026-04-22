@@ -25,4 +25,9 @@ class Tenant extends Model
     { 
         return $this->hasMany(Outlet::class); 
     }
+
+    public function user()
+    {
+        return $this->hasOne(\App\Models\User::class);
+    }
 }

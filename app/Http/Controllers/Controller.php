@@ -11,8 +11,8 @@ use OpenApi\Annotations as OA;
  * description="API Documentation for Multi-Outlet Wholesale System"
  * )
  * @OA\Server(
- * url="http://localhost:8000",
- * description="Localhost Server"
+ * url=L5_SWAGGER_CONST_HOST,
+ * description="Dynamic Local Server"
  * )
  * @OA\Components(
  * @OA\SecurityScheme(

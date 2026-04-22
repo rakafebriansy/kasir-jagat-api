@@ -27,24 +27,12 @@ class SalesOrderController extends Controller
         $tenantId = auth()->user()->tenant_id;
         $customerId = $request->query('customer_id');
 
-        $query = DB::table('sales_orders')
-            ->join('users', 'sales_orders.user_id', '=', 'users.id')
-            ->leftJoin('customers', 'sales_orders.customer_id', '=', 'customers.id')
-            ->where('sales_orders.tenant_id', $tenantId)
-            ->select([
-                'sales_orders.id',
-                'sales_orders.order_number',
-                'sales_orders.date as created_at',
-                'sales_orders.total_amount',
-                'sales_orders.payment_status',
-                'sales_orders.order_status as status',
-                'users.name as created_by',
-                'customers.name as customer_name'
-            ])
-            ->orderBy('sales_orders.date', 'desc');
+        $query = SalesOrder::with(['lines.item', 'lines.variant', 'customer', 'user'])
+            ->where('tenant_id', $tenantId)
+            ->orderBy('created_at', 'desc');
 
         if ($customerId) {
-            $query->where('sales_orders.customer_id', $customerId);
+            $query->where('customer_id', $customerId);
         }
 
         $orders = $query->paginate(20);

@@ -7,6 +7,7 @@ use App\Modules\Core\Models\Tenant;
 use Illuminate\Http\Request;
 use OpenApi\Annotations as OA;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\DB;
 
 class TenantController extends Controller
 {
@@ -83,18 +84,39 @@ class TenantController extends Controller
      */
     public function store(Request $request)
     {
+        $user = auth()->user();
+
+        // Validasi: User yang sudah memiliki tenant tidak bisa membuat tenant lagi
+        if ($user && $user->tenant_id) {
+            return response()->json([
+                'message' => 'User sudah memiliki tenant dan tidak bisa membuat tenant baru.'
+            ], 400);
+        }
+
         $validatedData = $request->validate([
             'name'      => 'required|string|max:255',
             'is_active' => 'boolean',
         ]);
 
         try {
+            DB::beginTransaction();
+
             $tenant = Tenant::create($validatedData);
+
+            // Otomatis memperbarui tenant_id pada akun user
+            if ($user) {
+                $user->tenant_id = $tenant->id;
+                $user->save();
+            }
+
+            DB::commit();
+
             return response()->json([
                 'message' => 'Tenant berhasil didaftarkan.',
                 'data'    => $tenant
             ], 201);
         } catch (\Exception $e) {
+            DB::rollBack();
             Log::error('Tenant Creation Error: ' . $e->getMessage(), ['exception' => $e]);
             return response()->json(['message' => 'Gagal mendaftar tenant: ' . $e->getMessage()], 500);
         }

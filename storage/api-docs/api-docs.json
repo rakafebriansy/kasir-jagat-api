@@ -7,8 +7,8 @@
     },
     "servers": [
         {
-            "url": "http://localhost:8000",
-            "description": "Localhost Server"
+            "url": "http://kasirjagatapi.rakafebriansy.cloud",
+            "description": "Dynamic Local Server"
         }
     ],
     "paths": {
@@ -223,6 +223,41 @@
                 ]
             }
         },
+        "/api/core/employees": {
+            "get": {
+                "tags": [
+                    "Core - Auth"
+                ],
+                "summary": "Get List of Employees",
+                "description": "Returns a list of all employees for the current tenant.",
+                "operationId": "d0c627747541925c8ae01977007e8faf",
+                "responses": {
+                    "200": {
+                        "description": "Successful operation",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "properties": {
+                                        "data": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "object"
+                                            }
+                                        }
+                                    },
+                                    "type": "object"
+                                }
+                            }
+                        }
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            }
+        },
         "/api/core/outlets": {
             "get": {
                 "tags": [
@@ -270,15 +305,9 @@
                         "application/json": {
                             "schema": {
                                 "required": [
-                                    "tenant_id",
                                     "name"
                                 ],
                                 "properties": {
-                                    "tenant_id": {
-                                        "type": "string",
-                                        "format": "uuid",
-                                        "example": "9b1deb4d-3b7d-4bad-9bdd-2b0d7b3dcb6d"
-                                    },
                                     "name": {
                                         "type": "string",
                                         "example": "North Branch Wholesale"
@@ -302,7 +331,7 @@
                                     "properties": {
                                         "message": {
                                             "type": "string",
-                                            "example": "Outlet successfully added"
+                                            "example": "Outlet berhasil ditambahkan."
                                         },
                                         "data": {
                                             "$ref": "#/components/schemas/Outlet"
@@ -321,7 +350,170 @@
                                     "properties": {
                                         "message": {
                                             "type": "string",
-                                            "example": "The selected tenant id is invalid."
+                                            "example": "The name field is required."
+                                        }
+                                    },
+                                    "type": "object"
+                                }
+                            }
+                        }
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            }
+        },
+        "/api/core/outlets/{outlet}": {
+            "put": {
+                "tags": [
+                    "Core - Outlet"
+                ],
+                "summary": "Update an outlet",
+                "description": "Update the name and/or address of an existing outlet belonging to the authenticated tenant.",
+                "operationId": "7826730b3c136afe755d2f51d2cec20b",
+                "parameters": [
+                    {
+                        "name": "outlet",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "required": [
+                                    "name"
+                                ],
+                                "properties": {
+                                    "name": {
+                                        "type": "string",
+                                        "example": "Nama Outlet Baru"
+                                    },
+                                    "address": {
+                                        "type": "string",
+                                        "example": "Jl. Alamat Baru No. 456"
+                                    }
+                                },
+                                "type": "object"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "Outlet updated successfully",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "example": "Outlet berhasil diperbarui"
+                                        },
+                                        "data": {
+                                            "$ref": "#/components/schemas/Outlet"
+                                        }
+                                    },
+                                    "type": "object"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Outlet not found or not owned by tenant",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "example": "Outlet tidak ditemukan"
+                                        }
+                                    },
+                                    "type": "object"
+                                }
+                            }
+                        }
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            },
+            "delete": {
+                "tags": [
+                    "Core - Outlet"
+                ],
+                "summary": "Delete an outlet",
+                "description": "Delete an outlet belonging to the authenticated tenant. Will fail if the outlet has active relations (stocks, inbounds, adjustments, or orders).",
+                "operationId": "24a7a492539faed21b60ccfb02627ec8",
+                "parameters": [
+                    {
+                        "name": "outlet",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Outlet deleted successfully",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "example": "Outlet berhasil dihapus"
+                                        },
+                                        "data": {
+                                            "type": "null"
+                                        }
+                                    },
+                                    "type": "object"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "Outlet still has active relations",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "example": "Outlet tidak dapat dihapus karena masih memiliki data transaksi terkait."
+                                        }
+                                    },
+                                    "type": "object"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Outlet not found or not owned by tenant",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "example": "Outlet tidak ditemukan"
                                         }
                                     },
                                     "type": "object"
@@ -898,6 +1090,83 @@
             }
         },
         "/api/master-data/categories/{id}": {
+            "put": {
+                "tags": [
+                    "Master Data - Categories"
+                ],
+                "summary": "Update category",
+                "operationId": "617de81523732372251ec4c8aeb9274b",
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "required": [
+                                    "name"
+                                ],
+                                "properties": {
+                                    "name": {
+                                        "type": "string",
+                                        "example": "Minuman Berkarbonasi Baru"
+                                    }
+                                },
+                                "type": "object"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "Category updated successfully",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "example": "Kategori berhasil diperbaharui."
+                                        },
+                                        "data": {
+                                            "properties": {
+                                                "id": {
+                                                    "type": "string",
+                                                    "format": "uuid"
+                                                },
+                                                "name": {
+                                                    "type": "string",
+                                                    "example": "Minuman Berkarbonasi Baru"
+                                                },
+                                                "slug": {
+                                                    "type": "string",
+                                                    "example": "minuman-berkarbonasi-baru"
+                                                }
+                                            },
+                                            "type": "object"
+                                        }
+                                    },
+                                    "type": "object"
+                                }
+                            }
+                        }
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            },
             "delete": {
                 "tags": [
                     "Master Data - Categories"
@@ -972,29 +1241,32 @@
                                                         "type": "string",
                                                         "example": "Minyak Goreng Bimoli"
                                                     },
+                                                    "sku": {
+                                                        "type": "string",
+                                                        "example": "SKU-001"
+                                                    },
+                                                    "base_price": {
+                                                        "type": "number",
+                                                        "example": 35000
+                                                    },
+                                                    "category_id": {
+                                                        "type": "string",
+                                                        "format": "uuid"
+                                                    },
+                                                    "uom_id": {
+                                                        "type": "string",
+                                                        "format": "uuid"
+                                                    },
                                                     "category_name": {
                                                         "type": "string",
                                                         "example": "Sembako"
                                                     },
-                                                    "variants": {
-                                                        "type": "array",
-                                                        "items": {
-                                                            "properties": {
-                                                                "sku": {
-                                                                    "type": "string",
-                                                                    "example": "BIM-2L"
-                                                                },
-                                                                "variant_name": {
-                                                                    "type": "string",
-                                                                    "example": "Pouch 2 Liter"
-                                                                },
-                                                                "base_price": {
-                                                                    "type": "number",
-                                                                    "example": 35000
-                                                                }
-                                                            },
-                                                            "type": "object"
-                                                        }
+                                                    "attributes": {
+                                                        "type": "object"
+                                                    },
+                                                    "is_active": {
+                                                        "type": "boolean",
+                                                        "example": true
                                                     }
                                                 },
                                                 "type": "object"
@@ -1079,26 +1351,36 @@
                                         },
                                         "data": {
                                             "properties": {
-                                                "name": {
-                                                    "type": "string",
-                                                    "example": "Kopi Susu Gula Aren"
-                                                },
                                                 "id": {
                                                     "type": "string",
                                                     "format": "uuid"
                                                 },
-                                                "variant": {
-                                                    "properties": {
-                                                        "sku": {
-                                                            "type": "string",
-                                                            "example": "KSGA-001"
-                                                        },
-                                                        "base_price": {
-                                                            "type": "number",
-                                                            "example": 15000
-                                                        }
-                                                    },
+                                                "name": {
+                                                    "type": "string",
+                                                    "example": "Kopi Susu Gula Aren"
+                                                },
+                                                "sku": {
+                                                    "type": "string",
+                                                    "example": "KSGA-001"
+                                                },
+                                                "base_price": {
+                                                    "type": "number",
+                                                    "example": 15000
+                                                },
+                                                "category_id": {
+                                                    "type": "string",
+                                                    "format": "uuid"
+                                                },
+                                                "uom_id": {
+                                                    "type": "string",
+                                                    "format": "uuid"
+                                                },
+                                                "attributes": {
                                                     "type": "object"
+                                                },
+                                                "is_active": {
+                                                    "type": "boolean",
+                                                    "example": true
                                                 }
                                             },
                                             "type": "object"
@@ -1156,21 +1438,28 @@
                                                     "type": "string",
                                                     "example": "Mie Goreng Indomie"
                                                 },
-                                                "variants": {
-                                                    "type": "array",
-                                                    "items": {
-                                                        "properties": {
-                                                            "sku": {
-                                                                "type": "string",
-                                                                "example": "MGI-DUS"
-                                                            },
-                                                            "base_price": {
-                                                                "type": "number",
-                                                                "example": 115000
-                                                            }
-                                                        },
-                                                        "type": "object"
-                                                    }
+                                                "sku": {
+                                                    "type": "string",
+                                                    "example": "MGI-001"
+                                                },
+                                                "base_price": {
+                                                    "type": "number",
+                                                    "example": 2500
+                                                },
+                                                "category_id": {
+                                                    "type": "string",
+                                                    "format": "uuid"
+                                                },
+                                                "uom_id": {
+                                                    "type": "string",
+                                                    "format": "uuid"
+                                                },
+                                                "attributes": {
+                                                    "type": "object"
+                                                },
+                                                "is_active": {
+                                                    "type": "boolean",
+                                                    "example": true
                                                 }
                                             },
                                             "type": "object"
@@ -2048,7 +2337,7 @@
                     "Report - Exports"
                 ],
                 "summary": "Request a new financial report export",
-                "description": "Dispatches an async job to generate PDF/Excel and sends link to email. File expires in 30 minutes.",
+                "description": "Generates PDF/Excel synchronously and returns a download URL. File expires in 30 minutes.",
                 "operationId": "f6534b3b215bd6aa80d59230baad429d",
                 "requestBody": {
                     "required": true,
@@ -2083,8 +2372,31 @@
                     }
                 },
                 "responses": {
-                    "202": {
-                        "description": "Request Accepted"
+                    "200": {
+                        "description": "Report generated successfully",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "properties": {
+                                        "message": {
+                                            "type": "string"
+                                        },
+                                        "data": {
+                                            "properties": {
+                                                "file_url": {
+                                                    "type": "string"
+                                                },
+                                                "file_name": {
+                                                    "type": "string"
+                                                }
+                                            },
+                                            "type": "object"
+                                        }
+                                    },
+                                    "type": "object"
+                                }
+                            }
+                        }
                     }
                 },
                 "security": [

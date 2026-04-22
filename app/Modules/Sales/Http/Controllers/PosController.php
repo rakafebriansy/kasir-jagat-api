@@ -62,8 +62,24 @@ class PosController extends Controller
             DB::beginTransaction();
 
             $subtotal = 0;
+            // 1. Pre-validate Stock
             foreach ($validated['items'] as $item) {
                 $subtotal += ($item['quantity'] * $item['price_unit']);
+
+                $stock = Stock::where([
+                    'outlet_id' => $validated['outlet_id'],
+                    'item_id' => $item['item_id'],
+                    'item_variant_id' => $item['item_variant_id'] ?? null,
+                ])->lockForUpdate()->first();
+
+                $currentQty = $stock ? $stock->quantity : 0;
+                
+                if ($currentQty < $item['quantity']) {
+                    DB::rollBack();
+                    return response()->json([
+                        'message' => 'Stok tidak mencukupi untuk memproses pesanan ini. Sisa stok: ' . $currentQty
+                    ], 400);
+                }
             }
 
             // 1. Create Sales Order (Paid)
@@ -101,17 +117,7 @@ class PosController extends Controller
                 ])->first();
 
                 if ($stock) {
-                    $stock->quantity -= $itemData['quantity'];
-                    $stock->save();
-                } else {
-                    // Create negative stock if not exists (standard retail)
-                    Stock::create([
-                        'tenant_id' => $tenantId,
-                        'outlet_id' => $validated['outlet_id'],
-                        'item_id' => $itemData['item_id'],
-                        'item_variant_id' => $itemData['item_variant_id'] ?? null,
-                        'quantity' => -$itemData['quantity']
-                    ]);
+                    $stock->decrement('quantity', $itemData['quantity']);
                 }
 
                 // Record to stock_histories
