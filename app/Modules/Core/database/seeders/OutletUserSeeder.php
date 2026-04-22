@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Modules\Core\Database\Seeders;
+namespace App\Modules\Core\database\seeders;
 
 use Illuminate\Database\Console\Seeds\WithoutModelEvents;
 use Illuminate\Database\Seeder;
