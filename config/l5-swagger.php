@@ -99,7 +99,7 @@ return [
              * `scanOptions.exclude` overwrites this
              */
             'excludes' => [
-                base_path('app/Modules/Core/Database'),
+                base_path('app/Modules/Core/database'),
             ],
         ],
 

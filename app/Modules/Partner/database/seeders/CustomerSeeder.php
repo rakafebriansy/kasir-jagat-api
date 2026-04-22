@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Modules\Partner\database\Seeders;
+namespace App\Modules\Partner\database\seeders;
 
 use App\Modules\Core\Models\Tenant;
 use App\Modules\Partner\Models\Customer;
