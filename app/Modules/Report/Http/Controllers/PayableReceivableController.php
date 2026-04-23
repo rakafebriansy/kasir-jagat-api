@@ -58,7 +58,7 @@ class PayableReceivableController extends Controller
             $query->where('customers.name', 'like', '%' . $search . '%');
         }
 
-        if ($status) {
+        if ($status && $status !== 'all') {
             $query->where('account_receivables.status', $status);
         }
 
@@ -133,7 +133,7 @@ class PayableReceivableController extends Controller
             $query->where('suppliers.name', 'like', '%' . $search . '%');
         }
 
-        if ($status) {
+        if ($status && $status !== 'all') {
             $query->where('account_payables.status', $status);
         }
 
