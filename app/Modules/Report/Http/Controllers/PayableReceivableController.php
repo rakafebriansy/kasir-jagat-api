@@ -16,14 +16,22 @@ class PayableReceivableController extends Controller
     /**
      * @OA\Get(
      *     path="/api/report/receivables",
-     *     summary="List all customer credits (Piutang)",
+     *     summary="List all customer credits (Piutang) with filtering and pagination",
      *     tags={"Report - A/R & A/P"},
      *     security={{"bearerAuth": {}}},
+     *     @OA\Parameter(name="q", in="query", description="Search by customer name", @OA\Schema(type="string")),
+     *     @OA\Parameter(name="status", in="query", description="Filter by status (unpaid, partial, paid)", @OA\Schema(type="string")),
+     *     @OA\Parameter(name="sort_by", in="query", description="Field to sort by (amount, name, created_at)", @OA\Schema(type="string")),
+     *     @OA\Parameter(name="order", in="query", description="Sort order (asc, desc)", @OA\Schema(type="string")),
+     *     @OA\Parameter(name="limit", in="query", description="Pagination limit", @OA\Schema(type="integer")),
+     *     @OA\Parameter(name="page", in="query", description="Pagination page", @OA\Schema(type="integer")),
      *     @OA\Response(
      *         response="200", 
      *         description="Successful",
      *         @OA\JsonContent(
-     *             @OA\Property(property="data", type="array", @OA\Items(ref="#/components/schemas/AccountReceivable"))
+     *             @OA\Property(property="message", type="string"),
+     *             @OA\Property(property="data", type="array", @OA\Items(ref="#/components/schemas/AccountReceivable")),
+     *             @OA\Property(property="meta", type="object")
      *         )
      *     )
      * )
@@ -32,6 +40,10 @@ class PayableReceivableController extends Controller
     {
         $tenantId = auth()->user()->tenant_id;
         $status = $request->query('status');
+        $search = $request->query('q') ?? $request->query('search');
+        $sortBy = $request->query('sort_by', 'created_at');
+        $sortOrder = $request->query('order') ?? $request->query('sort_order') ?? 'desc';
+        $limit = $request->query('limit', 10);
 
         $query = DB::table('account_receivables')
             ->join('customers', 'account_receivables.customer_id', '=', 'customers.id')
@@ -42,27 +54,59 @@ class PayableReceivableController extends Controller
                 'account_receivables.amount_due as amount'
             ]);
 
+        if ($search) {
+            $query->where('customers.name', 'like', '%' . $search . '%');
+        }
+
         if ($status) {
             $query->where('account_receivables.status', $status);
         }
 
+        // Handle Sorting
+        if ($sortBy === 'name') {
+            $query->orderBy('customers.name', $sortOrder);
+        } elseif ($sortBy === 'amount') {
+            $query->orderBy('account_receivables.amount_due', $sortOrder);
+        } elseif ($sortBy === 'created_at') {
+            $query->orderBy('account_receivables.created_at', $sortOrder);
+        } else {
+            $query->orderBy('account_receivables.' . $sortBy, $sortOrder);
+        }
+
+        $receivables = $query->paginate($limit);
+
         return response()->json([
+            'success' => true,
             'message' => 'Daftar piutang berhasil diambil.',
-            'data' => $query->get()
+            'data' => $receivables->items(),
+            'meta' => [
+                'current_page' => $receivables->currentPage(),
+                'last_page' => $receivables->lastPage(),
+                'per_page' => $receivables->perPage(),
+                'total' => $receivables->total(),
+            ]
         ]);
     }
 
     /**
      * @OA\Get(
      *     path="/api/report/payables",
-     *     summary="List all supplier debts (Hutang)",
+     *     summary="List all supplier debts (Hutang) with filtering and pagination",
      *     tags={"Report - A/R & A/P"},
      *     security={{"bearerAuth": {}}},
+     *     @OA\Parameter(name="q", in="query", description="Search by supplier name", @OA\Schema(type="string")),
+     *     @OA\Parameter(name="status", in="query", description="Filter by status (unpaid, partial, paid)", @OA\Schema(type="string")),
+     *     @OA\Parameter(name="sort_by", in="query", description="Field to sort by (amount, name, created_at)", @OA\Schema(type="string")),
+     *     @OA\Parameter(name="order", in="query", description="Sort order (asc, desc)", @OA\Schema(type="string")),
+     *     @OA\Parameter(name="limit", in="query", description="Pagination limit", @OA\Schema(type="integer")),
+     *     @OA\Parameter(name="page", in="query", description="Pagination page", @OA\Schema(type="integer")),
      *     @OA\Response(
      *         response="200", 
      *         description="Successful",
      *         @OA\JsonContent(
-     *             @OA\Property(property="data", type="array", @OA\Items(ref="#/components/schemas/AccountPayable"))
+     *             @OA\Property(property="message", type="string"),
+     *             @OA\Property(property="data", type="array", @OA\Items(ref="#/components/schemas/AccountPayable")),
+     *             @OA\Property(property="meta", type="object")
      *         )
      *     )
      * )
@@ -71,6 +115,10 @@ class PayableReceivableController extends Controller
     {
         $tenantId = auth()->user()->tenant_id;
         $status = $request->query('status');
+        $search = $request->query('q') ?? $request->query('search');
+        $sortBy = $request->query('sort_by', 'created_at');
+        $sortOrder = $request->query('order') ?? $request->query('sort_order') ?? 'desc';
+        $limit = $request->query('limit', 10);
 
         $query = DB::table('account_payables')
             ->join('suppliers', 'account_payables.supplier_id', '=', 'suppliers.id')
@@ -81,13 +129,37 @@ class PayableReceivableController extends Controller
                 'account_payables.amount_due as amount'
             ]);
 
+        if ($search) {
+            $query->where('suppliers.name', 'like', '%' . $search . '%');
+        }
+
         if ($status) {
             $query->where('account_payables.status', $status);
         }
 
+        // Handle Sorting
+        if ($sortBy === 'name') {
+            $query->orderBy('suppliers.name', $sortOrder);
+        } elseif ($sortBy === 'amount') {
+            $query->orderBy('account_payables.amount_due', $sortOrder);
+        } elseif ($sortBy === 'created_at') {
+            $query->orderBy('account_payables.created_at', $sortOrder);
+        } else {
+            $query->orderBy('account_payables.' . $sortBy, $sortOrder);
+        }
+
+        $payables = $query->paginate($limit);
+
         return response()->json([
+            'success' => true,
             'message' => 'Daftar hutang berhasil diambil.',
-            'data' => $query->get()
+            'data' => $payables->items(),
+            'meta' => [
+                'current_page' => $payables->currentPage(),
+                'last_page' => $payables->lastPage(),
+                'per_page' => $payables->perPage(),
+                'total' => $payables->total(),
+            ]
         ]);
     }
 
