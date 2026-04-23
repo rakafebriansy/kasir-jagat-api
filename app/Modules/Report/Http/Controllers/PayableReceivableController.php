@@ -45,8 +45,10 @@ class PayableReceivableController extends Controller
         $sortOrder = $request->query('order') ?? $request->query('sort_order') ?? 'desc';
         $limit = $request->query('limit', 10);
 
+        Log::info('indexReceivables Debug', ['tenant_id' => $tenantId, 'status' => $status, 'search' => $search]);
+
         $query = DB::table('account_receivables')
-            ->join('customers', 'account_receivables.customer_id', '=', 'customers.id')
+            ->leftJoin('customers', 'account_receivables.customer_id', '=', 'customers.id')
             ->where('account_receivables.tenant_id', $tenantId)
             ->select([
                 'account_receivables.*',
@@ -77,7 +79,7 @@ class PayableReceivableController extends Controller
 
         return response()->json([
             'success' => true,
-            'message' => 'Daftar piutang berhasil diambil.',
+            'message' => "Daftar piutang berhasil diambil. (Tenant: $tenantId)",
             'data' => $receivables->items(),
             'meta' => [
                 'current_page' => $receivables->currentPage(),
@@ -120,8 +122,10 @@ class PayableReceivableController extends Controller
         $sortOrder = $request->query('order') ?? $request->query('sort_order') ?? 'desc';
         $limit = $request->query('limit', 10);
 
+        Log::info('indexPayables Debug', ['tenant_id' => $tenantId, 'status' => $status, 'search' => $search]);
+
         $query = DB::table('account_payables')
-            ->join('suppliers', 'account_payables.supplier_id', '=', 'suppliers.id')
+            ->leftJoin('suppliers', 'account_payables.supplier_id', '=', 'suppliers.id')
             ->where('account_payables.tenant_id', $tenantId)
             ->select([
                 'account_payables.*',
@@ -152,7 +156,7 @@ class PayableReceivableController extends Controller
 
         return response()->json([
             'success' => true,
-            'message' => 'Daftar hutang berhasil diambil.',
+            'message' => "Daftar hutang berhasil diambil. (Tenant: $tenantId)",
             'data' => $payables->items(),
             'meta' => [
                 'current_page' => $payables->currentPage(),
