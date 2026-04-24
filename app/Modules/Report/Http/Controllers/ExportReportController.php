@@ -5,7 +5,9 @@ namespace App\Modules\Report\Http\Controllers;
 use App\Http\Controllers\Controller;
 use App\Modules\Report\Models\ReportExport;
 use App\Modules\Sales\Models\SalesOrder;
+use App\Modules\Inventory\Models\Stock;
 use App\Modules\Report\Exports\SalesSummaryExport;
+use App\Modules\Report\Exports\InventorySummaryExport;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
@@ -50,7 +52,7 @@ class ExportReportController extends Controller
         $user = auth()->user();
         
         $validated = $request->validate([
-            'type' => 'required|string|in:sales_summary,inventory_aging,profit_loss',
+            'type' => 'required|string|in:sales_summary,inventory_summary,inventory_aging,profit_loss',
             'format' => 'required|string|in:pdf,excel',
             'date_from' => 'nullable|date',
             'date_to' => 'nullable|date'
@@ -81,7 +83,12 @@ class ExportReportController extends Controller
             ]);
             Storage::put($filePath, $pdf->output());
         } else {
-            Excel::store(new SalesSummaryExport($data), $filePath);
+            $export = match($validated['type']) {
+                'sales_summary' => new SalesSummaryExport($data),
+                'inventory_summary' => new InventorySummaryExport($data),
+                default => new SalesSummaryExport($data),
+            };
+            Excel::store($export, $filePath);
         }
 
         // 3. Record in DB
@@ -121,6 +128,12 @@ class ExportReportController extends Controller
                 ->where('tenant_id', $tenantId)
                 ->whereBetween('date', [$dateFrom, $dateTo])
                 ->orderBy('date', 'desc')
+                ->get();
+        }
+
+        if ($type === 'inventory_summary') {
+            return Stock::with(['item', 'outlet'])
+                ->where('tenant_id', $tenantId)
                 ->get();
         }
 
