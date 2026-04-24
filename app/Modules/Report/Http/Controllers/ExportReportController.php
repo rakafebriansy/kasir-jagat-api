@@ -96,7 +96,7 @@ class ExportReportController extends Controller
         return response()->json([
             'message' => 'Laporan berhasil dibuat.',
             'data' => [
-                'file_url' => route('api.report.download', ['filename' => $fileName]),
+                'file_url' => url('/api/report/download/' . $fileName),
                 'file_name' => $fileName
             ]
         ]);

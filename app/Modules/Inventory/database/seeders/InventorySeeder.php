@@ -132,5 +132,53 @@ class InventorySeeder extends Seeder
                 }
             }
         }
+
+        // 3. Seed Outbounds (Sales/Deductions)
+        for ($i = 1; $i <= 10; $i++) {
+            $outbound = \App\Modules\Inventory\Models\StockOutbound::create([
+                'tenant_id' => $tenant->id,
+                'outlet_id' => $outlet->id,
+                'reference_number' => 'OUT/' . date('Ymd') . '/' . str_pad($i, 3, '0', STR_PAD_LEFT),
+                'outbound_date' => now()->subDays(rand(1, 10)),
+                'type' => 'sale',
+                'notes' => 'Seeded Outbound ' . $i,
+            ]);
+
+            $randomVariants = $variants->random(rand(1, 3));
+            foreach ($randomVariants as $variant) {
+                $qty = rand(1, 5);
+                
+                \App\Modules\Inventory\Models\StockOutboundLine::create([
+                    'stock_outbound_id' => $outbound->id,
+                    'item_id' => $variant->item_id,
+                    'item_variant_id' => $variant->id,
+                    'quantity' => $qty,
+                    'price_unit' => $variant->base_price,
+                ]);
+
+                // Update Stock
+                $stock = Stock::where([
+                    'outlet_id' => $outlet->id,
+                    'item_id' => $variant->item_id,
+                    'item_variant_id' => $variant->id,
+                ])->first();
+
+                if ($stock) {
+                    $stock->decrement('quantity', $qty);
+                }
+
+                // History
+                StockHistory::create([
+                    'tenant_id' => $tenant->id,
+                    'outlet_id' => $outlet->id,
+                    'item_id' => $variant->item_id,
+                    'item_variant_id' => $variant->id,
+                    'quantity_change' => -$qty,
+                    'reference_type' => 'sale',
+                    'reference_id' => $outbound->id,
+                    'date' => $outbound->outbound_date,
+                ]);
+            }
+        }
     }
 }

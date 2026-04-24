@@ -107,7 +107,17 @@ class PosController extends Controller
                 'source' => 'pos'
             ]);
 
-            // 2. Create Order Lines & Update Inventory
+            // 2. Create Stock Outbound
+            $outbound = \App\Modules\Inventory\Models\StockOutbound::create([
+                'tenant_id' => $tenantId,
+                'outlet_id' => $validated['outlet_id'],
+                'customer_id' => $validated['customer_id'] ?? null,
+                'reference_number' => $order->order_number,
+                'outbound_date' => now()->toDateString(),
+                'type' => 'sale'
+            ]);
+
+            // 3. Create Order Lines & Update Inventory
             foreach ($validated['items'] as $itemData) {
                 SalesOrderLine::create([
                     'sales_order_id' => $order->id,
@@ -136,6 +146,15 @@ class PosController extends Controller
                     $stock->decrement('quantity', $itemData['quantity']);
                 }
 
+                // Create Outbound Line
+                \App\Modules\Inventory\Models\StockOutboundLine::create([
+                    'stock_outbound_id' => $outbound->id,
+                    'item_id' => $itemData['item_id'],
+                    'item_variant_id' => $variantId,
+                    'quantity' => $itemData['quantity'],
+                    'price_unit' => $itemData['price_unit']
+                ]);
+
                 // Record to stock_histories
                 StockHistory::create([
                     'tenant_id' => $tenantId,
@@ -149,7 +168,7 @@ class PosController extends Controller
                 ]);
             }
 
-            // 3. Create Payment record
+            // 4. Create Payment record
             Payment::create([
                 'tenant_id' => $tenantId,
                 'sales_order_id' => $order->id,

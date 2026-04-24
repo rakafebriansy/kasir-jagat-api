@@ -147,4 +147,44 @@ class PricelistController extends Controller
             return response()->json(['message' => 'Gagal memperbarui harga item: ' . $e->getMessage()], 500);
         }
     }
+
+    /**
+     * @OA\Post(
+     *     path="/api/sales/pricelists/{id}/customers",
+     *     summary="Assign customers to a pricelist",
+     *     tags={"Sales - Pricelist"},
+     *     security={{"bearerAuth": {}}},
+     *     @OA\Parameter(name="id", in="path", required=true, @OA\Schema(type="string", format="uuid")),
+     *     @OA\RequestBody(
+     *         required=true,
+     *         @OA\JsonContent(
+     *             required={"customer_ids"},
+     *             @OA\Property(property="customer_ids", type="array", @OA\Items(type="string", format="uuid"))
+     *         )
+     *     ),
+     *     @OA\Response(response="200", description="Success")
+     * )
+     */
+    public function syncCustomers(Request $request, $id)
+    {
+        $tenantId = auth()->user()->tenant_id;
+        $pricelist = Pricelist::where('tenant_id', $tenantId)->findOrFail($id);
+
+        $validated = $request->validate([
+            'customer_ids' => 'required|array',
+            'customer_ids.*' => 'required|uuid|exists:customers,id'
+        ]);
+
+        try {
+            DB::table('customers')
+                ->where('tenant_id', $tenantId)
+                ->whereIn('id', $validated['customer_ids'])
+                ->update(['pricelist_id' => $pricelist->id]);
+
+            return response()->json(['message' => 'Daftar pelanggan berhasil diperbarui dengan skema harga ini.']);
+        } catch (\Exception $e) {
+            Log::error('Pricelist Customer Sync Error: ' . $e->getMessage(), ['exception' => $e]);
+            return response()->json(['message' => 'Gagal memperbarui daftar pelanggan: ' . $e->getMessage()], 500);
+        }
+    }
 }

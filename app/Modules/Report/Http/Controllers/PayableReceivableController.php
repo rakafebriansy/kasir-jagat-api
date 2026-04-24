@@ -45,8 +45,6 @@ class PayableReceivableController extends Controller
         $sortOrder = $request->query('order') ?? $request->query('sort_order') ?? 'desc';
         $limit = $request->query('limit', 10);
 
-        Log::info('indexReceivables Debug', ['tenant_id' => $tenantId, 'status' => $status, 'search' => $search]);
-
         $query = DB::table('account_receivables')
             ->leftJoin('customers', 'account_receivables.customer_id', '=', 'customers.id')
             ->where('account_receivables.tenant_id', $tenantId)
@@ -319,6 +317,259 @@ class PayableReceivableController extends Controller
             DB::rollBack();
             Log::error('PayPayable Error: ' . $e->getMessage(), ['exception' => $e]);
             return response()->json(['message' => 'Gagal mencatat pembayaran hutang: ' . $e->getMessage()], 500);
+        }
+    /**
+     * @OA\Post(
+     *     path="/api/report/receivables",
+     *     summary="Create a manual receivable (Piutang)",
+     *     tags={"Report - A/R & A/P"},
+     *     security={{"bearerAuth": {}}},
+     *     @OA\RequestBody(
+     *         required=true,
+     *         @OA\JsonContent(
+     *             required={"customer_id", "total_amount", "due_date"},
+     *             @OA\Property(property="customer_id", type="string", format="uuid"),
+     *             @OA\Property(property="total_amount", type="number"),
+     *             @OA\Property(property="due_date", type="string", format="date"),
+     *             @OA\Property(property="notes", type="string", nullable=true),
+     *             @OA\Property(property="reference_number", type="string", nullable=true)
+     *         )
+     *     ),
+     *     @OA\Response(response="201", description="Created")
+     * )
+     */
+    public function storeReceivable(Request $request)
+    {
+        $tenantId = auth()->user()->tenant_id;
+        $validated = $request->validate([
+            'customer_id' => 'required|uuid|exists:customers,id',
+            'total_amount' => 'required|numeric|min:0',
+            'due_date' => 'required|date',
+            'notes' => 'nullable|string',
+            'reference_number' => 'nullable|string|max:50'
+        ]);
+
+        try {
+            $receivable = AccountReceivable::create([
+                'tenant_id' => $tenantId,
+                'customer_id' => $validated['customer_id'],
+                'source_type' => 'manual',
+                'source_id' => null,
+                'reference_number' => $validated['reference_number'] ?? 'MANUAL-' . time(),
+                'total_amount' => $validated['total_amount'],
+                'amount_due' => $validated['total_amount'],
+                'status' => 'unpaid',
+                'due_date' => $validated['due_date'],
+                'notes' => $validated['notes']
+            ]);
+
+            return response()->json(['message' => 'Piutang manual berhasil dicatat.', 'data' => $receivable], 201);
+        } catch (\Exception $e) {
+            Log::error('StoreReceivable Error: ' . $e->getMessage());
+            return response()->json(['message' => 'Gagal mencatat piutang: ' . $e->getMessage()], 500);
+        }
+    }
+
+    /**
+     * @OA\Put(
+     *     path="/api/report/receivables/{id}",
+     *     summary="Update a manual receivable",
+     *     tags={"Report - A/R & A/P"},
+     *     security={{"bearerAuth": {}}},
+     *     @OA\Parameter(name="id", in="path", required=true, @OA\Schema(type="string", format="uuid")),
+     *     @OA\RequestBody(
+     *         required=true,
+     *         @OA\JsonContent(
+     *             @OA\Property(property="total_amount", type="number"),
+     *             @OA\Property(property="due_date", type="string", format="date"),
+     *             @OA\Property(property="notes", type="string")
+     *         )
+     *     ),
+     *     @OA\Response(response="200", description="Updated")
+     * )
+     */
+    public function updateReceivable(Request $request, $id)
+    {
+        $tenantId = auth()->user()->tenant_id;
+        $receivable = AccountReceivable::where('tenant_id', $tenantId)->findOrFail($id);
+
+        $validated = $request->validate([
+            'total_amount' => 'sometimes|required|numeric|min:0',
+            'due_date' => 'sometimes|required|date',
+            'notes' => 'nullable|string'
+        ]);
+
+        try {
+            if (isset($validated['total_amount'])) {
+                // Adjust amount_due based on new total_amount and existing payments
+                $paidAmount = $receivable->total_amount - $receivable->amount_due;
+                $receivable->amount_due = max(0, $validated['total_amount'] - $paidAmount);
+                if ($receivable->amount_due == 0 && $validated['total_amount'] > 0) {
+                    $receivable->status = 'paid';
+                } elseif ($receivable->amount_due < $validated['total_amount']) {
+                    $receivable->status = 'partial';
+                } else {
+                    $receivable->status = 'unpaid';
+                }
+            }
+
+            $receivable->update($validated);
+
+            return response()->json(['message' => 'Data piutang berhasil diperbarui.', 'data' => $receivable]);
+        } catch (\Exception $e) {
+            Log::error('UpdateReceivable Error: ' . $e->getMessage());
+            return response()->json(['message' => 'Gagal memperbarui piutang: ' . $e->getMessage()], 500);
+        }
+    }
+
+    /**
+     * @OA\Delete(
+     *     path="/api/report/receivables/{id}",
+     *     summary="Delete a manual receivable",
+     *     tags={"Report - A/R & A/P"},
+     *     security={{"bearerAuth": {}}},
+     *     @OA\Parameter(name="id", in="path", required=true, @OA\Schema(type="string", format="uuid")),
+     *     @OA\Response(response="200", description="Deleted")
+     * )
+     */
+    public function destroyReceivable($id)
+    {
+        $tenantId = auth()->user()->tenant_id;
+        $receivable = AccountReceivable::where('tenant_id', $tenantId)->findOrFail($id);
+
+        try {
+            $receivable->delete();
+            return response()->json(['message' => 'Piutang berhasil dihapus.']);
+        } catch (\Exception $e) {
+            Log::error('DestroyReceivable Error: ' . $e->getMessage());
+            return response()->json(['message' => 'Gagal menghapus piutang.'], 500);
+        }
+    }
+
+    /**
+     * @OA\Post(
+     *     path="/api/report/payables",
+     *     summary="Create a manual payable (Hutang)",
+     *     tags={"Report - A/R & A/P"},
+     *     security={{"bearerAuth": {}}},
+     *     @OA\RequestBody(
+     *         required=true,
+     *         @OA\JsonContent(
+     *             required={"supplier_id", "total_amount", "due_date"},
+     *             @OA\Property(property="supplier_id", type="string", format="uuid"),
+     *             @OA\Property(property="total_amount", type="number"),
+     *             @OA\Property(property="due_date", type="string", format="date"),
+     *             @OA\Property(property="notes", type="string", nullable=true),
+     *             @OA\Property(property="reference_number", type="string", nullable=true)
+     *         )
+     *     ),
+     *     @OA\Response(response="201", description="Created")
+     * )
+     */
+    public function storePayable(Request $request)
+    {
+        $tenantId = auth()->user()->tenant_id;
+        $validated = $request->validate([
+            'supplier_id' => 'required|uuid|exists:suppliers,id',
+            'total_amount' => 'required|numeric|min:0',
+            'due_date' => 'required|date',
+            'notes' => 'nullable|string',
+            'reference_number' => 'nullable|string|max:50'
+        ]);
+
+        try {
+            $payable = AccountPayable::create([
+                'tenant_id' => $tenantId,
+                'supplier_id' => $validated['supplier_id'],
+                'source_type' => 'manual',
+                'source_id' => null,
+                'reference_number' => $validated['reference_number'] ?? 'MANUAL-' . time(),
+                'total_amount' => $validated['total_amount'],
+                'amount_due' => $validated['total_amount'],
+                'status' => 'unpaid',
+                'due_date' => $validated['due_date'],
+                'notes' => $validated['notes']
+            ]);
+
+            return response()->json(['message' => 'Hutang manual berhasil dicatat.', 'data' => $payable], 201);
+        } catch (\Exception $e) {
+            Log::error('StorePayable Error: ' . $e->getMessage());
+            return response()->json(['message' => 'Gagal mencatat hutang: ' . $e->getMessage()], 500);
+        }
+    }
+
+    /**
+     * @OA\Put(
+     *     path="/api/report/payables/{id}",
+     *     summary="Update a manual payable",
+     *     tags={"Report - A/R & A/P"},
+     *     security={{"bearerAuth": {}}},
+     *     @OA\Parameter(name="id", in="path", required=true, @OA\Schema(type="string", format="uuid")),
+     *     @OA\RequestBody(
+     *         required=true,
+     *         @OA\JsonContent(
+     *             @OA\Property(property="total_amount", type="number"),
+     *             @OA\Property(property="due_date", type="string", format="date"),
+     *             @OA\Property(property="notes", type="string")
+     *         )
+     *     ),
+     *     @OA\Response(response="200", description="Updated")
+     * )
+     */
+    public function updatePayable(Request $request, $id)
+    {
+        $tenantId = auth()->user()->tenant_id;
+        $payable = AccountPayable::where('tenant_id', $tenantId)->findOrFail($id);
+
+        $validated = $request->validate([
+            'total_amount' => 'sometimes|required|numeric|min:0',
+            'due_date' => 'sometimes|required|date',
+            'notes' => 'nullable|string'
+        ]);
+
+        try {
+            if (isset($validated['total_amount'])) {
+                $paidAmount = $payable->total_amount - $payable->amount_due;
+                $payable->amount_due = max(0, $validated['total_amount'] - $paidAmount);
+                if ($payable->amount_due == 0 && $validated['total_amount'] > 0) {
+                    $payable->status = 'paid';
+                } elseif ($payable->amount_due < $validated['total_amount']) {
+                    $payable->status = 'partial';
+                } else {
+                    $payable->status = 'unpaid';
+                }
+            }
+
+            $payable->update($validated);
+
+            return response()->json(['message' => 'Data hutang berhasil diperbarui.', 'data' => $payable]);
+        } catch (\Exception $e) {
+            Log::error('UpdatePayable Error: ' . $e->getMessage());
+            return response()->json(['message' => 'Gagal memperbarui hutang: ' . $e->getMessage()], 500);
+        }
+    }
+
+    /**
+     * @OA\Delete(
+     *     path="/api/report/payables/{id}",
+     *     summary="Delete a manual payable",
+     *     tags={"Report - A/R & A/P"},
+     *     security={{"bearerAuth": {}}},
+     *     @OA\Parameter(name="id", in="path", required=true, @OA\Schema(type="string", format="uuid")),
+     *     @OA\Response(response="200", description="Deleted")
+     * )
+     */
+    public function destroyPayable($id)
+    {
+        $tenantId = auth()->user()->tenant_id;
+        $payable = AccountPayable::where('tenant_id', $tenantId)->findOrFail($id);
+
+        try {
+            $payable->delete();
+            return response()->json(['message' => 'Hutang berhasil dihapus.']);
+        } catch (\Exception $e) {
+            Log::error('DestroyPayable Error: ' . $e->getMessage());
+            return response()->json(['message' => 'Gagal menghapus hutang.'], 500);
         }
     }
 }

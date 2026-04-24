@@ -41,6 +41,7 @@ class AccountReceivable extends Model
         'amount_due',
         'status',
         'due_date',
+        'notes',
     ];
 
     protected $casts = [

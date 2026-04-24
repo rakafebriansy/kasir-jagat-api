@@ -69,10 +69,11 @@ class CustomerController extends Controller
     public function store(Request $request)
     {
         $validated = $request->validate([
-            'name'       => 'required|string|max:255',
-            'phone'      => 'nullable|string',
-            'email'      => 'nullable|email',
-            'address'    => 'nullable|string',
+            'name'         => 'required|string|max:255',
+            'phone'        => 'nullable|string',
+            'email'        => 'nullable|email',
+            'address'      => 'nullable|string',
+            'pricelist_id' => 'nullable|uuid|exists:pricelists,id',
         ]);
 
         try {
@@ -109,10 +110,11 @@ class CustomerController extends Controller
     public function update(Request $request, $id)
     {
         $validated = $request->validate([
-            'name'       => 'sometimes|required|string|max:255',
-            'phone'      => 'nullable|string',
-            'email'      => 'nullable|email',
-            'address'    => 'nullable|string',
+            'name'         => 'sometimes|required|string|max:255',
+            'phone'        => 'nullable|string',
+            'email'        => 'nullable|email',
+            'address'      => 'nullable|string',
+            'pricelist_id' => 'nullable|uuid|exists:pricelists,id',
         ]);
 
         $customer = Customer::where('tenant_id', auth()->user()->tenant_id)->where('id', $id)->first();

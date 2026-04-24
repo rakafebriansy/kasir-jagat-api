@@ -61,5 +61,38 @@ class ReportSeeder extends Seeder
 
             $order->update(['payment_status' => 'partial']);
         }
+
+        // 2. Seed Manual AR/AP with Notes
+        $supplier = \App\Modules\Partner\Models\Supplier::where('tenant_id', $tenant->id)->first();
+        
+        if ($customer) {
+            AccountReceivable::create([
+                'tenant_id' => $tenant->id,
+                'customer_id' => $customer->id,
+                'source_type' => 'manual',
+                'source_id' => null,
+                'reference_number' => 'MANUAL-AR-' . time(),
+                'total_amount' => 500000,
+                'amount_due' => 500000,
+                'status' => 'unpaid',
+                'due_date' => now()->addDays(30),
+                'notes' => 'Piutang manual hasil migrasi seeder.'
+            ]);
+        }
+
+        if ($supplier) {
+            \App\Modules\Report\Models\AccountPayable::create([
+                'tenant_id' => $tenant->id,
+                'supplier_id' => $supplier->id,
+                'source_type' => 'manual',
+                'source_id' => null,
+                'reference_number' => 'MANUAL-AP-' . time(),
+                'total_amount' => 1000000,
+                'amount_due' => 1000000,
+                'status' => 'unpaid',
+                'due_date' => now()->addDays(30),
+                'notes' => 'Hutang manual hasil migrasi seeder.'
+            ]);
+        }
     }
 }
