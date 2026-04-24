@@ -31,7 +31,7 @@ class OutletController extends Controller
             $user = auth()->user();
             
             if ($user->role === 'tenant') {
-                $outlets = Outlet::where('tenant_id', $user->tenant_id)->get();
+                $outlets = Outlet::where('tenant_id', $user->tenant_id)->orderBy('name', 'asc')->get();
             } else {
                 $outlets = $user->accessibleOutlets;
             }

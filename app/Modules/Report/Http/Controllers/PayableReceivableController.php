@@ -318,6 +318,8 @@ class PayableReceivableController extends Controller
             Log::error('PayPayable Error: ' . $e->getMessage(), ['exception' => $e]);
             return response()->json(['message' => 'Gagal mencatat pembayaran hutang: ' . $e->getMessage()], 500);
         }
+    }
+
     /**
      * @OA\Post(
      *     path="/api/report/receivables",
@@ -338,6 +340,7 @@ class PayableReceivableController extends Controller
      *     @OA\Response(response="201", description="Created")
      * )
      */
+    
     public function storeReceivable(Request $request)
     {
         $tenantId = auth()->user()->tenant_id;
