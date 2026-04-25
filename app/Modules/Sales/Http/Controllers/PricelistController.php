@@ -43,6 +43,36 @@ class PricelistController extends Controller
     }
 
     /**
+     * @OA\Get(
+     *     path="/api/sales/pricelists/{id}",
+     *     summary="Get pricelist detail",
+     *     tags={"Sales - Pricelist"},
+     *     security={{"bearerAuth": {}}},
+     *     @OA\Parameter(name="id", in="path", required=true, @OA\Schema(type="string", format="uuid")),
+     *     @OA\Response(
+     *         response="200",
+     *         description="Successful",
+     *         @OA\JsonContent(
+     *             @OA\Property(property="message", type="string", example="Detail pricelist berhasil diambil."),
+     *             @OA\Property(property="data", ref="#/components/schemas/Pricelist")
+     *         )
+     *     )
+     * )
+     */
+    public function show($id)
+    {
+        $tenantId = auth()->user()->tenant_id;
+        $pricelist = Pricelist::where('tenant_id', $tenantId)
+            ->with(['items.item', 'items.variant', 'customers'])
+            ->findOrFail($id);
+
+        return response()->json([
+            'message' => 'Detail pricelist berhasil diambil.',
+            'data' => $pricelist
+        ]);
+    }
+
+    /**
      * @OA\Post(
      *     path="/api/sales/pricelists",
      *     summary="Create a new pricelist",
@@ -185,6 +215,78 @@ class PricelistController extends Controller
         } catch (\Exception $e) {
             Log::error('Pricelist Customer Sync Error: ' . $e->getMessage(), ['exception' => $e]);
             return response()->json(['message' => 'Gagal memperbarui daftar pelanggan: ' . $e->getMessage()], 500);
+        }
+    }
+
+    /**
+     * @OA\Put(
+     *     path="/api/sales/pricelists/{id}",
+     *     summary="Update pricelist",
+     *     tags={"Sales - Pricelist"},
+     *     security={{"bearerAuth": {}}},
+     *     @OA\Parameter(name="id", in="path", required=true, @OA\Schema(type="string", format="uuid")),
+     *     @OA\RequestBody(
+     *         required=true,
+     *         @OA\JsonContent(
+     *             @OA\Property(property="name", type="string", example="Reseller Tier 1 Updated"),
+     *             @OA\Property(property="is_active", type="boolean", example=true)
+     *         )
+     *     ),
+     *     @OA\Response(response="200", description="Success")
+     * )
+     */
+    public function update(Request $request, $id)
+    {
+        $tenantId = auth()->user()->tenant_id;
+        $pricelist = Pricelist::where('tenant_id', $tenantId)->findOrFail($id);
+
+        $validated = $request->validate([
+            'name' => 'sometimes|required|string|max:255',
+            'is_active' => 'sometimes|boolean'
+        ]);
+
+        $pricelist->update($validated);
+
+        return response()->json([
+            'message' => 'Pricelist berhasil diperbarui.',
+            'data' => $pricelist
+        ]);
+    }
+
+    /**
+     * @OA\Delete(
+     *     path="/api/sales/pricelists/{id}",
+     *     summary="Delete pricelist",
+     *     tags={"Sales - Pricelist"},
+     *     security={{"bearerAuth": {}}},
+     *     @OA\Parameter(name="id", in="path", required=true, @OA\Schema(type="string", format="uuid")),
+     *     @OA\Response(response="200", description="Success")
+     * )
+     */
+    public function destroy($id)
+    {
+        $tenantId = auth()->user()->tenant_id;
+        $pricelist = Pricelist::where('tenant_id', $tenantId)->findOrFail($id);
+
+        try {
+            DB::beginTransaction();
+            // Reset customers pricelist_id
+            DB::table('customers')
+                ->where('tenant_id', $tenantId)
+                ->where('pricelist_id', $pricelist->id)
+                ->update(['pricelist_id' => null]);
+
+            // Delete items (if not using cascade delete in DB)
+            $pricelist->items()->delete();
+            
+            $pricelist->delete();
+            DB::commit();
+
+            return response()->json(['message' => 'Pricelist berhasil dihapus.']);
+        } catch (\Exception $e) {
+            DB::rollBack();
+            Log::error('Pricelist Deletion Error: ' . $e->getMessage(), ['exception' => $e]);
+            return response()->json(['message' => 'Gagal menghapus pricelist: ' . $e->getMessage()], 500);
         }
     }
 }

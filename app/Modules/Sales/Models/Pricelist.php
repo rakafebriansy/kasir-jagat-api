@@ -38,4 +38,9 @@ class Pricelist extends Model
     {
         return $this->hasMany(PricelistItem::class);
     }
+
+    public function customers()
+    {
+        return $this->hasMany(\App\Modules\Partner\Models\Customer::class);
+    }
 }

@@ -9,7 +9,10 @@ use App\Modules\Sales\Http\Controllers\SaleCancellationController;
 Route::name('api.sales.')->prefix('sales')->middleware(['auth:sanctum'])->group(function () {
     // Pricelist Management
     Route::get('pricelists', [PricelistController::class, 'index']);
+    Route::get('pricelists/{id}', [PricelistController::class, 'show']);
     Route::post('pricelists', [PricelistController::class, 'store']);
+    Route::put('pricelists/{id}', [PricelistController::class, 'update']);
+    Route::delete('pricelists/{id}', [PricelistController::class, 'destroy']);
     Route::post('pricelists/{id}/items', [PricelistController::class, 'syncItems']);
     Route::post('pricelists/{id}/customers', [PricelistController::class, 'syncCustomers']);
 
