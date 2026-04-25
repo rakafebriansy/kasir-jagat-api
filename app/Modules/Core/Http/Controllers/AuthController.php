@@ -134,6 +134,7 @@ class AuthController extends Controller
             'password' => 'required|min:6',
             'outlet_ids' => 'nullable|array',
             'outlet_ids.*' => 'uuid|exists:outlets,id',
+            'outlets' => 'nullable|array', // Alias
         ]);
 
         try {
@@ -146,8 +147,9 @@ class AuthController extends Controller
                 'role' => 'employee',
             ]);
 
-            if (!empty($validated['outlet_ids'])) {
-                $user->accessibleOutlets()->attach($validated['outlet_ids']);
+            $newOutlets = $validated['outlet_ids'] ?? $validated['outlets'] ?? [];
+            if (!empty($newOutlets)) {
+                $user->accessibleOutlets()->attach($newOutlets);
             }
             $user->load('accessibleOutlets');
 
@@ -244,6 +246,7 @@ class AuthController extends Controller
             'password' => 'sometimes|nullable|min:6',
             'outlet_ids' => 'nullable|array',
             'outlet_ids.*' => 'uuid|exists:outlets,id',
+            'outlets' => 'nullable|array', // Alias for outlet_ids
         ]);
 
         try {
@@ -259,8 +262,12 @@ class AuthController extends Controller
             }
             $employee->save();
 
-            if (isset($validated['outlet_ids'])) {
-                $employee->accessibleOutlets()->sync($validated['outlet_ids'] ?? []);
+            // Handle outlet synchronization (supports both outlet_ids and outlets)
+            $newOutlets = $validated['outlet_ids'] ?? $validated['outlets'] ?? null;
+            
+            if ($request->has('outlet_ids') || $request->has('outlets')) {
+                Log::info('Syncing outlets for employee ' . $id, ['outlets' => $newOutlets]);
+                $employee->accessibleOutlets()->sync($newOutlets ?? []);
             }
 
             return response()->json([
