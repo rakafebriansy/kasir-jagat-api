@@ -31,9 +31,8 @@ class PricelistController extends Controller
     public function index()
     {
         $tenantId = auth()->user()->tenant_id;
-        $pricelists = DB::table('pricelists')
-            ->where('tenant_id', $tenantId)
-            ->select(['id', 'name', 'is_active'])
+        $pricelists = Pricelist::where('tenant_id', $tenantId)
+            ->with(['items'])
             ->get();
 
         return response()->json([
