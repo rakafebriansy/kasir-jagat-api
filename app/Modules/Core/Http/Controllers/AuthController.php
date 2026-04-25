@@ -211,4 +211,78 @@ class AuthController extends Controller
             return response()->json(['message' => 'Gagal cek status login: ' . $e->getMessage()], 500);
         }
     }
+
+    public function update(Request $request, $id)
+    {
+        $validated = $request->validate([
+            'name' => 'sometimes|required|string|max:255',
+            'email' => 'sometimes|required|email|unique:users,email,' . $id,
+            'password' => 'sometimes|nullable|min:6',
+            'outlet_ids' => 'sometimes|required|array',
+            'outlet_ids.*' => 'uuid|exists:outlets,id',
+        ]);
+
+        try {
+            $employee = User::where('tenant_id', auth()->user()->tenant_id)
+                ->where('role', 'employee')
+                ->where('id', $id)
+                ->firstOrFail();
+
+            if (isset($validated['name'])) $employee->name = $validated['name'];
+            if (isset($validated['email'])) $employee->email = $validated['email'];
+            if (isset($validated['password']) && $validated['password']) {
+                $employee->password = Hash::make($validated['password']);
+            }
+            $employee->save();
+
+            if (isset($validated['outlet_ids'])) {
+                $employee->accessibleOutlets()->sync($validated['outlet_ids']);
+            }
+
+            return response()->json([
+                'message' => 'Data karyawan berhasil diperbarui.',
+                'data' => $employee->load('accessibleOutlets')
+            ]);
+        } catch (\Exception $e) {
+            Log::error('Update Employee Error: ' . $e->getMessage(), ['exception' => $e]);
+            return response()->json(['message' => 'Gagal memperbarui data karyawan: ' . $e->getMessage()], 500);
+        }
+    }
+
+    /**
+     * @OA\Delete(
+     * path="/api/core/employees/{id}",
+     * tags={"Core - Auth"},
+     * summary="Delete an Employee",
+     * description="Deletes an employee account. Only employees of the same tenant can be deleted.",
+     * security={{"bearerAuth": {}}},
+     * @OA\Parameter(name="id", in="path", required=true, @OA\Schema(type="string", format="uuid")),
+     * @OA\Response(
+     * response="200", description="Employee deleted successfully",
+     * @OA\JsonContent(@OA\Property(property="message", type="string", example="Karyawan berhasil dihapus."))
+     * ),
+     * @OA\Response(response="404", description="Not Found"),
+     * @OA\Response(response="500", description="Server Error")
+     * )
+     */
+    public function destroy($id)
+    {
+        try {
+            $employee = User::where('tenant_id', auth()->user()->tenant_id)
+                ->where('role', 'employee')
+                ->where('id', $id)
+                ->firstOrFail();
+
+            // Detach outlets before deleting
+            $employee->accessibleOutlets()->detach();
+            $employee->delete();
+
+            return response()->json([
+                'message' => 'Karyawan berhasil dihapus.'
+            ]);
+        } catch (\Exception $e) {
+            Log::error('Delete Employee Error: ' . $e->getMessage(), ['exception' => $e]);
+            return response()->json(['message' => 'Gagal menghapus karyawan: ' . $e->getMessage()], 500);
+        }
+    }
 }
