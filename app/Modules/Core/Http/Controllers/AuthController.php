@@ -106,11 +106,11 @@ class AuthController extends Controller
      * @OA\RequestBody(
      * required=true,
      * @OA\JsonContent(
-     * required={"name", "email", "password", "outlet_ids"},
+     * required={"name", "email", "password"},
      * @OA\Property(property="name", type="string", example="Budi Kasir"),
      * @OA\Property(property="email", type="string", format="email", example="budi@kasirjagat.com"),
      * @OA\Property(property="password", type="string", format="password", example="secret123"),
-     * @OA\Property(property="outlet_ids", type="array", @OA\Items(type="string", format="uuid"))
+     * @OA\Property(property="outlet_ids", type="array", @OA\Items(type="string", format="uuid"), nullable=true)
      * )
      * ),
      * @OA\Response(
@@ -132,7 +132,7 @@ class AuthController extends Controller
             'name' => 'required|string|max:255',
             'email' => 'required|email|unique:users,email',
             'password' => 'required|min:6',
-            'outlet_ids' => 'required|array',
+            'outlet_ids' => 'nullable|array',
             'outlet_ids.*' => 'uuid|exists:outlets,id',
         ]);
 
@@ -146,7 +146,9 @@ class AuthController extends Controller
                 'role' => 'employee',
             ]);
 
-            $user->accessibleOutlets()->attach($validated['outlet_ids']);
+            if (!empty($validated['outlet_ids'])) {
+                $user->accessibleOutlets()->attach($validated['outlet_ids']);
+            }
             $user->load('accessibleOutlets');
 
             return response()->json([
@@ -226,7 +228,7 @@ class AuthController extends Controller
      * @OA\Property(property="name", type="string", example="Budi Kasir Baru"),
      * @OA\Property(property="email", type="string", format="email"),
      * @OA\Property(property="password", type="string", format="password"),
-     * @OA\Property(property="outlet_ids", type="array", @OA\Items(type="string", format="uuid"))
+     * @OA\Property(property="outlet_ids", type="array", @OA\Items(type="string", format="uuid"), nullable=true)
      * )
      * ),
      * @OA\Response(response="200", description="Employee updated successfully"),
@@ -240,7 +242,7 @@ class AuthController extends Controller
             'name' => 'sometimes|required|string|max:255',
             'email' => 'sometimes|required|email|unique:users,email,' . $id,
             'password' => 'sometimes|nullable|min:6',
-            'outlet_ids' => 'sometimes|required|array',
+            'outlet_ids' => 'nullable|array',
             'outlet_ids.*' => 'uuid|exists:outlets,id',
         ]);
 
@@ -258,7 +260,7 @@ class AuthController extends Controller
             $employee->save();
 
             if (isset($validated['outlet_ids'])) {
-                $employee->accessibleOutlets()->sync($validated['outlet_ids']);
+                $employee->accessibleOutlets()->sync($validated['outlet_ids'] ?? []);
             }
 
             return response()->json([
