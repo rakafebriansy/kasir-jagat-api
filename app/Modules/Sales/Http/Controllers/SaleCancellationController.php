@@ -54,7 +54,7 @@ class SaleCancellationController extends Controller
                 $message = 'Pesanan berhasil dibatalkan dan stok dikembalikan.';
             } else {
                 // Employee requests cancellation
-                $order->update(['order_status' => 'pending_cancellation']);
+                $order->update(['order_status' => 'cancellation_requested']);
                 SaleCancellation::create([
                     'tenant_id' => $tenantId,
                     'sales_order_id' => $order->id,
