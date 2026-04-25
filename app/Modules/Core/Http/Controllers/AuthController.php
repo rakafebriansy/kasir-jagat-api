@@ -212,6 +212,28 @@ class AuthController extends Controller
         }
     }
 
+    /**
+     * @OA\Put(
+     * path="/api/core/employees/{id}",
+     * tags={"Core - Auth"},
+     * summary="Update an Employee",
+     * description="Updates employee details like name, email, and accessible outlets.",
+     * security={{"bearerAuth": {}}},
+     * @OA\Parameter(name="id", in="path", required=true, @OA\Schema(type="string", format="uuid")),
+     * @OA\RequestBody(
+     * required=true,
+     * @OA\JsonContent(
+     * @OA\Property(property="name", type="string", example="Budi Kasir Baru"),
+     * @OA\Property(property="email", type="string", format="email"),
+     * @OA\Property(property="password", type="string", format="password"),
+     * @OA\Property(property="outlet_ids", type="array", @OA\Items(type="string", format="uuid"))
+     * )
+     * ),
+     * @OA\Response(response="200", description="Employee updated successfully"),
+     * @OA\Response(response="404", description="Not Found"),
+     * @OA\Response(response="500", description="Server Error")
+     * )
+     */
     public function update(Request $request, $id)
     {
         $validated = $request->validate([
