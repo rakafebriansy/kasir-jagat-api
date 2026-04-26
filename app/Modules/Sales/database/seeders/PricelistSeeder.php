@@ -22,7 +22,7 @@ class PricelistSeeder extends Seeder
 
         $variants = ItemVariant::whereHas('item', function($q) use ($tenant) {
             $q->where('tenant_id', $tenant->id);
-        })->get();
+        })->take(2)->get();
 
         foreach ($variants as $variant) {
             PricelistItem::updateOrCreate(

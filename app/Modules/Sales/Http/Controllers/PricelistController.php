@@ -149,31 +149,43 @@ class PricelistController extends Controller
         $pricelist = Pricelist::where('tenant_id', $tenantId)->findOrFail($id);
 
         $validated = $request->validate([
-            'items' => 'required|array',
+            'items' => 'present|array',
             'items.*.item_id' => 'required|uuid|exists:items,id',
             'items.*.item_variant_id' => 'nullable|uuid|exists:item_variants,id',
             'items.*.price' => 'required|numeric|min:0'
         ]);
 
+        // Ensure uniqueness in the request payload (item_id + item_variant_id)
+        $uniqueCheck = collect($validated['items'])->map(function ($item) {
+            return $item['item_id'] . '-' . ($item['item_variant_id'] ?? 'null');
+        });
+
+        if ($uniqueCheck->duplicates()->isNotEmpty()) {
+            return response()->json(['message' => 'Terdapat item duplikat dalam daftar.'], 422);
+        }
+
         try {
             DB::beginTransaction();
+
+            // Overwrite approach: Delete all current items and re-insert
+            // This ensures Create, Update, and Delete are handled in one go (Source of Truth is the Request)
+            $pricelist->items()->delete();
+
             foreach ($validated['items'] as $itemData) {
-                PricelistItem::updateOrCreate(
-                    [
-                        'pricelist_id' => $pricelist->id,
-                        'item_id' => $itemData['item_id'],
-                        'item_variant_id' => $itemData['item_variant_id'] ?? null
-                    ],
-                    ['price' => $itemData['price']]
-                );
+                $pricelist->items()->create([
+                    'item_id' => $itemData['item_id'],
+                    'item_variant_id' => $itemData['item_variant_id'] ?? null,
+                    'price' => $itemData['price']
+                ]);
             }
+
             DB::commit();
 
-            return response()->json(['message' => 'Harga item berhasil diperbarui.']);
+            return response()->json(['message' => 'Daftar harga item berhasil disinkronkan.']);
         } catch (\Exception $e) {
             DB::rollBack();
             Log::error('Pricelist Sync Error: ' . $e->getMessage(), ['exception' => $e]);
-            return response()->json(['message' => 'Gagal memperbarui harga item: ' . $e->getMessage()], 500);
+            return response()->json(['message' => 'Gagal menyinkronkan harga item: ' . $e->getMessage()], 500);
         }
     }
 
@@ -200,20 +212,38 @@ class PricelistController extends Controller
         $pricelist = Pricelist::where('tenant_id', $tenantId)->findOrFail($id);
 
         $validated = $request->validate([
-            'customer_ids' => 'required|array',
+            'customer_ids' => 'present|array',
             'customer_ids.*' => 'required|uuid|exists:customers,id'
         ]);
 
+        // Ensure uniqueness in request
+        $customerIds = array_unique($validated['customer_ids']);
+
         try {
+            DB::beginTransaction();
+
+            // Overwrite approach: 
+            // 1. Reset all customers currently assigned to THIS pricelist
             DB::table('customers')
                 ->where('tenant_id', $tenantId)
-                ->whereIn('id', $validated['customer_ids'])
-                ->update(['pricelist_id' => $pricelist->id]);
+                ->where('pricelist_id', $pricelist->id)
+                ->update(['pricelist_id' => null]);
 
-            return response()->json(['message' => 'Daftar pelanggan berhasil diperbarui dengan skema harga ini.']);
+            // 2. Assign the new list of customers
+            if (!empty($customerIds)) {
+                DB::table('customers')
+                    ->where('tenant_id', $tenantId)
+                    ->whereIn('id', $customerIds)
+                    ->update(['pricelist_id' => $pricelist->id]);
+            }
+
+            DB::commit();
+
+            return response()->json(['message' => 'Daftar pelanggan berhasil disinkronkan.']);
         } catch (\Exception $e) {
+            DB::rollBack();
             Log::error('Pricelist Customer Sync Error: ' . $e->getMessage(), ['exception' => $e]);
-            return response()->json(['message' => 'Gagal memperbarui daftar pelanggan: ' . $e->getMessage()], 500);
+            return response()->json(['message' => 'Gagal menyinkronkan daftar pelanggan: ' . $e->getMessage()], 500);
         }
     }
 
