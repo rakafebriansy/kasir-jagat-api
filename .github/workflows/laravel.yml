@@ -91,7 +91,7 @@ jobs:
             
             # Jalankan artisan commands di dalam container app
             docker exec kasir_jagat_app php artisan migrate --seed --force
-            docker exec kasir_jagat_app php artisan config:cache
+            docker exec kasir_jagat_app php artisan config:clear
             docker exec kasir_jagat_app php artisan route:cache
             docker exec kasir_jagat_app php artisan view:cache
             docker exec kasir_jagat_app php artisan l5-swagger:generate # Opsional
