@@ -72,7 +72,7 @@ jobs:
           key: ${{ secrets.SERVER_SSH_KEY }}
           port: ${{ secrets.SERVER_PORT }}
           script: |
-            cd /path/to/your/project/di/vps # Wajib ganti dengan path project di VPS Anda
+            cd /var/www/kasir-jagat-api
             git pull origin main
             
             # Hentikan container dan HAPUS volume (-v)
@@ -81,7 +81,7 @@ jobs:
             # Build dan jalankan ulang container
             docker-compose up -d --build
             
-            # Tunggu beberapa detik agar database siap sebelum migrasi (opsional tapi disarankan)
+            # Tunggu beberapa detik agar database siap sebelum migrasi
             sleep 10
             
             # Jalankan artisan commands di dalam container app
@@ -90,6 +90,6 @@ jobs:
             docker exec kasir_jagat_app php artisan route:cache
             docker exec kasir_jagat_app php artisan view:cache
             docker exec kasir_jagat_app php artisan l5-swagger:generate # Opsional
-      - name: Verify Deployment
-        run: |
-          ssh git@github.com "echo 'Deployed at $(date)' >> /var/www/kasir-jagat-api/deploy.log"
+            
+            # Log deployment ke file di server
+            echo "Deployed at $(date)" >> /var/www/kasir-jagat-api/deploy.log
