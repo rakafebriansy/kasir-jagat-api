@@ -90,3 +90,6 @@ jobs:
             docker exec kasir_jagat_app php artisan route:cache
             docker exec kasir_jagat_app php artisan view:cache
             docker exec kasir_jagat_app php artisan l5-swagger:generate # Opsional
+      - name: Verify Deployment
+        run: |
+          ssh git@github.com "echo 'Deployed at $(date)' >> /var/www/kasir-jagat-api/deploy.log"
