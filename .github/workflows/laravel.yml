@@ -82,11 +82,17 @@ jobs:
             cd /path/to/your/project/di/vps # Wajib ganti dengan path project di VPS Anda
             git pull origin main
             
-            # Rebuild image & restart container tanpa downtime yang signifikan
+            # Hentikan container dan HAPUS volume (-v)
+            docker-compose down -v
+            
+            # Build dan jalankan ulang container
             docker-compose up -d --build
             
+            # Tunggu beberapa detik agar database siap sebelum migrasi (opsional tapi disarankan)
+            sleep 10
+            
             # Jalankan artisan commands di dalam container app
-            docker exec kasir_jagat_app php artisan migrate --force
+            docker exec kasir_jagat_app php artisan migrate --seed --force
             docker exec kasir_jagat_app php artisan config:cache
             docker exec kasir_jagat_app php artisan route:cache
             docker exec kasir_jagat_app php artisan view:cache
