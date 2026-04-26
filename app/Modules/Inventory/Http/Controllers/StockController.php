@@ -44,32 +44,30 @@ class StockController extends Controller
     {
         $tenantId = auth()->user()->tenant_id;
         $outletId = $request->query('outlet_id');
-
-        $query = DB::table('stocks')
-            ->join('items', 'stocks.item_id', '=', 'items.id')
-            ->leftJoin('item_variants', 'stocks.item_variant_id', '=', 'item_variants.id')
-            ->join('outlets', 'stocks.outlet_id', '=', 'outlets.id')
-            ->where('stocks.tenant_id', $tenantId)
-            ->select([
-                'stocks.id',
-                'stocks.outlet_id',
-                'outlets.name as outlet_name',
-                'stocks.item_id',
-                'items.name as item_name',
-                'stocks.item_variant_id',
-                'item_variants.name as variant_name',
-                'stocks.quantity'
-            ]);
+        
+        $stocks = \App\Modules\Inventory\Models\Stock::with(['item', 'variant', 'outlet'])
+            ->where('tenant_id', $tenantId);
 
         if ($outletId) {
-            $query->where('stocks.outlet_id', $outletId);
+            $stocks->where('outlet_id', $outletId);
         }
 
-        $stocks = $query->get();
+        $results = $stocks->get()->map(function ($stock) {
+            return [
+                'id' => $stock->id,
+                'outlet_id' => $stock->outlet_id,
+                'outlet_name' => $stock->outlet->name,
+                'item_id' => $stock->item_id,
+                'item_name' => $stock->item->name,
+                'item_variant_id' => $stock->item_variant_id,
+                'variant_name' => $stock->variant?->name,
+                'quantity' => $stock->quantity
+            ];
+        });
 
         return response()->json([
             'message' => 'Daftar stok berhasil diambil.',
-            'data' => $stocks
+            'data' => $results
         ]);
     }
 

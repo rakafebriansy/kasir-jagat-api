@@ -93,7 +93,7 @@ class DashboardController extends Controller
         return response()->json([
             'message' => 'Ringkasan dashboard berhasil dimuat.',
             'data' => [
-                'total_revenue' => (float)$omzet,
+                'omzet' => (float)$omzet,
                 'successful_transactions' => (int)$successfulTransactions,
                 'cancelled_transactions' => (int)$cancelledTransactions,
                 'total_receivables' => (float)$receivableTotal,

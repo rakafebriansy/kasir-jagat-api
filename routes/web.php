@@ -4,6 +4,9 @@ use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Route;
 
 Route::middleware('web')->group(function () {
+    Route::get('/', function () {
+        return response()->json(['message' => 'Welcome to Kasir Jagat API']);
+    });
 
     $modulesPath = app_path('Modules');
 

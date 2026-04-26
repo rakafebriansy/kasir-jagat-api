@@ -156,7 +156,7 @@ class ItemController extends Controller
             'category_id' => 'nullable|uuid|exists:categories,id',
             'description' => 'nullable|string',
             'uom_id' => 'required|uuid|exists:uoms,id',
-            'sku' => 'nullable|string|unique:items,sku',
+            'sku' => 'required|string|unique:items,sku',
             'base_price' => 'required|numeric|min:0',
             'attributes' => 'nullable|array',
             'is_active' => 'nullable|boolean'
