@@ -74,7 +74,7 @@ jobs:
           script: |
             set -e
             cd /var/www/kasir-jagat-api
-            git pull origin master
+            git pull https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git master
             
             if docker compose version > /dev/null 2>&1; then
               DOCKER_COMPOSE="docker compose"
