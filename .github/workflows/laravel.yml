@@ -72,14 +72,19 @@ jobs:
           key: ${{ secrets.SERVER_SSH_KEY }}
           port: ${{ secrets.SERVER_PORT }}
           script: |
+            set -e
             cd /var/www/kasir-jagat-api
-            git pull origin main
+            git pull origin master
             
-            # Hentikan container dan HAPUS volume (-v)
-            docker-compose down -v
+            if docker compose version > /dev/null 2>&1; then
+              DOCKER_COMPOSE="docker compose"
+            else
+              DOCKER_COMPOSE="docker-compose"
+            fi
             
-            # Build dan jalankan ulang container
-            docker-compose up -d --build
+            echo "Using $DOCKER_COMPOSE"
+            $DOCKER_COMPOSE down -v
+            $DOCKER_COMPOSE up -d --build
             
             # Tunggu beberapa detik agar database siap sebelum migrasi
             sleep 10
