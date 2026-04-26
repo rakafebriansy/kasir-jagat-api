@@ -14,10 +14,10 @@ class CoreServiceProvider extends ServiceProvider
     public function boot(): void
     {
 
-        $this->loadViewsFrom(
-            __DIR__ . '/../Resources/views',
-            strtolower('Core')
-        );
+        $viewPath = __DIR__ . '/../Resources/views';
+        if (is_dir($viewPath)) {
+            $this->loadViewsFrom($viewPath, strtolower('Core'));
+        }
 
         $this->loadMigrationsFrom(
             __DIR__ . '/../database/migrations'
