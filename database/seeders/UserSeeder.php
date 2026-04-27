@@ -19,10 +19,10 @@ class UserSeeder extends Seeder
         $outlet2 = Outlet::where('tenant_id', $tenant->id)->where('name', 'Cabang Sidoarjo')->first();
 
         User::updateOrCreate(
-            ['email' => 'owner@grosir.com'],
+            ['email' => 'kerenr445@gmail.com'],
             [
                 'tenant_id' => $tenant->id,
-                'name' => 'Budi Pemilik',
+                'name' => 'Raka Febrian',
                 'password' => Hash::make('password123'),
                 'role' => 'tenant'
             ]
