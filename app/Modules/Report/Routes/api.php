@@ -7,26 +7,29 @@ use App\Modules\Report\Http\Controllers\DashboardController;
 use App\Modules\Report\Http\Controllers\ExportReportController;
 
 Route::name('api.report.')->prefix('report')->middleware(['auth:sanctum'])->group(function () {
-    // Invoicing
+    // Invoicing (Both)
     Route::get('invoices/{id}/print-data', [InvoiceController::class, 'getPrintData']);
 
-    // A/R & A/P Management
-    Route::get('receivables', [PayableReceivableController::class, 'indexReceivables']);
-    Route::post('receivables', [PayableReceivableController::class, 'storeReceivable']);
-    Route::put('receivables/{id}', [PayableReceivableController::class, 'updateReceivable']);
-    Route::delete('receivables/{id}', [PayableReceivableController::class, 'destroyReceivable']);
-    Route::post('receivables/{id}/pay', [PayableReceivableController::class, 'payReceivable']);
+    // Protected Report Routes (Owner only)
+    Route::middleware('role:owner')->group(function () {
+        // A/R & A/P Management
+        Route::get('receivables', [PayableReceivableController::class, 'indexReceivables']);
+        Route::post('receivables', [PayableReceivableController::class, 'storeReceivable']);
+        Route::put('receivables/{id}', [PayableReceivableController::class, 'updateReceivable']);
+        Route::delete('receivables/{id}', [PayableReceivableController::class, 'destroyReceivable']);
+        Route::post('receivables/{id}/pay', [PayableReceivableController::class, 'payReceivable']);
 
-    Route::get('payables', [PayableReceivableController::class, 'indexPayables']);
-    Route::post('payables', [PayableReceivableController::class, 'storePayable']);
-    Route::put('payables/{id}', [PayableReceivableController::class, 'updatePayable']);
-    Route::delete('payables/{id}', [PayableReceivableController::class, 'destroyPayable']);
-    Route::post('payables/{id}/pay', [PayableReceivableController::class, 'payPayable']);
+        Route::get('payables', [PayableReceivableController::class, 'indexPayables']);
+        Route::post('payables', [PayableReceivableController::class, 'storePayable']);
+        Route::put('payables/{id}', [PayableReceivableController::class, 'updatePayable']);
+        Route::delete('payables/{id}', [PayableReceivableController::class, 'destroyPayable']);
+        Route::post('payables/{id}/pay', [PayableReceivableController::class, 'payPayable']);
 
-    // Dashboard
-    Route::get('dashboard/summary', [DashboardController::class, 'summary']);
+        // Dashboard
+        Route::get('dashboard/summary', [DashboardController::class, 'summary']);
 
-    // Exports
-    Route::post('exports/request', [ExportReportController::class, 'requestExport']);
-    Route::get('download/{filename}', [ExportReportController::class, 'download'])->name('download');
+        // Exports
+        Route::post('exports/request', [ExportReportController::class, 'requestExport']);
+        Route::get('download/{filename}', [ExportReportController::class, 'download'])->name('download');
+    });
 });

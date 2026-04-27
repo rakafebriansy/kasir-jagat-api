@@ -9,5 +9,5 @@ Route::name('api.partners.')->prefix('partners')->middleware(['auth:sanctum'])->
     Route::get('/', [PartnerController::class, 'index'])->name('index');
     
     Route::apiResource('customers', CustomerController::class);
-    Route::apiResource('suppliers', SupplierController::class);
+    Route::apiResource('suppliers', SupplierController::class)->middleware('role:owner');
 });

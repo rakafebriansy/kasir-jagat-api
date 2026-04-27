@@ -19,17 +19,20 @@ Route::name('api.core.')->prefix('core')->group(function () {
         });
 
         Route::post('/auth/check', [AuthController::class, 'checkStatus'])->name('auth.check-status');
-        Route::post('/auth/register-employee', [AuthController::class, 'registerEmployee'])->name('auth.register-employee');
-        Route::get('/employees', [AuthController::class, 'index'])->name('employees.index');
-        Route::match(['put', 'patch'], '/employees/{id}', [AuthController::class, 'update'])->name('employees.update');
-        Route::delete('/employees/{id}', [AuthController::class, 'destroy'])->name('employees.destroy');
+        
+        Route::middleware('role:owner')->group(function () {
+            Route::post('/auth/register-employee', [AuthController::class, 'registerEmployee'])->name('auth.register-employee');
+            Route::get('/employees', [AuthController::class, 'index'])->name('employees.index');
+            Route::match(['put', 'patch'], '/employees/{id}', [AuthController::class, 'update'])->name('employees.update');
+            Route::delete('/employees/{id}', [AuthController::class, 'destroy'])->name('employees.destroy');
 
-        Route::get('/tenants', [TenantController::class, 'index'])->name('tenants.index');
-        Route::post('/tenants', [TenantController::class, 'store'])->name('tenants.store');
+            Route::get('/tenants', [TenantController::class, 'index'])->name('tenants.index');
+            Route::post('/tenants', [TenantController::class, 'store'])->name('tenants.store');
 
-        Route::get('/outlets', [OutletController::class, 'index'])->name('outlets.index');
-        Route::post('/outlets', [OutletController::class, 'store'])->name('outlets.store');
-        Route::put('/outlets/{outlet}', [OutletController::class, 'update'])->name('outlets.update');
-        Route::delete('/outlets/{outlet}', [OutletController::class, 'destroy'])->name('outlets.destroy');
+            Route::get('/outlets', [OutletController::class, 'index'])->name('outlets.index');
+            Route::post('/outlets', [OutletController::class, 'store'])->name('outlets.store');
+            Route::put('/outlets/{outlet}', [OutletController::class, 'update'])->name('outlets.update');
+            Route::delete('/outlets/{outlet}', [OutletController::class, 'destroy'])->name('outlets.destroy');
+        });
     });
 });
