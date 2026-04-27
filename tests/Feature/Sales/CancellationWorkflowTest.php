@@ -66,7 +66,7 @@ class CancellationWorkflowTest extends TestCase
         ]);
     }
 
-    public function test_employee_request_requires_owner_approval_to_revert_stock()
+    public function test_employee_cancellation_requires_otp()
     {
         // 1. Create a paid order
         $order = SalesOrder::create([
@@ -94,32 +94,38 @@ class CancellationWorkflowTest extends TestCase
         // Reduce stock manually to simulate initial sale
         $this->stock->decrement('quantity', 5);
 
-        // 2. Employee requests cancellation
+        // 2. Employee tries to cancel without OTP
         Sanctum::actingAs($this->employee);
         $response = $this->postJson("/api/sales/orders/{$order->id}/cancel", ['reason' => 'Salah harga']);
 
+        $response->assertStatus(400)
+            ->assertJsonPath('message', 'Kode OTP wajib diisi untuk melakukan pembatalan.');
+
+        // 3. Employee requests OTP
+        $response = $this->postJson("/api/sales/orders/{$order->id}/request-cancel-otp");
         $response->assertStatus(200)
-            ->assertJsonPath('message', 'Permintaan pembatalan telah diajukan ke pemilik.');
+            ->assertJsonPath('message', 'Kode OTP telah dikirim ke email pemilik. Silakan minta kode tersebut untuk melanjutkan pembatalan.');
 
-        // Verify order status is requested, NOT cancelled yet
-        $this->assertDatabaseHas('sales_orders', [
-            'id' => $order->id,
-            'order_status' => 'cancellation_requested'
+        // Extract OTP from Cache
+        $cacheKey = 'cancel_otp_' . $order->id;
+        $otp = \Illuminate\Support\Facades\Cache::get($cacheKey);
+        $this->assertNotNull($otp);
+
+        // 4. Employee submits with WRONG OTP
+        $response = $this->postJson("/api/sales/orders/{$order->id}/cancel", [
+            'reason' => 'Salah harga',
+            'otp' => '000000'
         ]);
+        $response->assertStatus(400)
+            ->assertJsonPath('message', 'Kode OTP tidak valid atau sudah kedaluwarsa.');
 
-        // Verify stock is STILL 95
-        $this->assertDatabaseHas('stocks', [
-            'id' => $this->stock->id,
-            'quantity' => 95
+        // 5. Employee submits with CORRECT OTP
+        $response = $this->postJson("/api/sales/orders/{$order->id}/cancel", [
+            'reason' => 'Salah harga',
+            'otp' => $otp
         ]);
-
-        // 3. Owner approves cancellation
-        Sanctum::actingAs($this->owner);
-        $cancellation = \App\Modules\Sales\Models\SaleCancellation::where('sales_order_id', $order->id)->first();
-        $response = $this->postJson("/api/sales/cancellations/{$cancellation->id}/approve");
-
         $response->assertStatus(200)
-            ->assertJsonPath('message', 'Pembatalan disetujui. Stok telah dikembalikan.');
+            ->assertJsonPath('message', 'Pesanan berhasil dibatalkan menggunakan OTP dan stok dikembalikan.');
 
         // Verify order status is cancelled and stock is 100
         $this->assertDatabaseHas('sales_orders', [

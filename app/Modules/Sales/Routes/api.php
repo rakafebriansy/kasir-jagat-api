@@ -24,6 +24,7 @@ Route::name('api.sales.')->prefix('sales')->middleware(['auth:sanctum'])->group(
     Route::post('pos/checkout', [PosController::class, 'checkout']);
 
     // Cancellations
+    Route::post('orders/{id}/request-cancel-otp', [SaleCancellationController::class, 'requestOtp']);
     Route::post('orders/{id}/cancel', [SaleCancellationController::class, 'requestCancellation']);
     Route::post('cancellations/{id}/approve', [SaleCancellationController::class, 'approveCancellation'])->middleware('role:owner');
 });

@@ -3,21 +3,71 @@
 namespace App\Modules\Sales\Http\Controllers;
 
 use App\Http\Controllers\Controller;
+use App\Models\User;
 use App\Modules\Inventory\Models\Stock;
 use App\Modules\Inventory\Models\StockHistory;
 use App\Modules\Sales\Models\SaleCancellation;
 use App\Modules\Sales\Models\SalesOrder;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Mail;
 use OpenApi\Annotations as OA;
 
 class SaleCancellationController extends Controller
 {
     /**
      * @OA\Post(
+     *     path="/api/sales/orders/{id}/request-cancel-otp",
+     *     summary="Request OTP for cancellation via Owner's email",
+     *     tags={"Sales - Cancellation"},
+     *     security={{"bearerAuth": {}}},
+     *     @OA\Parameter(name="id", in="path", required=true, @OA\Schema(type="string", format="uuid")),
+     *     @OA\Response(response="200", description="OTP Sent")
+     * )
+     */
+    public function requestOtp(Request $request, $id)
+    {
+        $user = auth()->user();
+        $tenantId = $user->tenant_id;
+        $order = SalesOrder::where('tenant_id', $tenantId)->findOrFail($id);
+
+        if ($order->order_status === 'cancelled') {
+            return response()->json(['message' => 'Pesanan sudah dibatalkan sebelumnya.'], 400);
+        }
+
+        $owner = User::where('tenant_id', $tenantId)->where('role', 'tenant')->first();
+        if (!$owner) {
+            return response()->json(['message' => 'Data pemilik tidak ditemukan.'], 404);
+        }
+
+        $otp = str_pad(rand(0, 999999), 6, '0', STR_PAD_LEFT);
+        $cacheKey = 'cancel_otp_' . $order->id;
+        Cache::put($cacheKey, $otp, now()->addMinutes(15));
+
+        try {
+            Mail::raw(
+                "Halo {$owner->name},\n\nKaryawan {$user->name} meminta persetujuan untuk membatalkan pesanan #{$order->order_number}.\n\nKode OTP Anda adalah: {$otp}\n\nKode ini berlaku selama 15 menit.", 
+                function ($message) use ($owner) {
+                    $message->to($owner->email)
+                            ->subject('OTP Pembatalan Pesanan - Kasir Jagat');
+                }
+            );
+        } catch (\Exception $e) {
+            Log::error('Failed to send OTP email: ' . $e->getMessage());
+            return response()->json(['message' => 'Gagal mengirim email OTP ke pemilik.'], 500);
+        }
+
+        return response()->json([
+            'message' => 'Kode OTP telah dikirim ke email pemilik. Silakan minta kode tersebut untuk melanjutkan pembatalan.'
+        ]);
+    }
+
+    /**
+     * @OA\Post(
      *     path="/api/sales/orders/{id}/cancel",
-     *     summary="Cancel or request cancellation for a sales order",
+     *     summary="Cancel a sales order directly (requires OTP for employee)",
      *     tags={"Sales - Cancellation"},
      *     security={{"bearerAuth": {}}},
      *     @OA\Parameter(name="id", in="path", required=true, @OA\Schema(type="string", format="uuid")),
@@ -25,10 +75,11 @@ class SaleCancellationController extends Controller
      *         required=true,
      *         @OA\JsonContent(
      *             required={"reason"},
-     *             @OA\Property(property="reason", type="string", example="Salah input item")
+     *             @OA\Property(property="reason", type="string", example="Salah input item"),
+     *             @OA\Property(property="otp", type="string", example="123456")
      *         )
      *     ),
-     *     @OA\Response(response="201", description="Requested or Cancelled")
+     *     @OA\Response(response="201", description="Cancelled")
      * )
      */
     public function requestCancellation(Request $request, $id)
@@ -42,7 +93,8 @@ class SaleCancellationController extends Controller
         }
 
         $validated = $request->validate([
-            'reason' => 'required|string|max:500'
+            'reason' => 'required|string|max:500',
+            'otp' => 'nullable|string|size:6'
         ]);
 
         try {
@@ -53,16 +105,32 @@ class SaleCancellationController extends Controller
                 $this->processCancellation($order, $user->id, $validated['reason']);
                 $message = 'Pesanan berhasil dibatalkan dan stok dikembalikan.';
             } else {
-                // Employee requests cancellation
-                $order->update(['order_status' => 'cancellation_requested']);
+                // Employee requires valid OTP
+                if (empty($validated['otp'])) {
+                    return response()->json(['message' => 'Kode OTP wajib diisi untuk melakukan pembatalan.'], 400);
+                }
+
+                $cacheKey = 'cancel_otp_' . $order->id;
+                $storedOtp = Cache::get($cacheKey);
+
+                if (!$storedOtp || $storedOtp !== $validated['otp']) {
+                    return response()->json(['message' => 'Kode OTP tidak valid atau sudah kedaluwarsa.'], 400);
+                }
+
+                // Process cancellation
+                $this->processCancellation($order, $user->id, $validated['reason']);
+                
                 SaleCancellation::create([
                     'tenant_id' => $tenantId,
                     'sales_order_id' => $order->id,
                     'requested_by' => $user->id,
+                    'approved_by' => $user->id,
                     'reason' => $validated['reason'],
-                    'status' => 'pending'
+                    'status' => 'approved'
                 ]);
-                $message = 'Permintaan pembatalan telah diajukan ke pemilik.';
+
+                Cache::forget($cacheKey);
+                $message = 'Pesanan berhasil dibatalkan menggunakan OTP dan stok dikembalikan.';
             }
 
             DB::commit();
