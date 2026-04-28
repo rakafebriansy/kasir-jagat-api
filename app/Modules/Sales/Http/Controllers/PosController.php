@@ -119,16 +119,7 @@ class PosController extends Controller
 
             // 3. Create Order Lines & Update Inventory
             foreach ($validated['items'] as $itemData) {
-                SalesOrderLine::create([
-                    'sales_order_id' => $order->id,
-                    'item_id' => $itemData['item_id'],
-                    'item_variant_id' => $itemData['item_variant_id'] ?? null,
-                    'quantity' => $itemData['quantity'],
-                    'price_unit' => $itemData['price_unit'],
-                    'total_price' => $itemData['quantity'] * $itemData['price_unit']
-                ]);
-
-                // Deduction logic to Inventory module
+                // Ensure item_variant_id is resolved to default variant if null
                 $variantId = $itemData['item_variant_id'] ?? null;
                 if (!$variantId) {
                     $variantId = DB::table('item_variants')
@@ -136,6 +127,16 @@ class PosController extends Controller
                         ->value('id');
                 }
 
+                SalesOrderLine::create([
+                    'sales_order_id' => $order->id,
+                    'item_id' => $itemData['item_id'],
+                    'item_variant_id' => $variantId,
+                    'quantity' => $itemData['quantity'],
+                    'price_unit' => $itemData['price_unit'],
+                    'total_price' => $itemData['quantity'] * $itemData['price_unit']
+                ]);
+
+                // Deduction logic to Inventory module
                 $stock = Stock::where([
                     'outlet_id' => $validated['outlet_id'],
                     'item_id' => $itemData['item_id'],

@@ -52,6 +52,7 @@ class ItemController extends Controller
             $items = DB::table('items')
                 ->leftJoin('categories', 'items.category_id', '=', 'categories.id')
                 ->where('items.tenant_id', $tenantId)
+                ->where('items.is_active', true)
                 ->select([
                     'items.id',
                     'items.name',

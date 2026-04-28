@@ -72,12 +72,23 @@ class StockAdjustmentController extends Controller
             ]);
 
             foreach ($validated['items'] as $itemData) {
+                // Ensure item_variant_id is resolved to default variant if null
+                $variantId = $itemData['item_variant_id'] ?? null;
+                if (!$variantId) {
+                    $defaultVariant = DB::table('item_variants')
+                        ->where('item_id', $itemData['item_id'])
+                        ->first();
+                    if ($defaultVariant) {
+                        $variantId = $defaultVariant->id;
+                    }
+                }
+
                 // Find current stock
                 $stock = Stock::firstOrNew([
                     'tenant_id' => $tenantId,
                     'outlet_id' => $validated['outlet_id'],
                     'item_id' => $itemData['item_id'],
-                    'item_variant_id' => $itemData['item_variant_id'] ?? null,
+                    'item_variant_id' => $variantId,
                 ]);
 
                 $prevQuantity = $stock->exists ? $stock->quantity : 0;
@@ -88,7 +99,7 @@ class StockAdjustmentController extends Controller
                 StockAdjustmentLine::create([
                     'stock_adjustment_id' => $adjustment->id,
                     'item_id' => $itemData['item_id'],
-                    'item_variant_id' => $itemData['item_variant_id'] ?? null,
+                    'item_variant_id' => $variantId,
                     'prev_quantity' => $prevQuantity,
                     'checked_quantity' => $checkedQuantity,
                     'variance' => $variance,
@@ -104,7 +115,7 @@ class StockAdjustmentController extends Controller
                         'tenant_id' => $tenantId,
                         'outlet_id' => $validated['outlet_id'],
                         'item_id' => $itemData['item_id'],
-                        'item_variant_id' => $itemData['item_variant_id'] ?? null,
+                        'item_variant_id' => $variantId,
                         'quantity_change' => $variance,
                         'reference_type' => 'adjustment',
                         'reference_id' => $adjustment->id,

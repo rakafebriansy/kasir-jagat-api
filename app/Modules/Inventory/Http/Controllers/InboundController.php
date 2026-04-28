@@ -79,11 +79,22 @@ class InboundController extends Controller
 
             $totalAmount = 0;
             foreach ($validated['items'] as $itemData) {
+                // Ensure item_variant_id is resolved to default variant if null
+                $variantId = $itemData['item_variant_id'] ?? null;
+                if (!$variantId) {
+                    $defaultVariant = DB::table('item_variants')
+                        ->where('item_id', $itemData['item_id'])
+                        ->first();
+                    if ($defaultVariant) {
+                        $variantId = $defaultVariant->id;
+                    }
+                }
+
                 // 2. Create Inbound Line
                 StockInboundLine::create([
                     'stock_inbound_id' => $inbound->id,
                     'item_id' => $itemData['item_id'],
-                    'item_variant_id' => $itemData['item_variant_id'] ?? null,
+                    'item_variant_id' => $variantId,
                     'quantity' => $itemData['quantity'],
                     'cost_price' => $itemData['cost_price'] ?? null,
                 ]);
@@ -95,7 +106,7 @@ class InboundController extends Controller
                     'tenant_id' => $tenantId,
                     'outlet_id' => $validated['outlet_id'],
                     'item_id' => $itemData['item_id'],
-                    'item_variant_id' => $itemData['item_variant_id'] ?? null,
+                    'item_variant_id' => $variantId,
                 ]);
 
                 $stock->quantity += $itemData['quantity'];
@@ -106,7 +117,7 @@ class InboundController extends Controller
                     'tenant_id' => $tenantId,
                     'outlet_id' => $validated['outlet_id'],
                     'item_id' => $itemData['item_id'],
-                    'item_variant_id' => $itemData['item_variant_id'] ?? null,
+                    'item_variant_id' => $variantId,
                     'quantity_change' => $itemData['quantity'],
                     'reference_type' => 'inbound',
                     'reference_id' => $inbound->id,

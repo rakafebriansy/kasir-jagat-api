@@ -131,10 +131,18 @@ class SalesOrderController extends Controller
             ]);
 
             foreach ($validated['items'] as $itemData) {
+                // Ensure item_variant_id is resolved to default variant if null
+                $variantId = $itemData['item_variant_id'] ?? null;
+                if (!$variantId) {
+                    $variantId = DB::table('item_variants')
+                        ->where('item_id', $itemData['item_id'])
+                        ->value('id');
+                }
+
                 SalesOrderLine::create([
                     'sales_order_id' => $order->id,
                     'item_id' => $itemData['item_id'],
-                    'item_variant_id' => $itemData['item_variant_id'] ?? null,
+                    'item_variant_id' => $variantId,
                     'quantity' => $itemData['quantity'],
                     'price_unit' => $itemData['price_unit'],
                     'discount_amount' => $itemData['discount_amount'] ?? 0,
