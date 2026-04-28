@@ -30,7 +30,7 @@ class TenantController extends Controller
     public function index()
     {
         try {
-            $tenants = \Illuminate\Support\Facades\DB::table('tenants')->get();
+            $tenants = \Illuminate\Support\Facades\DB::table('tenants')->orderBy('name', 'asc')->get();
             $outlets = \Illuminate\Support\Facades\DB::table('outlets')
                 ->whereIn('tenant_id', $tenants->pluck('id'))
                 ->get()

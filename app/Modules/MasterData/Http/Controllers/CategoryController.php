@@ -37,6 +37,7 @@ class CategoryController extends Controller
         try {
             $categories = DB::table('categories')
                 ->where('tenant_id', auth()->user()->tenant_id)
+                ->orderBy('name', 'asc')
                 ->get();
             return response()->json([
                 'message' => 'Data kategori berhasil diambil.',

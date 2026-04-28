@@ -44,6 +44,7 @@ class UomController extends Controller
                 })
                 ->where('is_active', true)
                 ->select(['id', 'name', 'tenant_id'])
+                ->orderBy('name', 'asc')
                 ->get();
 
             return response()->json([

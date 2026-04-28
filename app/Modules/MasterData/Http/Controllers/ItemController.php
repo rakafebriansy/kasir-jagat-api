@@ -64,6 +64,7 @@ class ItemController extends Controller
                     'categories.name as category_name',
                     'items.is_active'
                 ])
+                ->orderBy('items.name', 'asc')
                 ->get();
 
             if ($items->isEmpty()) {

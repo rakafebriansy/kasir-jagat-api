@@ -31,6 +31,7 @@ class SupplierController extends Controller
         try {
             $suppliers = \Illuminate\Support\Facades\DB::table('suppliers')
                 ->where('tenant_id', auth()->user()->tenant_id)
+                ->orderBy('name', 'asc')
                 ->get();
             return response()->json([
                 'message' => 'Data pemasok berhasil diambil.',

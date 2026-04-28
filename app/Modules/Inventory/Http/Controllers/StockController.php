@@ -63,7 +63,7 @@ class StockController extends Controller
                 'variant_name' => $stock->variant?->name,
                 'quantity' => $stock->quantity
             ];
-        });
+        })->sortBy('item_name')->values();
 
         return response()->json([
             'message' => 'Daftar stok berhasil diambil.',

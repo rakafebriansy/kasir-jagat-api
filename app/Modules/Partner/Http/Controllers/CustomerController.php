@@ -31,6 +31,7 @@ class CustomerController extends Controller
     try {
             $customers = \Illuminate\Support\Facades\DB::table('customers')
                 ->where('tenant_id', auth()->user()->tenant_id)
+                ->orderBy('name', 'asc')
                 ->get();
             return response()->json([
                 'message' => 'Data pelanggan berhasil diambil.',
