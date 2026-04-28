@@ -26,6 +26,9 @@ class SalesOrderController extends Controller
     {
         $tenantId = auth()->user()->tenant_id;
         $customerId = $request->query('customer_id');
+        $startDate = $request->query('start_date');
+        $endDate = $request->query('end_date');
+        $limit = $request->query('limit') ?? $request->query('per_page') ?? 20;
 
         $query = SalesOrder::with(['lines.item', 'lines.variant', 'customer', 'user'])
             ->where('tenant_id', $tenantId)
@@ -35,11 +38,26 @@ class SalesOrderController extends Controller
             $query->where('customer_id', $customerId);
         }
 
-        $orders = $query->paginate(20);
+        if ($startDate && $endDate) {
+            $query->whereBetween('date', [$startDate, $endDate]);
+        } elseif ($startDate) {
+            $query->where('date', '>=', $startDate);
+        } elseif ($endDate) {
+            $query->where('date', '<=', $endDate);
+        }
+
+        $orders = $query->paginate($limit);
 
         return response()->json([
+            'success' => true,
             'message' => 'Daftar pesanan berhasil diambil.',
-            'data' => $orders
+            'data' => $orders->items(),
+            'meta' => [
+                'current_page' => $orders->currentPage(),
+                'last_page' => $orders->lastPage(),
+                'per_page' => $orders->perPage(),
+                'total' => $orders->total(),
+            ]
         ]);
     }
 

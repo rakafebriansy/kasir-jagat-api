@@ -107,6 +107,7 @@ class StockController extends Controller
     {
         $tenantId = auth()->user()->tenant_id;
         $variantId = $request->query('item_variant_id');
+        $limit = $request->query('limit') ?? $request->query('per_page') ?? 20;
 
         $query = DB::table('stock_histories')
             ->join('outlets', 'stock_histories.outlet_id', '=', 'outlets.id')
@@ -126,11 +127,18 @@ class StockController extends Controller
             $query->where('stock_histories.item_variant_id', $variantId);
         }
 
-        $history = $query->get();
+        $history = $query->paginate($limit);
 
         return response()->json([
+            'success' => true,
             'message' => 'Riwayat stok berhasil diambil.',
-            'data' => $history
+            'data' => $history->items(),
+            'meta' => [
+                'current_page' => $history->currentPage(),
+                'last_page' => $history->lastPage(),
+                'per_page' => $history->perPage(),
+                'total' => $history->total(),
+            ]
         ]);
     }
 }
