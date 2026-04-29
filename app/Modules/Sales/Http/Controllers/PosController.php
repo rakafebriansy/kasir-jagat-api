@@ -165,7 +165,7 @@ class PosController extends Controller
                     'item_id' => $item['item_id'],
                     'item_variant_id' => $item['item_variant_id'],
                     'quantity_change' => -$item['quantity'],
-                    'reference_type' => 'sales_order',
+                    'reference_type' => 'sale',
                     'reference_id' => $order->id,
                     'date' => now()
                 ]);
