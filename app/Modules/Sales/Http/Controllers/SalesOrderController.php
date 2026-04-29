@@ -75,6 +75,10 @@ class SalesOrderController extends Controller
      *             @OA\Property(property="customer_id", type="string", format="uuid", nullable=true),
      *             @OA\Property(property="date", type="string", format="date", example="2024-03-30"),
      *             @OA\Property(property="discount_amount", type="number", example=5000),
+     *             @OA\Property(property="additional_charges", type="array", @OA\Items(
+     *                 @OA\Property(property="name", type="string", example="Shipping"),
+     *                 @OA\Property(property="amount", type="number", example=10000)
+     *             )),
      *             @OA\Property(property="items", type="array", @OA\Items(
      *                 @OA\Property(property="item_id", type="string", format="uuid"),
      *                 @OA\Property(property="item_variant_id", type="string", format="uuid", nullable=true),
@@ -97,6 +101,9 @@ class SalesOrderController extends Controller
             'customer_id' => 'nullable|uuid|exists:customers,id',
             'date' => 'required|date',
             'discount_amount' => 'numeric|min:0',
+            'additional_charges' => 'nullable|array',
+            'additional_charges.*.name' => 'required_with:additional_charges|string',
+            'additional_charges.*.amount' => 'required_with:additional_charges|numeric|min:0',
             'items' => 'required|array|min:1',
             'items.*.item_id' => 'required|uuid|exists:items,id',
             'items.*.item_variant_id' => 'nullable|uuid|exists:item_variants,id',
@@ -109,11 +116,19 @@ class SalesOrderController extends Controller
             DB::beginTransaction();
 
             $subtotal = 0;
+            $totalAdditionalCharges = 0;
+            
+            if (!empty($validated['additional_charges'])) {
+                foreach ($validated['additional_charges'] as $charge) {
+                    $totalAdditionalCharges += $charge['amount'];
+                }
+            }
+
             foreach ($validated['items'] as $item) {
                 $subtotal += ($item['quantity'] * $item['price_unit']) - ($item['discount_amount'] ?? 0);
             }
 
-            $totalAmount = $subtotal - ($validated['discount_amount'] ?? 0);
+            $totalAmount = $subtotal - ($validated['discount_amount'] ?? 0) + $totalAdditionalCharges;
 
             $order = SalesOrder::create([
                 'tenant_id' => $tenantId,
@@ -124,6 +139,7 @@ class SalesOrderController extends Controller
                 'date' => $validated['date'],
                 'subtotal' => $subtotal,
                 'discount_amount' => $validated['discount_amount'] ?? 0,
+                'additional_charges' => $validated['additional_charges'] ?? null,
                 'total_amount' => $totalAmount,
                 'payment_status' => 'unpaid',
                 'order_status' => 'confirmed',
@@ -145,6 +161,7 @@ class SalesOrderController extends Controller
                     'item_variant_id' => $variantId,
                     'quantity' => $itemData['quantity'],
                     'price_unit' => $itemData['price_unit'],
+                    'cost_price' => DB::table('item_variants')->where('id', $variantId)->value('cost_price') ?? 0,
                     'discount_amount' => $itemData['discount_amount'] ?? 0,
                     'total_price' => ($itemData['quantity'] * $itemData['price_unit']) - ($itemData['discount_amount'] ?? 0)
                 ]);
