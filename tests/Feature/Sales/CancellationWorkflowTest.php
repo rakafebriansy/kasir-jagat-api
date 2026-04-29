@@ -55,7 +55,13 @@ class CancellationWorkflowTest extends TestCase
 
         $uom = Uom::create(['name' => 'Pcs', 'tenant_id' => null]);
         $item = Item::create(['tenant_id' => $this->tenant->id, 'name' => 'Item X']);
-        $this->variant = ItemVariant::create(['item_id' => $item->id, 'uom_id' => $uom->id, 'sku' => 'X-001', 'base_price' => 10000]);
+        $this->variant = ItemVariant::create([
+            'item_id' => $item->id, 
+            'uom_id' => $uom->id, 
+            'sku' => 'X-001', 
+            'cost_price' => 8000,
+            'selling_price' => 10000
+        ]);
 
         $this->stock = Stock::create([
             'tenant_id' => $this->tenant->id,

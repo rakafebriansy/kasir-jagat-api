@@ -23,6 +23,14 @@ use Illuminate\Database\Eloquent\Model;
  *     @OA\Property(property="date", type="string", format="date", example="2026-03-30"),
  *     @OA\Property(property="subtotal", type="number", format="float", example=100000),
  *     @OA\Property(property="discount_amount", type="number", format="float", example=5000),
+ *     @OA\Property(
+ *         property="additional_charges", 
+ *         type="array", 
+ *         @OA\Items(
+ *             @OA\Property(property="name", type="string", example="Shipping"),
+ *             @OA\Property(property="amount", type="number", example=10000)
+ *         )
+ *     ),
  *     @OA\Property(property="total_amount", type="number", format="float", example=95000),
  *     @OA\Property(property="payment_status", type="string", enum={"unpaid", "partial", "paid"}),
  *     @OA\Property(property="order_status", type="string", enum={"draft", "confirmed", "cancelled", "cancellation_requested"}),
@@ -44,6 +52,7 @@ class SalesOrder extends Model
         'date',
         'subtotal',
         'discount_amount',
+        'additional_charges',
         'total_amount',
         'payment_status',
         'order_status',
@@ -53,6 +62,7 @@ class SalesOrder extends Model
     protected $casts = [
         'subtotal' => 'float',
         'discount_amount' => 'float',
+        'additional_charges' => 'array',
         'total_amount' => 'float',
     ];
 

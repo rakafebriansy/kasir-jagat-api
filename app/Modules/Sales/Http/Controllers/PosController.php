@@ -30,6 +30,10 @@ class PosController extends Controller
      *             @OA\Property(property="customer_id", type="string", format="uuid", nullable=true),
      *             @OA\Property(property="payment_method", type="string", example="cash"),
      *             @OA\Property(property="amount_paid", type="number", example=50000),
+     *             @OA\Property(property="additional_charges", type="array", @OA\Items(
+     *                 @OA\Property(property="name", type="string", example="Shipping"),
+     *                 @OA\Property(property="amount", type="number", example=10000)
+     *             )),
      *             @OA\Property(property="items", type="array", @OA\Items(
      *                 @OA\Property(property="item_id", type="string", format="uuid"),
      *                 @OA\Property(property="item_variant_id", type="string", format="uuid", nullable=true),
@@ -51,6 +55,9 @@ class PosController extends Controller
             'customer_id' => 'nullable|uuid|exists:customers,id',
             'payment_method' => 'required|string',
             'amount_paid' => 'required|numeric|min:0',
+            'additional_charges' => 'nullable|array',
+            'additional_charges.*.name' => 'required_with:additional_charges|string',
+            'additional_charges.*.amount' => 'required_with:additional_charges|numeric|min:0',
             'items' => 'required|array|min:1',
             'items.*.item_id' => 'required|uuid|exists:items,id',
             'items.*.item_variant_id' => 'nullable|uuid|exists:item_variants,id',
@@ -62,18 +69,38 @@ class PosController extends Controller
             DB::beginTransaction();
 
             $subtotal = 0;
-            // 1. Pre-validate Stock
+            $totalAdditionalCharges = 0;
+            
+            if (!empty($validated['additional_charges'])) {
+                foreach ($validated['additional_charges'] as $charge) {
+                    $totalAdditionalCharges += $charge['amount'];
+                }
+            }
+
+            // 1. Pre-validate Stock and Get Cost Price
+            $itemDetails = [];
             foreach ($validated['items'] as $item) {
                 $subtotal += ($item['quantity'] * $item['price_unit']);
 
                 $variantId = $item['item_variant_id'] ?? null;
                 
                 // Fallback: If no variant ID is provided, try to find the first variant of the item
-                if (!$variantId) {
-                    $variantId = DB::table('item_variants')
-                        ->where('item_id', $item['item_id'])
-                        ->value('id');
+                $variant = DB::table('item_variants')
+                    ->where(function($q) use ($item, $variantId) {
+                        if ($variantId) {
+                            $q->where('id', $variantId);
+                        } else {
+                            $q->where('item_id', $item['item_id']);
+                        }
+                    })
+                    ->first();
+
+                if (!$variant) {
+                    DB::rollBack();
+                    return response()->json(['message' => 'Item/Varian tidak ditemukan.'], 400);
                 }
+
+                $variantId = $variant->id;
 
                 $stock = Stock::where([
                     'outlet_id' => $validated['outlet_id'],
@@ -89,7 +116,14 @@ class PosController extends Controller
                         'message' => 'Stok tidak mencukupi untuk memproses pesanan ini. Sisa stok: ' . $currentQty
                     ], 400);
                 }
+
+                $itemDetails[] = array_merge($item, [
+                    'resolved_variant_id' => $variantId,
+                    'cost_price' => $variant->cost_price ?? 0
+                ]);
             }
+
+            $totalAmount = $subtotal + $totalAdditionalCharges;
 
             // 1. Create Sales Order (Paid)
             $order = SalesOrder::create([
@@ -101,7 +135,8 @@ class PosController extends Controller
                 'date' => now()->toDateString(),
                 'subtotal' => $subtotal,
                 'discount_amount' => 0,
-                'total_amount' => $subtotal,
+                'additional_charges' => $validated['additional_charges'] ?? null,
+                'total_amount' => $totalAmount,
                 'payment_status' => 'paid',
                 'order_status' => 'confirmed',
                 'source' => 'pos'
@@ -118,14 +153,8 @@ class PosController extends Controller
             ]);
 
             // 3. Create Order Lines & Update Inventory
-            foreach ($validated['items'] as $itemData) {
-                // Ensure item_variant_id is resolved to default variant if null
-                $variantId = $itemData['item_variant_id'] ?? null;
-                if (!$variantId) {
-                    $variantId = DB::table('item_variants')
-                        ->where('item_id', $itemData['item_id'])
-                        ->value('id');
-                }
+            foreach ($itemDetails as $itemData) {
+                $variantId = $itemData['resolved_variant_id'];
 
                 SalesOrderLine::create([
                     'sales_order_id' => $order->id,
@@ -133,6 +162,7 @@ class PosController extends Controller
                     'item_variant_id' => $variantId,
                     'quantity' => $itemData['quantity'],
                     'price_unit' => $itemData['price_unit'],
+                    'cost_price' => $itemData['cost_price'],
                     'total_price' => $itemData['quantity'] * $itemData['price_unit']
                 ]);
 

@@ -17,6 +17,7 @@ class SalesOrderLine extends Model
         'item_variant_id',
         'quantity',
         'price_unit',
+        'cost_price',
         'discount_amount',
         'total_price',
     ];
@@ -24,6 +25,7 @@ class SalesOrderLine extends Model
     protected $casts = [
         'quantity' => 'float',
         'price_unit' => 'float',
+        'cost_price' => 'float',
         'discount_amount' => 'float',
         'total_price' => 'float',
     ];

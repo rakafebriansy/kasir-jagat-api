@@ -55,7 +55,7 @@ class InventorySeeder extends Seeder
                     'item_id' => $variant->item_id,
                     'item_variant_id' => $variant->id,
                     'quantity' => $qty,
-                    'cost_price' => $variant->base_price * 0.9, // assume 10% lower cost
+                    'cost_price' => $variant->cost_price,
                 ]);
 
                 // Update Stock
@@ -153,7 +153,7 @@ class InventorySeeder extends Seeder
                     'item_id' => $variant->item_id,
                     'item_variant_id' => $variant->id,
                     'quantity' => $qty,
-                    'price_unit' => $variant->base_price,
+                    'price_unit' => $variant->selling_price,
                 ]);
 
                 // Update Stock

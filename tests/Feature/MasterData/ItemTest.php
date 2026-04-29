@@ -73,7 +73,8 @@ class ItemTest extends TestCase
             'description' => 'Powerful laptop',
             'uom_id' => $this->uom->id,
             'sku' => 'LAP-001',
-            'base_price' => 15000000,
+            'cost_price' => 12000000,
+            'selling_price' => 15000000,
             'attributes' => ['color' => 'silver']
         ];
 
@@ -105,6 +106,6 @@ class ItemTest extends TestCase
         $response = $this->postJson('/api/master-data/items', []);
 
         $response->assertStatus(422)
-            ->assertJsonValidationErrors(['name', 'sku', 'uom_id', 'base_price']);
+            ->assertJsonValidationErrors(['name', 'sku', 'uom_id', 'cost_price', 'selling_price']);
     }
 }

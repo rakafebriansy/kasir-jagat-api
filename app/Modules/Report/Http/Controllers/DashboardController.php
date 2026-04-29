@@ -48,7 +48,6 @@ class DashboardController extends Controller
         // 2. Gross Profit Logic
         $profitQuery = DB::table('sales_order_lines')
             ->join('sales_orders', 'sales_order_lines.sales_order_id', '=', 'sales_orders.id')
-            ->leftJoin('stock_inbound_lines', 'sales_order_lines.item_id', '=', 'stock_inbound_lines.item_id')
             ->where('sales_orders.tenant_id', $tenantId)
             ->where('sales_orders.order_status', '!=', 'cancelled');
 
@@ -58,7 +57,7 @@ class DashboardController extends Controller
 
         $profitData = $profitQuery->select([
                 DB::raw('SUM(sales_order_lines.total_price) as total_sales'),
-                DB::raw('SUM(sales_order_lines.quantity * COALESCE(stock_inbound_lines.cost_price, 0)) as total_cost')
+                DB::raw('SUM(sales_order_lines.quantity * sales_order_lines.cost_price) as total_cost')
             ])
             ->first();
 

@@ -14,14 +14,16 @@ class ItemVariant extends Model
         'uom_id',
         'sku',
         'name',
-        'base_price',
+        'cost_price',
+        'selling_price',
         'attributes',
         'is_active'
     ];
 
     protected $casts = [
         'attributes' => 'json',
-        'base_price' => 'double',
+        'cost_price' => 'double',
+        'selling_price' => 'double',
         'is_active' => 'boolean'
     ];
 

@@ -45,7 +45,7 @@ class SalesSeeder extends Seeder
                 'pricelist_id' => $pricelist->id,
                 'item_id' => $variant->item_id,
                 'item_variant_id' => $variant->id,
-                'price' => $variant->base_price * 0.9 // 10% discount for VIP
+                'price' => $variant->selling_price * 0.9 // 10% discount for VIP
             ]);
         }
 
@@ -71,7 +71,7 @@ class SalesSeeder extends Seeder
 
             foreach ($randomVariants as $variant) {
                 $qty = rand(1, 5);
-                $price = $variant->base_price;
+                $price = $variant->selling_price;
                 $lineTotal = $qty * $price;
                 $subtotal += $lineTotal;
 
