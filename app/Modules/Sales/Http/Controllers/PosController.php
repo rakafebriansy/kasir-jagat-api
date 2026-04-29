@@ -62,7 +62,8 @@ class PosController extends Controller
             'items.*.item_id' => 'required|uuid|exists:items,id',
             'items.*.item_variant_id' => 'nullable|uuid|exists:item_variants,id',
             'items.*.quantity' => 'required|numeric|gt:0',
-            'items.*.price_unit' => 'required|numeric|min:0'
+            'items.*.price_unit' => 'required|numeric|min:0',
+            'items.*.discount' => 'nullable|numeric|min:0'
         ]);
 
         try {
