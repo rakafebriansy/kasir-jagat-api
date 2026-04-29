@@ -97,7 +97,7 @@ class DashboardController extends Controller
                 'cancelled_transactions' => (int)$cancelledTransactions,
                 'total_receivables' => (float)$receivableTotal,
                 'total_payables' => (float)$payableTotal,
-                'gross_profit' => (float)($profitData->total_sales - $profitData->total_cost),
+                'gross_profit' => (float)(($profitData->total_sales ?? 0) - ($profitData->total_cost ?? 0)),
                 'best_sellers' => $bestSellers,
             ]
         ]);

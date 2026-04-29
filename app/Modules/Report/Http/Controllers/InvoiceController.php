@@ -71,6 +71,7 @@ class InvoiceController extends Controller
                     'order_number' => $order->order_number,
                     'date' => $order->date,
                     'customer' => $order->customer_name ?? 'Umum',
+                    'additional_charges' => json_decode($order->additional_charges ?? '[]'),
                 ],
                 'items' => $items->map(function($item) {
                     return [

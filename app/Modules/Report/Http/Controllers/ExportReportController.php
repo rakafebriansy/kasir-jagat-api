@@ -111,6 +111,23 @@ class ExportReportController extends Controller
         ]);
     }
 
+    /**
+     * @OA\Get(
+     *     path="/api/report/download/{filename}",
+     *     summary="Download a generated report file",
+     *     description="Downloads the requested report file if it exists and belongs to the user's tenant.",
+     *     tags={"Report - Exports"},
+     *     security={{"bearerAuth": {}}},
+     *     @OA\Parameter(
+     *         name="filename",
+     *         in="path",
+     *         required=true,
+     *         @OA\Schema(type="string")
+     *     ),
+     *     @OA\Response(response="200", description="File download"),
+     *     @OA\Response(response="404", description="File not found")
+     * )
+     */
     public function download($filename)
     {
         $user = auth()->user();
@@ -143,21 +160,4 @@ class ExportReportController extends Controller
         return collect();
     }
 
-    /**
-     * @OA\Get(
-     *     path="/api/report/download/{filename}",
-     *     summary="Download a generated report file",
-     *     description="Downloads the requested report file if it exists and belongs to the user's tenant.",
-     *     tags={"Report - Exports"},
-     *     security={{"bearerAuth": {}}},
-     *     @OA\Parameter(
-     *         name="filename",
-     *         in="path",
-     *         required=true,
-     *         @OA\Schema(type="string")
-     *     ),
-     *     @OA\Response(response="200", description="File download"),
-     *     @OA\Response(response="404", description="File not found")
-     * )
-     */
 }

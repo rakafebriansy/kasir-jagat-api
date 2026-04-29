@@ -103,6 +103,17 @@ class SaleCancellationController extends Controller
             if ($user->role === 'tenant') {
                 // Owner cancels directly
                 $this->processCancellation($order, $user->id, $validated['reason']);
+
+                // Create record for audit trail
+                SaleCancellation::create([
+                    'tenant_id' => $tenantId,
+                    'sales_order_id' => $order->id,
+                    'requested_by' => $user->id,
+                    'approved_by' => $user->id,
+                    'reason' => $validated['reason'],
+                    'status' => 'approved'
+                ]);
+
                 $message = 'Pesanan berhasil dibatalkan dan stok dikembalikan.';
             } else {
                 // Employee requires valid OTP

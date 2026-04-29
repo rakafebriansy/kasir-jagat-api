@@ -4,13 +4,12 @@ use Illuminate\Support\Facades\Route;
 use App\Modules\Core\Http\Controllers\AuthController;
 use App\Modules\Core\Http\Controllers\TenantController;
 use App\Modules\Core\Http\Controllers\OutletController;
-use App\Modules\Core\Http\Middleware\DiagnosticMiddleware;
 
 Route::name('api.core.')->prefix('core')->group(function () {
-    Route::post('/auth/login', [AuthController::class, 'login'])->name('auth.login');
-    Route::post('/auth/register-tenant', [AuthController::class, 'registerTenant'])->name('auth.register-tenant');
+    Route::post('/auth/login', [AuthController::class, 'login'])->middleware('throttle:10,1')->name('auth.login');
+    Route::post('/auth/register-tenant', [AuthController::class, 'registerTenant'])->middleware('throttle:5,1')->name('auth.register-tenant');
 
-    Route::middleware(['auth:sanctum', DiagnosticMiddleware::class])->group(function () {
+    Route::middleware(['auth:sanctum'])->group(function () {
         Route::get('/debug-auth', function () {
             return response()->json([
                 'message' => 'Auth Diagnostic Success',
@@ -29,10 +28,11 @@ Route::name('api.core.')->prefix('core')->group(function () {
             Route::get('/tenants', [TenantController::class, 'index'])->name('tenants.index');
             Route::post('/tenants', [TenantController::class, 'store'])->name('tenants.store');
 
-            Route::get('/outlets', [OutletController::class, 'index'])->name('outlets.index');
             Route::post('/outlets', [OutletController::class, 'store'])->name('outlets.store');
             Route::put('/outlets/{outlet}', [OutletController::class, 'update'])->name('outlets.update');
             Route::delete('/outlets/{outlet}', [OutletController::class, 'destroy'])->name('outlets.destroy');
         });
+
+        Route::get('/outlets', [OutletController::class, 'index'])->name('outlets.index');
     });
 });

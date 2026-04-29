@@ -416,7 +416,8 @@ class PayableReceivableController extends Controller
                 }
             }
 
-            $receivable->update($validated);
+            $receivable->fill($validated);
+            $receivable->save();
 
             return response()->json(['message' => 'Data piutang berhasil diperbarui.', 'data' => $receivable]);
         } catch (\Exception $e) {
@@ -543,7 +544,8 @@ class PayableReceivableController extends Controller
                 }
             }
 
-            $payable->update($validated);
+            $payable->fill($validated);
+            $payable->save();
 
             return response()->json(['message' => 'Data hutang berhasil diperbarui.', 'data' => $payable]);
         } catch (\Exception $e) {

@@ -69,63 +69,57 @@ class PosController extends Controller
             DB::beginTransaction();
 
             $subtotal = 0;
-            $totalAdditionalCharges = 0;
-            
-            if (!empty($validated['additional_charges'])) {
-                foreach ($validated['additional_charges'] as $charge) {
-                    $totalAdditionalCharges += $charge['amount'];
-                }
-            }
+            $totalCost = 0;
+            $processedItems = [];
 
-            // 1. Pre-validate Stock and Get Cost Price
-            $itemDetails = [];
-            foreach ($validated['items'] as $item) {
-                $subtotal += ($item['quantity'] * $item['price_unit']);
+            foreach ($validated['items'] as $itemData) {
+                $itemId = $itemData['item_id'];
+                $variantId = $itemData['item_variant_id'] ?? null;
+                $qty = $itemData['quantity'];
+                $priceUnit = $itemData['price_unit'];
+                $discount = $itemData['discount'] ?? 0;
 
-                $variantId = $item['item_variant_id'] ?? null;
-                
-                // Fallback: If no variant ID is provided, try to find the first variant of the item
-                $variant = DB::table('item_variants')
-                    ->where(function($q) use ($item, $variantId) {
-                        if ($variantId) {
-                            $q->where('id', $variantId);
-                        } else {
-                            $q->where('item_id', $item['item_id']);
-                        }
-                    })
-                    ->first();
-
-                if (!$variant) {
-                    DB::rollBack();
-                    return response()->json(['message' => 'Item/Varian tidak ditemukan.'], 400);
-                }
-
-                $variantId = $variant->id;
-
+                // Lock and validate stock with tenant isolation
                 $stock = Stock::where([
+                    'tenant_id' => $tenantId,
                     'outlet_id' => $validated['outlet_id'],
-                    'item_id' => $item['item_id'],
-                    'item_variant_id' => $variantId,
+                    'item_id' => $itemId,
+                    'item_variant_id' => $variantId
                 ])->lockForUpdate()->first();
 
-                $currentQty = $stock ? $stock->quantity : 0;
-                
-                if ($currentQty < $item['quantity']) {
-                    DB::rollBack();
-                    return response()->json([
-                        'message' => 'Stok tidak mencukupi untuk memproses pesanan ini. Sisa stok: ' . $currentQty
-                    ], 400);
+                if (!$stock || $stock->quantity < $qty) {
+                    throw new \Exception("Stok tidak mencukupi untuk item ID {$itemId}. Tersedia: " . ($stock->quantity ?? 0));
                 }
 
-                $itemDetails[] = array_merge($item, [
-                    'resolved_variant_id' => $variantId,
-                    'cost_price' => $variant->cost_price ?? 0
-                ]);
+                // Calculate totals
+                $itemSubtotal = ($priceUnit * $qty) - $discount;
+                $subtotal += $itemSubtotal;
+                $totalCost += ($stock->item->cost_price ?? 0) * $qty;
+
+                // Immediate decrement
+                $stock->decrement('quantity', $qty);
+
+                $processedItems[] = [
+                    'item_id' => $itemId,
+                    'item_variant_id' => $variantId,
+                    'quantity' => $qty,
+                    'price_unit' => $priceUnit,
+                    'cost_price' => $stock->item->cost_price ?? 0,
+                    'total_price' => $itemSubtotal,
+                    'discount' => $discount
+                ];
+            }
+
+            $totalAdditionalCharges = 0;
+            if (!empty($validated['additional_charges'])) {
+                foreach ($validated['additional_charges'] as $charge) {
+                    $totalAdditionalCharges += (float)$charge['amount'];
+                }
             }
 
             $totalAmount = $subtotal + $totalAdditionalCharges;
-
-            // 1. Create Sales Order (Paid)
+            
+            // Create Sales Order
             $order = SalesOrder::create([
                 'tenant_id' => $tenantId,
                 'outlet_id' => $validated['outlet_id'],
@@ -142,7 +136,7 @@ class PosController extends Controller
                 'source' => 'pos'
             ]);
 
-            // 2. Create Stock Outbound
+            // Create Outbound
             $outbound = \App\Modules\Inventory\Models\StockOutbound::create([
                 'tenant_id' => $tenantId,
                 'outlet_id' => $validated['outlet_id'],
@@ -152,54 +146,31 @@ class PosController extends Controller
                 'type' => 'sale'
             ]);
 
-            // 3. Create Order Lines & Update Inventory
-            foreach ($itemDetails as $itemData) {
-                $variantId = $itemData['resolved_variant_id'];
-
-                SalesOrderLine::create([
+            foreach ($processedItems as $item) {
+                SalesOrderLine::create(array_merge($item, [
                     'sales_order_id' => $order->id,
-                    'item_id' => $itemData['item_id'],
-                    'item_variant_id' => $variantId,
-                    'quantity' => $itemData['quantity'],
-                    'price_unit' => $itemData['price_unit'],
-                    'cost_price' => $itemData['cost_price'],
-                    'total_price' => $itemData['quantity'] * $itemData['price_unit']
-                ]);
+                ]));
 
-                // Deduction logic to Inventory module
-                $stock = Stock::where([
-                    'outlet_id' => $validated['outlet_id'],
-                    'item_id' => $itemData['item_id'],
-                    'item_variant_id' => $variantId,
-                ])->first();
-
-                if ($stock) {
-                    $stock->decrement('quantity', $itemData['quantity']);
-                }
-
-                // Create Outbound Line
                 \App\Modules\Inventory\Models\StockOutboundLine::create([
                     'stock_outbound_id' => $outbound->id,
-                    'item_id' => $itemData['item_id'],
-                    'item_variant_id' => $variantId,
-                    'quantity' => $itemData['quantity'],
-                    'price_unit' => $itemData['price_unit']
+                    'item_id' => $item['item_id'],
+                    'item_variant_id' => $item['item_variant_id'],
+                    'quantity' => $item['quantity'],
+                    'price_unit' => $item['price_unit']
                 ]);
 
-                // Record to stock_histories
                 StockHistory::create([
                     'tenant_id' => $tenantId,
                     'outlet_id' => $validated['outlet_id'],
-                    'item_id' => $itemData['item_id'],
-                    'item_variant_id' => $variantId,
-                    'quantity_change' => -$itemData['quantity'],
-                    'reference_type' => 'sale',
+                    'item_id' => $item['item_id'],
+                    'item_variant_id' => $item['item_variant_id'],
+                    'quantity_change' => -$item['quantity'],
+                    'reference_type' => 'sales_order',
                     'reference_id' => $order->id,
                     'date' => now()
                 ]);
             }
 
-            // 4. Create Payment record
             Payment::create([
                 'tenant_id' => $tenantId,
                 'sales_order_id' => $order->id,

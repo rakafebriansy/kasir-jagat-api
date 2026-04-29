@@ -9,5 +9,8 @@ Route::name('api.partners.')->prefix('partners')->middleware(['auth:sanctum'])->
     Route::get('/', [PartnerController::class, 'index'])->name('index');
     
     Route::apiResource('customers', CustomerController::class);
-    Route::apiResource('suppliers', SupplierController::class)->middleware('role:owner');
+    Route::middleware('role:owner')->group(function () {
+        Route::apiResource('suppliers', SupplierController::class)->except(['index', 'show']);
+    });
+    Route::apiResource('suppliers', SupplierController::class)->only(['index', 'show']);
 });
