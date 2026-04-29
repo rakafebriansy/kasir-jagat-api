@@ -55,11 +55,13 @@ class ExportReportController extends Controller
             'type' => 'required|string|in:sales_summary,inventory_summary,inventory_aging,profit_loss',
             'format' => 'required|string|in:pdf,excel',
             'date_from' => 'nullable|date',
-            'date_to' => 'nullable|date'
+            'date_to' => 'nullable|date',
+            'start_date' => 'nullable|date',
+            'end_date' => 'nullable|date'
         ]);
 
-        $dateFrom = $validated['date_from'] ?? now()->startOfMonth()->toDateString();
-        $dateTo = $validated['date_to'] ?? now()->endOfMonth()->toDateString();
+        $dateFrom = $validated['start_date'] ?? $validated['date_from'] ?? now()->startOfMonth()->toDateString();
+        $dateTo = $validated['end_date'] ?? $validated['date_to'] ?? now()->endOfMonth()->toDateString();
 
         // 1. Fetch Data
         $data = $this->getReportData($validated['type'], $user->tenant_id, $dateFrom, $dateTo);
@@ -132,7 +134,7 @@ class ExportReportController extends Controller
         }
 
         if ($type === 'inventory_summary') {
-            return Stock::with(['item', 'outlet'])
+            return Stock::with(['item', 'variant', 'outlet'])
                 ->where('tenant_id', $tenantId)
                 ->get();
         }

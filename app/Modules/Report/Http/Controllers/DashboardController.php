@@ -21,8 +21,8 @@ class DashboardController extends Controller
     public function summary(Request $request)
     {
         $tenantId = auth()->user()->tenant_id;
-        $dateFrom = $request->query('date_from');
-        $dateTo = $request->query('date_to');
+        $dateFrom = $request->query('start_date') ?? $request->query('date_from');
+        $dateTo = $request->query('end_date') ?? $request->query('date_to');
 
         // Base query for Sales Orders (shared across metrics)
         $baseQuery = DB::table('sales_orders')

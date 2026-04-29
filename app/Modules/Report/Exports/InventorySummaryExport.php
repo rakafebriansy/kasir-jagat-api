@@ -20,6 +20,7 @@ class InventorySummaryExport implements FromCollection, WithHeadings, WithMappin
         return [
             'Outlet',
             'Item',
+            'Varian',
             'SKU',
             'Stok Saat Ini',
         ];
@@ -30,6 +31,7 @@ class InventorySummaryExport implements FromCollection, WithHeadings, WithMappin
         return [
             $stock->outlet?->name ?? 'N/A',
             $stock->item?->name ?? 'N/A',
+            $stock->variant?->name ?? '-',
             $stock->item?->sku ?? '-',
             $stock->quantity,
         ];
