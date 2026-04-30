@@ -28,8 +28,11 @@ class DashboardController extends Controller
         $baseQuery = DB::table('sales_orders')
             ->where('tenant_id', $tenantId);
 
-        if ($dateFrom && $dateTo) {
-            $baseQuery->whereBetween('datetime', [$dateFrom, $dateTo]);
+        if ($dateFrom) {
+            $baseQuery->whereDate('datetime', '>=', $dateFrom);
+        }
+        if ($dateTo) {
+            $baseQuery->whereDate('datetime', '<=', $dateTo);
         }
 
         // 1. Total Revenue & Transactions

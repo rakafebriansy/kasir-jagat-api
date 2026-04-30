@@ -145,7 +145,8 @@ class ExportReportController extends Controller
         if ($type === 'sales_summary') {
             return SalesOrder::with('customer')
                 ->where('tenant_id', $tenantId)
-                ->whereBetween('datetime', [$dateFrom, $dateTo])
+                ->whereDate('datetime', '>=', $dateFrom)
+                ->whereDate('datetime', '<=', $dateTo)
                 ->orderBy('datetime', 'desc')
                 ->get();
         }

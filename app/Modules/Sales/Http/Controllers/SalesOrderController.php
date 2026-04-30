@@ -39,12 +39,12 @@ class SalesOrderController extends Controller
             $query->where('customer_id', $customerId);
         }
 
-        if ($startDate && $endDate) {
-            $query->whereBetween('datetime', [$startDate, $endDate]);
-        } elseif ($startDate) {
-            $query->where('datetime', '>=', $startDate);
-        } elseif ($endDate) {
-            $query->where('datetime', '<=', $endDate);
+        if ($startDate) {
+            $query->whereDate('datetime', '>=', $startDate);
+        }
+        
+        if ($endDate) {
+            $query->whereDate('datetime', '<=', $endDate);
         }
 
         $orders = $query->paginate($limit);
