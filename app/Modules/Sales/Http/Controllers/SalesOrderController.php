@@ -32,6 +32,7 @@ class SalesOrderController extends Controller
 
         $query = SalesOrder::with(['lines.item', 'lines.variant', 'customer', 'user'])
             ->where('tenant_id', $tenantId)
+            ->orderBy('date', 'desc')
             ->orderBy('created_at', 'desc');
 
         if ($customerId) {

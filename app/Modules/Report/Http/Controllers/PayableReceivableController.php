@@ -41,7 +41,7 @@ class PayableReceivableController extends Controller
         $tenantId = auth()->user()->tenant_id;
         $status = $request->query('status');
         $search = $request->query('q') ?? $request->query('search');
-        $sortBy = $request->query('sort_by', 'created_at');
+        $sortBy = $request->query('sort_by', 'due_date');
         $sortOrder = $request->query('order') ?? $request->query('sort_order') ?? 'desc';
         $limit = $request->query('limit', 10);
 
@@ -116,7 +116,7 @@ class PayableReceivableController extends Controller
         $tenantId = auth()->user()->tenant_id;
         $status = $request->query('status');
         $search = $request->query('q') ?? $request->query('search');
-        $sortBy = $request->query('sort_by', 'created_at');
+        $sortBy = $request->query('sort_by', 'due_date');
         $sortOrder = $request->query('order') ?? $request->query('sort_order') ?? 'desc';
         $limit = $request->query('limit', 10);
 
