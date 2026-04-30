@@ -74,6 +74,7 @@ class SalesOrderController extends Controller
      *             required={"outlet_id", "date", "items"},
      *             @OA\Property(property="outlet_id", type="string", format="uuid"),
      *             @OA\Property(property="customer_id", type="string", format="uuid", nullable=true),
+     *             @OA\Property(property="pricelist_id", type="string", format="uuid", nullable=true),
      *             @OA\Property(property="date", type="string", format="date", example="2024-03-30"),
      *             @OA\Property(property="discount_amount", type="number", example=5000),
      *             @OA\Property(property="additional_charges", type="array", @OA\Items(
@@ -100,6 +101,7 @@ class SalesOrderController extends Controller
         $validated = $request->validate([
             'outlet_id' => 'required|uuid|exists:outlets,id',
             'customer_id' => 'nullable|uuid|exists:customers,id',
+            'pricelist_id' => 'nullable|uuid|exists:pricelists,id',
             'date' => 'required|date',
             'discount_amount' => 'numeric|min:0',
             'additional_charges' => 'nullable|array',
@@ -112,6 +114,16 @@ class SalesOrderController extends Controller
             'items.*.price_unit' => 'required|numeric|min:0',
             'items.*.discount_amount' => 'numeric|min:0'
         ]);
+
+        // Validasi: jika pricelist_id dikirim, pastikan customer tergabung di pricelist tersebut
+        if (!empty($validated['pricelist_id']) && !empty($validated['customer_id'])) {
+            $customer = \App\Modules\Partner\Models\Customer::find($validated['customer_id']);
+            if (!$customer || $customer->pricelist_id !== $validated['pricelist_id']) {
+                return response()->json([
+                    'message' => 'Pelanggan tidak tergabung dalam skema harga yang dipilih.'
+                ], 422);
+            }
+        }
 
         try {
             DB::beginTransaction();
@@ -126,7 +138,23 @@ class SalesOrderController extends Controller
             }
 
             foreach ($validated['items'] as $item) {
-                $subtotal += ($item['quantity'] * $item['price_unit']) - ($item['discount_amount'] ?? 0);
+                $priceUnit = $item['price_unit'];
+
+                // Override harga dengan pricelist jika ada
+                if (!empty($validated['pricelist_id'])) {
+                    $plItem = \App\Modules\Sales\Models\PricelistItem::where('pricelist_id', $validated['pricelist_id'])
+                        ->where('item_id', $item['item_id'])
+                        ->when($item['item_variant_id'] ?? null, function ($q, $variantId) {
+                            $q->where('item_variant_id', $variantId);
+                        })
+                        ->first();
+
+                    if ($plItem) {
+                        $priceUnit = $plItem->price;
+                    }
+                }
+
+                $subtotal += ($item['quantity'] * $priceUnit) - ($item['discount_amount'] ?? 0);
             }
 
             $totalAmount = $subtotal - ($validated['discount_amount'] ?? 0) + $totalAdditionalCharges;
@@ -135,6 +163,7 @@ class SalesOrderController extends Controller
                 'tenant_id' => $tenantId,
                 'outlet_id' => $validated['outlet_id'],
                 'customer_id' => $validated['customer_id'] ?? null,
+                'pricelist_id' => $validated['pricelist_id'] ?? null,
                 'user_id' => $user->id,
                 'order_number' => 'SO/' . date('Ymd') . '/' . strtoupper(bin2hex(random_bytes(3))),
                 'datetime' => $validated['date'],
@@ -156,15 +185,29 @@ class SalesOrderController extends Controller
                         ->value('id');
                 }
 
+                $priceUnit = $itemData['price_unit'];
+
+                // Override harga dengan pricelist jika ada
+                if (!empty($validated['pricelist_id'])) {
+                    $plItem = \App\Modules\Sales\Models\PricelistItem::where('pricelist_id', $validated['pricelist_id'])
+                        ->where('item_id', $itemData['item_id'])
+                        ->where('item_variant_id', $variantId)
+                        ->first();
+
+                    if ($plItem) {
+                        $priceUnit = $plItem->price;
+                    }
+                }
+
                 SalesOrderLine::create([
                     'sales_order_id' => $order->id,
                     'item_id' => $itemData['item_id'],
                     'item_variant_id' => $variantId,
                     'quantity' => $itemData['quantity'],
-                    'price_unit' => $itemData['price_unit'],
+                    'price_unit' => $priceUnit,
                     'cost_price' => DB::table('item_variants')->where('id', $variantId)->value('cost_price') ?? 0,
                     'discount_amount' => $itemData['discount_amount'] ?? 0,
-                    'total_price' => ($itemData['quantity'] * $itemData['price_unit']) - ($itemData['discount_amount'] ?? 0)
+                    'total_price' => ($itemData['quantity'] * $priceUnit) - ($itemData['discount_amount'] ?? 0)
                 ]);
             }
 
