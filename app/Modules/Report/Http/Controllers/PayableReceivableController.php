@@ -19,9 +19,11 @@ class PayableReceivableController extends Controller
      *     summary="List all customer credits (Piutang) with filtering and pagination",
      *     tags={"Report - A/R & A/P"},
      *     security={{"bearerAuth": {}}},
-     *     @OA\Parameter(name="q", in="query", description="Search by customer name", @OA\Schema(type="string")),
+     *     @OA\Parameter(name="q", in="query", description="Search by customer name or document number", @OA\Schema(type="string")),
      *     @OA\Parameter(name="status", in="query", description="Filter by status (unpaid, partial, paid)", @OA\Schema(type="string")),
-     *     @OA\Parameter(name="sort_by", in="query", description="Field to sort by (amount, name, created_at)", @OA\Schema(type="string")),
+     *     @OA\Parameter(name="start_date", in="query", description="Filter by due date from (YYYY-MM-DD)", @OA\Schema(type="string", format="date")),
+     *     @OA\Parameter(name="end_date", in="query", description="Filter by due date to (YYYY-MM-DD)", @OA\Schema(type="string", format="date")),
+     *     @OA\Parameter(name="sort_by", in="query", description="Field to sort by (amount, name, created_at, due_date)", @OA\Schema(type="string")),
      *     @OA\Parameter(name="order", in="query", description="Sort order (asc, desc)", @OA\Schema(type="string")),
      *     @OA\Parameter(name="limit", in="query", description="Pagination limit", @OA\Schema(type="integer")),
      *     @OA\Parameter(name="page", in="query", description="Pagination page", @OA\Schema(type="integer")),
@@ -41,9 +43,11 @@ class PayableReceivableController extends Controller
         $tenantId = auth()->user()->tenant_id;
         $status = $request->query('status');
         $search = $request->query('q') ?? $request->query('search');
-        $sortBy = $request->query('sort_by', 'due_date');
+        $sortBy = $request->query('sort_order_by') ?? $request->query('sort_by') ?? 'due_date';
         $sortOrder = $request->query('order') ?? $request->query('sort_order') ?? 'desc';
         $limit = $request->query('limit', 10);
+        $startDate = $request->query('start_date');
+        $endDate = $request->query('end_date');
 
         $query = DB::table('account_receivables')
             ->leftJoin('customers', 'account_receivables.customer_id', '=', 'customers.id')
@@ -55,11 +59,22 @@ class PayableReceivableController extends Controller
             ]);
 
         if ($search) {
-            $query->where('customers.name', 'like', '%' . $search . '%');
+            $query->where(function($q) use ($search) {
+                $q->where('customers.name', 'like', '%' . $search . '%')
+                  ->orWhere('account_receivables.reference_number', 'like', '%' . $search . '%');
+            });
         }
 
         if ($status && $status !== 'all') {
             $query->where('account_receivables.status', $status);
+        }
+
+        if ($startDate) {
+            $query->whereDate('account_receivables.due_date', '>=', $startDate);
+        }
+
+        if ($endDate) {
+            $query->whereDate('account_receivables.due_date', '<=', $endDate);
         }
 
         // Handle Sorting
@@ -94,9 +109,11 @@ class PayableReceivableController extends Controller
      *     summary="List all supplier debts (Hutang) with filtering and pagination",
      *     tags={"Report - A/R & A/P"},
      *     security={{"bearerAuth": {}}},
-     *     @OA\Parameter(name="q", in="query", description="Search by supplier name", @OA\Schema(type="string")),
+     *     @OA\Parameter(name="q", in="query", description="Search by supplier name or document number", @OA\Schema(type="string")),
      *     @OA\Parameter(name="status", in="query", description="Filter by status (unpaid, partial, paid)", @OA\Schema(type="string")),
-     *     @OA\Parameter(name="sort_by", in="query", description="Field to sort by (amount, name, created_at)", @OA\Schema(type="string")),
+     *     @OA\Parameter(name="start_date", in="query", description="Filter by due date from (YYYY-MM-DD)", @OA\Schema(type="string", format="date")),
+     *     @OA\Parameter(name="end_date", in="query", description="Filter by due date to (YYYY-MM-DD)", @OA\Schema(type="string", format="date")),
+     *     @OA\Parameter(name="sort_by", in="query", description="Field to sort by (amount, name, created_at, due_date)", @OA\Schema(type="string")),
      *     @OA\Parameter(name="order", in="query", description="Sort order (asc, desc)", @OA\Schema(type="string")),
      *     @OA\Parameter(name="limit", in="query", description="Pagination limit", @OA\Schema(type="integer")),
      *     @OA\Parameter(name="page", in="query", description="Pagination page", @OA\Schema(type="integer")),
@@ -116,9 +133,11 @@ class PayableReceivableController extends Controller
         $tenantId = auth()->user()->tenant_id;
         $status = $request->query('status');
         $search = $request->query('q') ?? $request->query('search');
-        $sortBy = $request->query('sort_by', 'due_date');
+        $sortBy = $request->query('sort_order_by') ?? $request->query('sort_by') ?? 'due_date';
         $sortOrder = $request->query('order') ?? $request->query('sort_order') ?? 'desc';
         $limit = $request->query('limit', 10);
+        $startDate = $request->query('start_date');
+        $endDate = $request->query('end_date');
 
         Log::info('indexPayables Debug', ['tenant_id' => $tenantId, 'status' => $status, 'search' => $search]);
 
@@ -132,11 +151,22 @@ class PayableReceivableController extends Controller
             ]);
 
         if ($search) {
-            $query->where('suppliers.name', 'like', '%' . $search . '%');
+            $query->where(function($q) use ($search) {
+                $q->where('suppliers.name', 'like', '%' . $search . '%')
+                  ->orWhere('account_payables.reference_number', 'like', '%' . $search . '%');
+            });
         }
 
         if ($status && $status !== 'all') {
             $query->where('account_payables.status', $status);
+        }
+
+        if ($startDate) {
+            $query->whereDate('account_payables.due_date', '>=', $startDate);
+        }
+
+        if ($endDate) {
+            $query->whereDate('account_payables.due_date', '<=', $endDate);
         }
 
         // Handle Sorting
