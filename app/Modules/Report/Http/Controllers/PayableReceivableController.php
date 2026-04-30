@@ -60,8 +60,14 @@ class PayableReceivableController extends Controller
 
         if ($search) {
             $query->where(function($q) use ($search) {
-                $q->where('customers.name', 'like', '%' . $search . '%')
-                  ->orWhere('account_receivables.reference_number', 'like', '%' . $search . '%');
+                if (DB::connection()->getDriverName() === 'pgsql') {
+                    $q->where('customers.name', 'ilike', '%' . $search . '%')
+                      ->orWhere('account_receivables.reference_number', 'ilike', '%' . $search . '%');
+                } else {
+                    $searchLower = strtolower($search);
+                    $q->where(DB::raw('LOWER(customers.name)'), 'like', '%' . $searchLower . '%')
+                      ->orWhere(DB::raw('LOWER(account_receivables.reference_number)'), 'like', '%' . $searchLower . '%');
+                }
             });
         }
 
@@ -152,8 +158,14 @@ class PayableReceivableController extends Controller
 
         if ($search) {
             $query->where(function($q) use ($search) {
-                $q->where('suppliers.name', 'like', '%' . $search . '%')
-                  ->orWhere('account_payables.reference_number', 'like', '%' . $search . '%');
+                if (DB::connection()->getDriverName() === 'pgsql') {
+                    $q->where('suppliers.name', 'ilike', '%' . $search . '%')
+                      ->orWhere('account_payables.reference_number', 'ilike', '%' . $search . '%');
+                } else {
+                    $searchLower = strtolower($search);
+                    $q->where(DB::raw('LOWER(suppliers.name)'), 'like', '%' . $searchLower . '%')
+                      ->orWhere(DB::raw('LOWER(account_payables.reference_number)'), 'like', '%' . $searchLower . '%');
+                }
             });
         }
 
