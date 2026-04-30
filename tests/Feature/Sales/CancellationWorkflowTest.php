@@ -80,7 +80,7 @@ class CancellationWorkflowTest extends TestCase
             'outlet_id' => $this->outlet->id,
             'user_id' => $this->employee->id,
             'order_number' => 'TEST-001',
-            'date' => now()->toDateString(),
+            'datetime' => now(),
             'subtotal' => 10000,
             'total_amount' => 10000,
             'payment_status' => 'paid',
