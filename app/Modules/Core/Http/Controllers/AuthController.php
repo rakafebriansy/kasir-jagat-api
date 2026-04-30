@@ -29,7 +29,7 @@ class AuthController extends Controller
      * @OA\JsonContent(
      * @OA\Property(property="message", type="string", example="Login berhasil."),
      * @OA\Property(property="token", type="string"),
-     * @OA\Property(property="user", type="object")
+     * @OA\Property(property="user", type="object", description="User details with outlets")
      * )
      * ),
      * @OA\Response(
@@ -57,6 +57,14 @@ class AuthController extends Controller
 
         try {
             $token = $user->createToken('kasir-jagat-auth-token')->plainTextToken;
+
+            if ($user->role === 'tenant') {
+                $user->load('tenant.outlets');
+                $user->setAttribute('outlets', $user->tenant->outlets);
+            } else {
+                $user->load('accessibleOutlets');
+                $user->setAttribute('outlets', $user->accessibleOutlets);
+            }
 
             return response()->json([
                 'message' => 'Login berhasil.',
@@ -201,10 +209,19 @@ class AuthController extends Controller
     {
         try {
             if(Auth::guard('sanctum')->check()) {
+                $user = auth()->user();
+                if ($user->role === 'tenant') {
+                    $user->load('tenant.outlets');
+                    $user->setAttribute('outlets', $user->tenant->outlets);
+                } else {
+                    $user->load('accessibleOutlets');
+                    $user->setAttribute('outlets', $user->accessibleOutlets);
+                }
+
                 return response()->json([
                     'message' => 'Berhasil cek status login.',
                     'data' => [
-                        'user' => auth()->user()
+                        'user' => $user
                     ]
                 ], 200);
             }
