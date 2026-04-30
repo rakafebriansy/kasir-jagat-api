@@ -69,7 +69,7 @@ class InvoiceController extends Controller
                     'outlet_name' => $order->outlet_name,
                     'outlet_address' => $order->outlet_address,
                     'order_number' => $order->order_number,
-                    'date' => $order->date,
+                    'date' => $order->datetime,
                     'customer' => $order->customer_name ?? 'Umum',
                     'additional_charges' => json_decode($order->additional_charges ?? '[]'),
                 ],

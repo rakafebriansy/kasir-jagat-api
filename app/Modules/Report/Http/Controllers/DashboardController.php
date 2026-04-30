@@ -29,7 +29,7 @@ class DashboardController extends Controller
             ->where('tenant_id', $tenantId);
 
         if ($dateFrom && $dateTo) {
-            $baseQuery->whereBetween('date', [$dateFrom, $dateTo]);
+            $baseQuery->whereBetween('datetime', [$dateFrom, $dateTo]);
         }
 
         // 1. Total Revenue & Transactions

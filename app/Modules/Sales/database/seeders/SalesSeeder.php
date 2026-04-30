@@ -60,7 +60,7 @@ class SalesSeeder extends Seeder
                 'customer_id' => $customer?->id,
                 'user_id' => $user->id,
                 'order_number' => 'POS/' . date('Ymd') . '/' . strtoupper(Str::random(6)),
-                'date' => now()->subHours(rand(1, 48))->toDateString(),
+                'datetime' => now()->subHours(rand(1, 48)),
                 'subtotal' => 0,
                 'discount_amount' => 0,
                 'total_amount' => 0,

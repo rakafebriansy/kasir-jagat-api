@@ -127,7 +127,7 @@ class PosController extends Controller
                 'customer_id' => $validated['customer_id'] ?? null,
                 'user_id' => $user->id,
                 'order_number' => 'POS/' . date('Ymd') . '/' . strtoupper(bin2hex(random_bytes(3))),
-                'date' => now()->toDateString(),
+                'datetime' => now(),
                 'subtotal' => $subtotal,
                 'discount_amount' => 0,
                 'additional_charges' => $validated['additional_charges'] ?? null,

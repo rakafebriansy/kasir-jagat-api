@@ -49,7 +49,7 @@ class SalesOrder extends Model
         'customer_id',
         'user_id',
         'order_number',
-        'date',
+        'datetime',
         'subtotal',
         'discount_amount',
         'additional_charges',

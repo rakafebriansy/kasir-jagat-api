@@ -79,7 +79,7 @@ class ReportAndHistorySeeder extends Seeder
                     'customer_id' => $customer->id,
                     'user_id' => $user->id,
                     'order_number' => 'SO/' . $date->format('Ymd') . '/' . strtoupper(Str::random(6)),
-                    'date' => $date->toDateString(),
+                    'datetime' => $date,
                     'subtotal' => 0,
                     'discount_amount' => 0,
                     'total_amount' => 0,
@@ -117,7 +117,7 @@ class ReportAndHistorySeeder extends Seeder
                         'sales_order_id' => $order->id,
                         'payment_method' => 'cash',
                         'amount' => $subtotal,
-                        'payment_date' => $order->date
+                        'payment_date' => $order->datetime
                     ]);
                 } else {
                     $amountPaid = $paymentStatus === 'partial' ? round($subtotal * 0.4, 2) : 0;
@@ -128,7 +128,7 @@ class ReportAndHistorySeeder extends Seeder
                             'sales_order_id' => $order->id,
                             'payment_method' => 'cash',
                             'amount' => $amountPaid,
-                            'payment_date' => $order->date
+                            'payment_date' => $order->datetime
                         ]);
                     }
 
@@ -142,7 +142,7 @@ class ReportAndHistorySeeder extends Seeder
                         'total_amount' => $subtotal,
                         'amount_due' => $subtotal - $amountPaid,
                         'status' => $paymentStatus,
-                        'due_date' => Carbon::parse($order->date)->addDays(14)->toDateString(),
+                        'due_date' => Carbon::parse($order->datetime)->addDays(14)->toDateString(),
                     ]);
                 }
             }

@@ -32,7 +32,7 @@ class SalesOrderController extends Controller
 
         $query = SalesOrder::with(['lines.item', 'lines.variant', 'customer', 'user'])
             ->where('tenant_id', $tenantId)
-            ->orderBy('date', 'desc')
+            ->orderBy('datetime', 'desc')
             ->orderBy('created_at', 'desc');
 
         if ($customerId) {
@@ -40,11 +40,11 @@ class SalesOrderController extends Controller
         }
 
         if ($startDate && $endDate) {
-            $query->whereBetween('date', [$startDate, $endDate]);
+            $query->whereBetween('datetime', [$startDate, $endDate]);
         } elseif ($startDate) {
-            $query->where('date', '>=', $startDate);
+            $query->where('datetime', '>=', $startDate);
         } elseif ($endDate) {
-            $query->where('date', '<=', $endDate);
+            $query->where('datetime', '<=', $endDate);
         }
 
         $orders = $query->paginate($limit);
@@ -137,7 +137,7 @@ class SalesOrderController extends Controller
                 'customer_id' => $validated['customer_id'] ?? null,
                 'user_id' => $user->id,
                 'order_number' => 'SO/' . date('Ymd') . '/' . strtoupper(bin2hex(random_bytes(3))),
-                'date' => $validated['date'],
+                'datetime' => $validated['date'],
                 'subtotal' => $subtotal,
                 'discount_amount' => $validated['discount_amount'] ?? 0,
                 'additional_charges' => $validated['additional_charges'] ?? null,
