@@ -24,15 +24,36 @@ class SalesOrderController extends Controller
      */
     public function index(Request $request)
     {
-        $tenantId = auth()->user()->tenant_id;
+        $user = auth()->user();
+        $tenantId = $user->tenant_id;
         $customerId = $request->query('customer_id');
         $startDate = $request->query('start_date');
         $endDate = $request->query('end_date');
+        $outletId = $request->query('outlet_id');
         $limit = $request->query('limit') ?? $request->query('per_page') ?? 20;
 
         $query = SalesOrder::with(['lines.item', 'lines.variant', 'customer', 'user'])
-            ->where('tenant_id', $tenantId)
-            ->orderBy('datetime', 'desc')
+            ->where('tenant_id', $tenantId);
+
+        // Filter by role-based access
+        if ($user->role === 'employee') {
+            $accessibleIds = $user->accessibleOutlets()->pluck('outlets.id')->toArray();
+            
+            if ($outletId) {
+                if (in_array($outletId, $accessibleIds)) {
+                    $query->where('outlet_id', $outletId);
+                } else {
+                    // Restriction: employee can't see other outlets
+                    $query->whereRaw('1=0'); 
+                }
+            } else {
+                $query->whereIn('outlet_id', $accessibleIds);
+            }
+        } elseif ($outletId) {
+            $query->where('outlet_id', $outletId);
+        }
+
+        $query->orderBy('datetime', 'desc')
             ->orderBy('created_at', 'desc');
 
         if ($customerId) {
