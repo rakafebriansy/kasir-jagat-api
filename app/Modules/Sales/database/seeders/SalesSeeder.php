@@ -102,7 +102,7 @@ class SalesSeeder extends Seeder
                 'sales_order_id' => $order->id,
                 'payment_method' => 'cash',
                 'amount' => $subtotal,
-                'payment_date' => $order->date
+                'payment_date' => $order->datetime
             ]);
         }
     }
