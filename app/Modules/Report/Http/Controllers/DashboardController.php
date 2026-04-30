@@ -54,8 +54,11 @@ class DashboardController extends Controller
             ->where('sales_orders.tenant_id', $tenantId)
             ->where('sales_orders.order_status', '!=', 'cancelled');
 
-        if ($dateFrom && $dateTo) {
-            $profitQuery->whereBetween('sales_orders.date', [$dateFrom, $dateTo]);
+        if ($dateFrom) {
+            $profitQuery->whereDate('sales_orders.datetime', '>=', $dateFrom);
+        }
+        if ($dateTo) {
+            $profitQuery->whereDate('sales_orders.datetime', '<=', $dateTo);
         }
 
         $profitData = $profitQuery->select([
@@ -71,8 +74,11 @@ class DashboardController extends Controller
             ->where('sales_orders.tenant_id', $tenantId)
             ->where('sales_orders.order_status', '!=', 'cancelled');
 
-        if ($dateFrom && $dateTo) {
-            $bestSellersQuery->whereBetween('sales_orders.date', [$dateFrom, $dateTo]);
+        if ($dateFrom) {
+            $bestSellersQuery->whereDate('sales_orders.datetime', '>=', $dateFrom);
+        }
+        if ($dateTo) {
+            $bestSellersQuery->whereDate('sales_orders.datetime', '<=', $dateTo);
         }
 
         $bestSellers = $bestSellersQuery->select('items.name', DB::raw('SUM(sales_order_lines.quantity) as total_qty'))
