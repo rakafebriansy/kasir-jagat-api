@@ -18,7 +18,7 @@ Route::name('api.sales.')->prefix('sales')->middleware(['auth:sanctum'])->group(
     Route::post('pricelists/{id}/customers', [PricelistController::class, 'syncCustomers'])->middleware('role:owner');
 
     // Sales Order Management
-    Route::get('orders', [SalesOrderController::class, 'index'])->middleware('role:owner');
+    Route::get('orders', [SalesOrderController::class, 'index']);
     Route::post('orders', [SalesOrderController::class, 'store']);
 
     // POS Checkout
