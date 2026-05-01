@@ -53,9 +53,6 @@ class SalesOrderController extends Controller
             $query->where('outlet_id', $outletId);
         }
 
-        $query->orderBy('datetime', 'desc')
-            ->orderBy('created_at', 'desc');
-
         if ($customerId) {
             $query->where('customer_id', $customerId);
         }
@@ -68,7 +65,7 @@ class SalesOrderController extends Controller
             $query->whereDate('datetime', '<=', $endDate);
         }
 
-        $orders = $query->paginate($limit);
+        $orders = $query->orderBy('datetime', 'desc')->paginate($limit);
 
         return response()->json([
             'success' => true,

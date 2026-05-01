@@ -35,7 +35,7 @@ class CancellationWorkflowTest extends TestCase
         $this->owner = User::create([
             'tenant_id' => $this->tenant->id,
             'name' => 'Owner',
-            'email' => 'owner@example.com',
+            'email' => 'kerenr445@gmail.com',
             'password' => bcrypt('password'),
             'role' => 'tenant'
         ]);
