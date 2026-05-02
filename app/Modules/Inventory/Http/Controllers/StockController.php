@@ -165,7 +165,9 @@ class StockController extends Controller
      *     tags={"Inventory - Stocks"},
      *     security={{"bearerAuth": {}}},
      *     @OA\Parameter(name="outlet_id", in="query", required=true, @OA\Schema(type="string", format="uuid")),
-     *     @OA\Parameter(name="limit_per_item", in="query", @OA\Schema(type="integer", default=10))
+     *     @OA\Parameter(name="limit_per_item", in="query", @OA\Schema(type="integer", default=10)),
+     *     @OA\Response(response="200", description="Successful"),
+     *     @OA\Response(response="400", description="Invalid input")
      * )
      */
     public function bulkHistory(Request $request)
