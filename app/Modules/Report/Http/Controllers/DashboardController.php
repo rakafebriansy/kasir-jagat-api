@@ -21,15 +21,23 @@ class DashboardController extends Controller
     public function summary(Request $request)
     {
         $tenantId = auth()->user()->tenant_id;
-        $dateFrom = $request->query('date_from');
-        $dateTo = $request->query('date_to');
+        $dateFrom = $request->query('start_date') ?? $request->query('date_from');
+        $dateTo = $request->query('end_date') ?? $request->query('date_to');
+        $outletId = $request->query('outlet_id');
 
         // Base query for Sales Orders (shared across metrics)
         $baseQuery = DB::table('sales_orders')
             ->where('tenant_id', $tenantId);
 
-        if ($dateFrom && $dateTo) {
-            $baseQuery->whereBetween('date', [$dateFrom, $dateTo]);
+        if ($outletId) {
+            $baseQuery->where('outlet_id', $outletId);
+        }
+
+        if ($dateFrom) {
+            $baseQuery->whereDate('datetime', '>=', $dateFrom);
+        }
+        if ($dateTo) {
+            $baseQuery->whereDate('datetime', '<=', $dateTo);
         }
 
         // 1. Total Revenue & Transactions
@@ -48,17 +56,22 @@ class DashboardController extends Controller
         // 2. Gross Profit Logic
         $profitQuery = DB::table('sales_order_lines')
             ->join('sales_orders', 'sales_order_lines.sales_order_id', '=', 'sales_orders.id')
-            ->leftJoin('stock_inbound_lines', 'sales_order_lines.item_id', '=', 'stock_inbound_lines.item_id')
             ->where('sales_orders.tenant_id', $tenantId)
             ->where('sales_orders.order_status', '!=', 'cancelled');
 
-        if ($dateFrom && $dateTo) {
-            $profitQuery->whereBetween('sales_orders.date', [$dateFrom, $dateTo]);
+        if ($outletId) {
+            $profitQuery->where('sales_orders.outlet_id', $outletId);
+        }
+        if ($dateFrom) {
+            $profitQuery->whereDate('sales_orders.datetime', '>=', $dateFrom);
+        }
+        if ($dateTo) {
+            $profitQuery->whereDate('sales_orders.datetime', '<=', $dateTo);
         }
 
         $profitData = $profitQuery->select([
                 DB::raw('SUM(sales_order_lines.total_price) as total_sales'),
-                DB::raw('SUM(sales_order_lines.quantity * COALESCE(stock_inbound_lines.cost_price, 0)) as total_cost')
+                DB::raw('SUM(sales_order_lines.quantity * sales_order_lines.cost_price) as total_cost')
             ])
             ->first();
 
@@ -69,8 +82,14 @@ class DashboardController extends Controller
             ->where('sales_orders.tenant_id', $tenantId)
             ->where('sales_orders.order_status', '!=', 'cancelled');
 
-        if ($dateFrom && $dateTo) {
-            $bestSellersQuery->whereBetween('sales_orders.date', [$dateFrom, $dateTo]);
+        if ($outletId) {
+            $bestSellersQuery->where('sales_orders.outlet_id', $outletId);
+        }
+        if ($dateFrom) {
+            $bestSellersQuery->whereDate('sales_orders.datetime', '>=', $dateFrom);
+        }
+        if ($dateTo) {
+            $bestSellersQuery->whereDate('sales_orders.datetime', '<=', $dateTo);
         }
 
         $bestSellers = $bestSellersQuery->select('items.name', DB::raw('SUM(sales_order_lines.quantity) as total_qty'))
@@ -98,7 +117,7 @@ class DashboardController extends Controller
                 'cancelled_transactions' => (int)$cancelledTransactions,
                 'total_receivables' => (float)$receivableTotal,
                 'total_payables' => (float)$payableTotal,
-                'gross_profit' => (float)($profitData->total_sales - $profitData->total_cost),
+                'gross_profit' => (float)(($profitData->total_sales ?? 0) - ($profitData->total_cost ?? 0)),
                 'best_sellers' => $bestSellers,
             ]
         ]);

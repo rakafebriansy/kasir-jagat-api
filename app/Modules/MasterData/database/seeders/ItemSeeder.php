@@ -65,7 +65,8 @@ class ItemSeeder extends Seeder
                     'category_id' => $data['cat']->id ?? null,
                     'uom_id' => $data['uom']->id ?? ($uomPcs->id ?? null),
                     'sku' => $data['sku'],
-                    'base_price' => $data['price'],
+                    'cost_price' => $data['price'] * 0.8,
+                    'selling_price' => $data['price'],
                     'description' => 'Produk grosir ' . $data['name'],
                     'attributes' => [],
                     'is_active' => true
@@ -78,7 +79,8 @@ class ItemSeeder extends Seeder
                     'item_id' => $item->id,
                     'uom_id' => $data['uom']->id ?? ($uomPcs->id ?? null),
                     'name' => $data['variant'] ?? 'Default',
-                    'base_price' => $data['price'],
+                    'cost_price' => $data['price'] * 0.8,
+                    'selling_price' => $data['price'],
                     'attributes' => [],
                     'is_active' => true
                 ]

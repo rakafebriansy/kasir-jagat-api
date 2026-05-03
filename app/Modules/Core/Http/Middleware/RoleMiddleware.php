@@ -14,7 +14,7 @@ class RoleMiddleware
      * @param  \Closure(\Illuminate\Http\Request): (\Symfony\Component\HttpFoundation\Response)  $next
      * @param  string  $role
      */
-    public function handle(Request $request, Closure $next, string $role): Response
+    public function handle(Request $request, Closure $next, ...$roles): Response
     {
         $user = $request->user();
 
@@ -25,17 +25,19 @@ class RoleMiddleware
             ], 401);
         }
 
-        // Map 'owner' to 'tenant' if provided as argument
-        $requiredRole = $role === 'owner' ? 'tenant' : $role;
-        $requiredRole = $role === 'kasir' ? 'employee' : $requiredRole;
+        foreach ($roles as $role) {
+            // Map aliases
+            $requiredRole = $role === 'owner' ? 'tenant' : $role;
+            $requiredRole = $role === 'kasir' ? 'employee' : $requiredRole;
 
-        if ($user->role !== $requiredRole) {
-            return response()->json([
-                'message' => 'Forbidden: This action requires ' . $role . ' role',
-                'status' => 403
-            ], 403);
+            if ($user->role === $requiredRole) {
+                return $next($request);
+            }
         }
 
-        return $next($request);
+        return response()->json([
+            'message' => 'Forbidden: This action requires one of the following roles: ' . implode(', ', $roles),
+            'status' => 403
+        ], 403);
     }
 }

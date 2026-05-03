@@ -79,7 +79,7 @@ class ReportAndHistorySeeder extends Seeder
                     'customer_id' => $customer->id,
                     'user_id' => $user->id,
                     'order_number' => 'SO/' . $date->format('Ymd') . '/' . strtoupper(Str::random(6)),
-                    'date' => $date->toDateString(),
+                    'datetime' => $date,
                     'subtotal' => 0,
                     'discount_amount' => 0,
                     'total_amount' => 0,
@@ -90,7 +90,7 @@ class ReportAndHistorySeeder extends Seeder
 
                 foreach ($randomVariants as $variant) {
                     $qty = rand(1, 5);
-                    $price = $variant->base_price;
+                    $price = $variant->selling_price;
                     $lineTotal = $qty * $price;
                     $subtotal += $lineTotal;
 
@@ -100,6 +100,7 @@ class ReportAndHistorySeeder extends Seeder
                         'item_variant_id' => $variant->id,
                         'quantity' => $qty,
                         'price_unit' => $price,
+                        'cost_price' => $variant->cost_price,
                         'total_price' => $lineTotal
                     ]);
                 }
@@ -116,7 +117,7 @@ class ReportAndHistorySeeder extends Seeder
                         'sales_order_id' => $order->id,
                         'payment_method' => 'cash',
                         'amount' => $subtotal,
-                        'payment_date' => $order->date
+                        'payment_date' => $order->datetime
                     ]);
                 } else {
                     $amountPaid = $paymentStatus === 'partial' ? round($subtotal * 0.4, 2) : 0;
@@ -127,7 +128,7 @@ class ReportAndHistorySeeder extends Seeder
                             'sales_order_id' => $order->id,
                             'payment_method' => 'cash',
                             'amount' => $amountPaid,
-                            'payment_date' => $order->date
+                            'payment_date' => $order->datetime
                         ]);
                     }
 
@@ -141,7 +142,7 @@ class ReportAndHistorySeeder extends Seeder
                         'total_amount' => $subtotal,
                         'amount_due' => $subtotal - $amountPaid,
                         'status' => $paymentStatus,
-                        'due_date' => Carbon::parse($order->date)->addDays(14)->toDateString(),
+                        'due_date' => Carbon::parse($order->datetime)->addDays(14)->toDateString(),
                     ]);
                 }
             }
@@ -156,7 +157,7 @@ class ReportAndHistorySeeder extends Seeder
                     $totalAmount = 0;
                     foreach ($inbound->lines as $line) {
                         // Cost is usually lower than selling price
-                        $cost = $line->variant?->base_price ? $line->variant->base_price * 0.7 : 10000;
+                        $cost = $line->variant?->cost_price ? $line->variant->cost_price : ($line->variant?->selling_price ? $line->variant->selling_price * 0.8 : 10000);
                         $totalAmount += $line->quantity * $cost;
                     }
 

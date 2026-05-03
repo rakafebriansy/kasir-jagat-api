@@ -73,15 +73,21 @@ class StockController extends Controller
 
     /**
      * @OA\Get(
-     *     path="/api/inventory/stocks/{item_id}/history",
+     *     path="/api/inventory/stocks/history",
      *     summary="Get item stock history",
      *     description="Retrieve all stock movements for a specific item.",
      *     tags={"Inventory - Stocks"},
      *     security={{"bearerAuth": {}}},
      *     @OA\Parameter(
      *         name="item_id",
-     *         in="path",
-     *         required=true,
+     *         in="query",
+     *         required=false,
+     *         @OA\Schema(type="string", format="uuid")
+     *     ),
+     *     @OA\Parameter(
+     *         name="outlet_id",
+     *         in="query",
+     *         required=false,
      *         @OA\Schema(type="string", format="uuid")
      *     ),
      *     @OA\Parameter(
@@ -103,16 +109,17 @@ class StockController extends Controller
      *     )
      * )
      */
-    public function history(Request $request, $itemId)
+    public function history(Request $request)
     {
         $tenantId = auth()->user()->tenant_id;
+        $itemId = $request->query('item_id');
+        $outletId = $request->query('outlet_id');
         $variantId = $request->query('item_variant_id');
         $limit = $request->query('limit') ?? $request->query('per_page') ?? 20;
 
         $query = DB::table('stock_histories')
             ->join('outlets', 'stock_histories.outlet_id', '=', 'outlets.id')
             ->where('stock_histories.tenant_id', $tenantId)
-            ->where('stock_histories.item_id', $itemId)
             ->select([
                 'stock_histories.id',
                 'stock_histories.date',
@@ -122,6 +129,14 @@ class StockController extends Controller
                 'outlets.name as outlet_name'
             ])
             ->orderBy('stock_histories.date', 'desc');
+
+        if ($itemId) {
+            $query->where('stock_histories.item_id', $itemId);
+        }
+
+        if ($outletId) {
+            $query->where('stock_histories.outlet_id', $outletId);
+        }
 
         if ($variantId) {
             $query->where('stock_histories.item_variant_id', $variantId);
@@ -139,6 +154,60 @@ class StockController extends Controller
                 'per_page' => $history->perPage(),
                 'total' => $history->total(),
             ]
+        ]);
+    }
+
+    /**
+     * @OA\Get(
+     *     path="/api/inventory/stocks/bulk-history",
+     *     summary="Get bulk item stock history",
+     *     description="Retrieve top movements for all items in an outlet to support offline caching.",
+     *     tags={"Inventory - Stocks"},
+     *     security={{"bearerAuth": {}}},
+     *     @OA\Parameter(name="outlet_id", in="query", required=true, @OA\Schema(type="string", format="uuid")),
+     *     @OA\Parameter(name="limit_per_item", in="query", @OA\Schema(type="integer", default=10)),
+     *     @OA\Response(response="200", description="Successful"),
+     *     @OA\Response(response="400", description="Invalid input")
+     * )
+     */
+    public function bulkHistory(Request $request)
+    {
+        $tenantId = auth()->user()->tenant_id;
+        $outletId = $request->query('outlet_id');
+        $limitPerItem = (int)($request->query('limit_per_item') ?? 10);
+
+        if (!$outletId) {
+            return response()->json(['success' => false, 'message' => 'outlet_id is required'], 400);
+        }
+
+        // Fetch history grouped by item_id
+        // For performance, we limit the total records we look at first
+        $history = DB::table('stock_histories')
+            ->join('outlets', 'stock_histories.outlet_id', '=', 'outlets.id')
+            ->where('stock_histories.tenant_id', $tenantId)
+            ->where('stock_histories.outlet_id', $outletId)
+            ->select([
+                'stock_histories.id',
+                'stock_histories.item_id',
+                'stock_histories.item_variant_id',
+                'stock_histories.date',
+                'stock_histories.quantity_change',
+                'stock_histories.reference_type',
+                'stock_histories.reference_id',
+                'outlets.name as outlet_name'
+            ])
+            ->orderBy('stock_histories.date', 'desc')
+            ->limit(1000) // Look at last 1000 movements in outlet
+            ->get();
+
+        $grouped = $history->groupBy('item_id')->map(function ($items) use ($limitPerItem) {
+            return $items->take($limitPerItem)->values();
+        });
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Bulk history retrieved.',
+            'data' => $grouped
         ]);
     }
 }

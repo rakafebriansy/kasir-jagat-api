@@ -69,8 +69,9 @@ class InvoiceController extends Controller
                     'outlet_name' => $order->outlet_name,
                     'outlet_address' => $order->outlet_address,
                     'order_number' => $order->order_number,
-                    'date' => $order->date,
+                    'date' => $order->datetime,
                     'customer' => $order->customer_name ?? 'Umum',
+                    'additional_charges' => json_decode($order->additional_charges ?? '[]'),
                 ],
                 'items' => $items->map(function($item) {
                     return [
@@ -85,6 +86,8 @@ class InvoiceController extends Controller
                     'subtotal' => (float)$order->subtotal,
                     'discount' => (float)$order->discount_amount,
                     'grand_total' => (float)$order->total_amount,
+                    'cash_amount' => (float)($order->cash_amount ?? 0),
+                    'change_amount' => (float)($order->change_amount ?? 0),
                 ],
                 'payments' => $payments,
                 'footer' => 'Terima kasih atas kunjungan Anda!'

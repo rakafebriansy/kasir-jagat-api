@@ -45,7 +45,7 @@ class SalesSeeder extends Seeder
                 'pricelist_id' => $pricelist->id,
                 'item_id' => $variant->item_id,
                 'item_variant_id' => $variant->id,
-                'price' => $variant->base_price * 0.9 // 10% discount for VIP
+                'price' => $variant->selling_price * 0.9 // 10% discount for VIP
             ]);
         }
 
@@ -60,7 +60,7 @@ class SalesSeeder extends Seeder
                 'customer_id' => $customer?->id,
                 'user_id' => $user->id,
                 'order_number' => 'POS/' . date('Ymd') . '/' . strtoupper(Str::random(6)),
-                'date' => now()->subHours(rand(1, 48))->toDateString(),
+                'datetime' => now()->subHours(rand(1, 48)),
                 'subtotal' => 0,
                 'discount_amount' => 0,
                 'total_amount' => 0,
@@ -71,7 +71,7 @@ class SalesSeeder extends Seeder
 
             foreach ($randomVariants as $variant) {
                 $qty = rand(1, 5);
-                $price = $variant->base_price;
+                $price = $variant->selling_price;
                 $lineTotal = $qty * $price;
                 $subtotal += $lineTotal;
 
@@ -92,9 +92,14 @@ class SalesSeeder extends Seeder
                 ])->decrement('quantity', $qty);
             }
 
+            $cashAmount = ceil($subtotal / 50000) * 50000;
+            if ($cashAmount < $subtotal) $cashAmount += 50000;
+            
             $order->update([
                 'subtotal' => $subtotal,
-                'total_amount' => $subtotal
+                'total_amount' => $subtotal,
+                'cash_amount' => $cashAmount,
+                'change_amount' => $cashAmount - $subtotal
             ]);
 
             Payment::create([
@@ -102,7 +107,7 @@ class SalesSeeder extends Seeder
                 'sales_order_id' => $order->id,
                 'payment_method' => 'cash',
                 'amount' => $subtotal,
-                'payment_date' => $order->date
+                'payment_date' => $order->datetime
             ]);
         }
     }

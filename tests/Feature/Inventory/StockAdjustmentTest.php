@@ -52,7 +52,8 @@ class StockAdjustmentTest extends TestCase
             'item_id' => $this->item->id,
             'uom_id' => $uom->id,
             'sku' => 'TS-001',
-            'base_price' => 10000
+            'cost_price' => 8000,
+            'selling_price' => 10000
         ]);
 
         Sanctum::actingAs($this->user);

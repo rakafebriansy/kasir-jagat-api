@@ -33,7 +33,7 @@
                                     "email": {
                                         "type": "string",
                                         "format": "email",
-                                        "example": "owner@grosir.com"
+                                        "example": "kerenr445@gmail.com"
                                     },
                                     "password": {
                                         "type": "string",

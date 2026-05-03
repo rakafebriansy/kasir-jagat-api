@@ -59,7 +59,7 @@ class PayableReceivableTest extends TestCase
             'customer_id' => $this->customer->id,
             'user_id' => $this->user->id,
             'order_number' => 'TEST-CREDIT-01',
-            'date' => now()->toDateString(),
+            'datetime' => now(),
             'subtotal' => 200000,
             'total_amount' => 200000,
             'payment_status' => 'unpaid',
@@ -87,7 +87,7 @@ class PayableReceivableTest extends TestCase
             'customer_id' => $this->customer->id,
             'user_id' => $this->user->id,
             'order_number' => 'TEST-PAY-01',
-            'date' => now()->toDateString(),
+            'datetime' => now(),
             'subtotal' => 100000,
             'total_amount' => 100000,
             'payment_status' => 'unpaid',
@@ -182,5 +182,35 @@ class PayableReceivableTest extends TestCase
             'amount_due' => 400000,
             'status' => 'partial'
         ]);
+    }
+    public function test_receivables_search_is_case_insensitive()
+    {
+        $order = SalesOrder::create([
+            'tenant_id' => $this->tenant->id,
+            'outlet_id' => $this->outlet->id,
+            'customer_id' => $this->customer->id,
+            'user_id' => $this->user->id,
+            'order_number' => 'SO-UPPERCASE-01',
+            'datetime' => now(),
+            'subtotal' => 100000,
+            'total_amount' => 100000,
+            'payment_status' => 'unpaid',
+            'order_status' => 'confirmed',
+            'source' => 'manual'
+        ]);
+
+        ReportService::recordSalesCredit($order);
+
+        // Search with lowercase "uppercase" should find "SO-UPPERCASE-01"
+        $response = $this->getJson("/api/report/receivables?q=uppercase");
+
+        $response->assertStatus(200)
+            ->assertJsonFragment(['reference_number' => 'SO-UPPERCASE-01']);
+            
+        // Search with mixed case "cReDiT" should find "Credit Customer"
+        $response = $this->getJson("/api/report/receivables?q=cReDiT");
+
+        $response->assertStatus(200)
+            ->assertJsonFragment(['name' => 'Credit Customer']);
     }
 }

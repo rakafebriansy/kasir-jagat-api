@@ -18,11 +18,20 @@ use Illuminate\Database\Eloquent\Model;
  *     @OA\Property(property="tenant_id", type="string", format="uuid"),
  *     @OA\Property(property="outlet_id", type="string", format="uuid"),
  *     @OA\Property(property="customer_id", type="string", format="uuid", nullable=true),
+ *     @OA\Property(property="pricelist_id", type="string", format="uuid", nullable=true),
  *     @OA\Property(property="user_id", type="string", format="uuid"),
  *     @OA\Property(property="order_number", type="string", example="SO-2026-0001"),
  *     @OA\Property(property="date", type="string", format="date", example="2026-03-30"),
  *     @OA\Property(property="subtotal", type="number", format="float", example=100000),
  *     @OA\Property(property="discount_amount", type="number", format="float", example=5000),
+ *     @OA\Property(
+ *         property="additional_charges", 
+ *         type="array", 
+ *         @OA\Items(
+ *             @OA\Property(property="name", type="string", example="Shipping"),
+ *             @OA\Property(property="amount", type="number", example=10000)
+ *         )
+ *     ),
  *     @OA\Property(property="total_amount", type="number", format="float", example=95000),
  *     @OA\Property(property="payment_status", type="string", enum={"unpaid", "partial", "paid"}),
  *     @OA\Property(property="order_status", type="string", enum={"draft", "confirmed", "cancelled", "cancellation_requested"}),
@@ -39,12 +48,16 @@ class SalesOrder extends Model
         'tenant_id',
         'outlet_id',
         'customer_id',
+        'pricelist_id',
         'user_id',
         'order_number',
-        'date',
+        'datetime',
         'subtotal',
         'discount_amount',
+        'additional_charges',
         'total_amount',
+        'cash_amount',
+        'change_amount',
         'payment_status',
         'order_status',
         'source',
@@ -53,7 +66,10 @@ class SalesOrder extends Model
     protected $casts = [
         'subtotal' => 'float',
         'discount_amount' => 'float',
+        'additional_charges' => 'array',
         'total_amount' => 'float',
+        'cash_amount' => 'float',
+        'change_amount' => 'float',
     ];
 
     public function tenant()
@@ -89,5 +105,10 @@ class SalesOrder extends Model
     public function cancellations()
     {
         return $this->hasMany(SaleCancellation::class);
+    }
+
+    public function pricelist()
+    {
+        return $this->belongsTo(\App\Modules\Sales\Models\Pricelist::class);
     }
 }

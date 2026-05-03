@@ -31,7 +31,7 @@ class PricelistSeeder extends Seeder
                     'item_id' => $variant->item_id,
                     'item_variant_id' => $variant->id,
                 ],
-                ['price' => $variant->base_price * 0.9] // 10% discount for VIP
+                ['price' => $variant->selling_price * 0.9] // 10% discount for VIP
             );
         }
     }

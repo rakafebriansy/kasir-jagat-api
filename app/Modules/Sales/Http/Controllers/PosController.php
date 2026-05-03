@@ -30,6 +30,10 @@ class PosController extends Controller
      *             @OA\Property(property="customer_id", type="string", format="uuid", nullable=true),
      *             @OA\Property(property="payment_method", type="string", example="cash"),
      *             @OA\Property(property="amount_paid", type="number", example=50000),
+     *             @OA\Property(property="additional_charges", type="array", @OA\Items(
+     *                 @OA\Property(property="name", type="string", example="Shipping"),
+     *                 @OA\Property(property="amount", type="number", example=10000)
+     *             )),
      *             @OA\Property(property="items", type="array", @OA\Items(
      *                 @OA\Property(property="item_id", type="string", format="uuid"),
      *                 @OA\Property(property="item_variant_id", type="string", format="uuid", nullable=true),
@@ -51,63 +55,108 @@ class PosController extends Controller
             'customer_id' => 'nullable|uuid|exists:customers,id',
             'payment_method' => 'required|string',
             'amount_paid' => 'required|numeric|min:0',
+            'cash_amount' => 'nullable|numeric|min:0',
+            'change_amount' => 'nullable|numeric|min:0',
+            'additional_charges' => 'nullable|array',
+            'additional_charges.*.name' => 'required_with:additional_charges|string',
+            'additional_charges.*.amount' => 'required_with:additional_charges|numeric|min:0',
             'items' => 'required|array|min:1',
             'items.*.item_id' => 'required|uuid|exists:items,id',
             'items.*.item_variant_id' => 'nullable|uuid|exists:item_variants,id',
             'items.*.quantity' => 'required|numeric|gt:0',
-            'items.*.price_unit' => 'required|numeric|min:0'
+            'items.*.price_unit' => 'required|numeric|min:0',
+            'items.*.discount' => 'nullable|numeric|min:0'
         ]);
+
+        if ($user->role === 'employee') {
+            $accessibleOutlets = $user->accessibleOutlets()->pluck('outlets.id')->toArray();
+            if (!in_array($validated['outlet_id'], $accessibleOutlets)) {
+                return response()->json(['message' => 'Anda tidak memiliki akses ke outlet ini.'], 403);
+            }
+        }
 
         try {
             DB::beginTransaction();
 
             $subtotal = 0;
-            // 1. Pre-validate Stock
-            foreach ($validated['items'] as $item) {
-                $subtotal += ($item['quantity'] * $item['price_unit']);
+            $totalCost = 0;
+            $processedItems = [];
 
-                $variantId = $item['item_variant_id'] ?? null;
-                
-                // Fallback: If no variant ID is provided, try to find the first variant of the item
-                if (!$variantId) {
-                    $variantId = DB::table('item_variants')
-                        ->where('item_id', $item['item_id'])
-                        ->value('id');
-                }
+            foreach ($validated['items'] as $itemData) {
+                $itemId = $itemData['item_id'];
+                $variantId = $itemData['item_variant_id'] ?? null;
+                $qty = $itemData['quantity'];
+                $priceUnit = $itemData['price_unit'];
+                $discount = $itemData['discount'] ?? 0;
 
+                // Lock and validate stock with tenant isolation
                 $stock = Stock::where([
+                    'tenant_id' => $tenantId,
                     'outlet_id' => $validated['outlet_id'],
-                    'item_id' => $item['item_id'],
-                    'item_variant_id' => $variantId,
+                    'item_id' => $itemId,
+                    'item_variant_id' => $variantId
                 ])->lockForUpdate()->first();
 
-                $currentQty = $stock ? $stock->quantity : 0;
+                if (!$stock || $stock->quantity < $qty) {
+                    throw new \Exception("Stok tidak mencukupi untuk item ID {$itemId}. Tersedia: " . ($stock->quantity ?? 0));
+                }
                 
-                if ($currentQty < $item['quantity']) {
-                    DB::rollBack();
-                    return response()->json([
-                        'message' => 'Stok tidak mencukupi untuk memproses pesanan ini. Sisa stok: ' . $currentQty
-                    ], 400);
+                // Lock the item to safely read cost_price (prevent race condition on cost update)
+                $itemModel = \App\Modules\MasterData\Models\Item::where('id', $itemId)->lockForUpdate()->first();
+                $costPrice = $itemModel->cost_price ?? 0;
+
+                // Calculate totals
+                $itemSubtotal = ($priceUnit * $qty) - $discount;
+                $subtotal += $itemSubtotal;
+                $totalCost += $costPrice * $qty;
+
+                // Immediate decrement
+                $stock->decrement('quantity', $qty);
+
+                $processedItems[] = [
+                    'item_id' => $itemId,
+                    'item_variant_id' => $variantId,
+                    'quantity' => $qty,
+                    'price_unit' => $priceUnit,
+                    'cost_price' => $costPrice,
+                    'total_price' => $itemSubtotal,
+                    'discount' => $discount
+                ];
+            }
+
+            $totalAdditionalCharges = 0;
+            if (!empty($validated['additional_charges'])) {
+                foreach ($validated['additional_charges'] as $charge) {
+                    $totalAdditionalCharges += (float)$charge['amount'];
                 }
             }
 
-            // 1. Create Sales Order (Paid)
+            $totalAmount = $subtotal + $totalAdditionalCharges;
+
+            // Determine cash and change
+            $cashAmount = $validated['cash_amount'] ?? ($validated['payment_method'] === 'cash' ? $validated['amount_paid'] : null);
+            $changeAmount = $validated['change_amount'] ?? ($validated['payment_method'] === 'cash' ? max(0, $validated['amount_paid'] - $totalAmount) : null);
+            
+            // Create Sales Order
             $order = SalesOrder::create([
                 'tenant_id' => $tenantId,
                 'outlet_id' => $validated['outlet_id'],
                 'customer_id' => $validated['customer_id'] ?? null,
                 'user_id' => $user->id,
                 'order_number' => 'POS/' . date('Ymd') . '/' . strtoupper(bin2hex(random_bytes(3))),
-                'date' => now()->toDateString(),
+                'datetime' => now(),
                 'subtotal' => $subtotal,
                 'discount_amount' => 0,
-                'total_amount' => $subtotal,
+                'additional_charges' => $validated['additional_charges'] ?? null,
+                'total_amount' => $totalAmount,
+                'cash_amount' => $cashAmount,
+                'change_amount' => $changeAmount,
                 'payment_status' => 'paid',
                 'order_status' => 'confirmed',
                 'source' => 'pos'
             ]);
 
-            // 2. Create Stock Outbound
+            // Create Outbound
             $outbound = \App\Modules\Inventory\Models\StockOutbound::create([
                 'tenant_id' => $tenantId,
                 'outlet_id' => $validated['outlet_id'],
@@ -117,64 +166,31 @@ class PosController extends Controller
                 'type' => 'sale'
             ]);
 
-            // 3. Create Order Lines & Update Inventory
-            foreach ($validated['items'] as $itemData) {
-                // Ensure item_variant_id is resolved to default variant if null
-                $variantId = $itemData['item_variant_id'] ?? null;
-                if (!$variantId) {
-                    $variantId = DB::table('item_variants')
-                        ->where('item_id', $itemData['item_id'])
-                        ->value('id');
-                }
-
-                $itemInfo = DB::table('items')->where('id', $itemData['item_id'])->first(['name']);
-                $variantInfo = DB::table('item_variants')->where('id', $variantId)->first(['name']);
-
-                SalesOrderLine::create([
+            foreach ($processedItems as $item) {
+                SalesOrderLine::create(array_merge($item, [
                     'sales_order_id' => $order->id,
-                    'item_id' => $itemData['item_id'],
-                    'item_variant_id' => $variantId,
-                    'item_name' => $itemInfo->name ?? 'Item',
-                    'variant_name' => $variantInfo->name ?? null,
-                    'quantity' => $itemData['quantity'],
-                    'price_unit' => $itemData['price_unit'],
-                    'total_price' => $itemData['quantity'] * $itemData['price_unit']
-                ]);
+                ]));
 
-                // Deduction logic to Inventory module
-                $stock = Stock::where([
-                    'outlet_id' => $validated['outlet_id'],
-                    'item_id' => $itemData['item_id'],
-                    'item_variant_id' => $variantId,
-                ])->first();
-
-                if ($stock) {
-                    $stock->decrement('quantity', $itemData['quantity']);
-                }
-
-                // Create Outbound Line
                 \App\Modules\Inventory\Models\StockOutboundLine::create([
                     'stock_outbound_id' => $outbound->id,
-                    'item_id' => $itemData['item_id'],
-                    'item_variant_id' => $variantId,
-                    'quantity' => $itemData['quantity'],
-                    'price_unit' => $itemData['price_unit']
+                    'item_id' => $item['item_id'],
+                    'item_variant_id' => $item['item_variant_id'],
+                    'quantity' => $item['quantity'],
+                    'price_unit' => $item['price_unit']
                 ]);
 
-                // Record to stock_histories
                 StockHistory::create([
                     'tenant_id' => $tenantId,
                     'outlet_id' => $validated['outlet_id'],
-                    'item_id' => $itemData['item_id'],
-                    'item_variant_id' => $variantId,
-                    'quantity_change' => -$itemData['quantity'],
+                    'item_id' => $item['item_id'],
+                    'item_variant_id' => $item['item_variant_id'],
+                    'quantity_change' => -$item['quantity'],
                     'reference_type' => 'sale',
                     'reference_id' => $order->id,
                     'date' => now()
                 ]);
             }
 
-            // 4. Create Payment record
             Payment::create([
                 'tenant_id' => $tenantId,
                 'sales_order_id' => $order->id,

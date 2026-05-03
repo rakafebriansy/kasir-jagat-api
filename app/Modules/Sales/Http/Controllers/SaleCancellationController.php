@@ -103,23 +103,8 @@ class SaleCancellationController extends Controller
             if ($user->role === 'tenant') {
                 // Owner cancels directly
                 $this->processCancellation($order, $user->id, $validated['reason']);
-                $message = 'Pesanan berhasil dibatalkan dan stok dikembalikan.';
-            } else {
-                // Employee requires valid OTP
-                if (empty($validated['otp'])) {
-                    return response()->json(['message' => 'Kode OTP wajib diisi untuk melakukan pembatalan.'], 400);
-                }
 
-                $cacheKey = 'cancel_otp_' . $order->id;
-                $storedOtp = Cache::get($cacheKey);
-
-                if (!$storedOtp || $storedOtp !== $validated['otp']) {
-                    return response()->json(['message' => 'Kode OTP tidak valid atau sudah kedaluwarsa.'], 400);
-                }
-
-                // Process cancellation
-                $this->processCancellation($order, $user->id, $validated['reason']);
-                
+                // Create record for audit trail
                 SaleCancellation::create([
                     'tenant_id' => $tenantId,
                     'sales_order_id' => $order->id,
@@ -129,8 +114,48 @@ class SaleCancellationController extends Controller
                     'status' => 'approved'
                 ]);
 
-                Cache::forget($cacheKey);
-                $message = 'Pesanan berhasil dibatalkan menggunakan OTP dan stok dikembalikan.';
+                $message = 'Pesanan berhasil dibatalkan dan stok dikembalikan.';
+            } else {
+                // Employee
+                if (empty($validated['otp'])) {
+                    // Mode Asynchronous (Tanpa OTP) -> Pending
+                    // 1. Ubah status order
+                    $order->update(['order_status' => 'cancellation_requested']);
+                    
+                    // 2. Buat record cancellation 'pending'
+                    SaleCancellation::create([
+                        'tenant_id' => $tenantId,
+                        'sales_order_id' => $order->id,
+                        'requested_by' => $user->id,
+                        'reason' => $validated['reason'],
+                        'status' => 'pending'
+                    ]);
+
+                    $message = 'Permohonan pembatalan berhasil dikirim. Menunggu persetujuan pemilik.';
+                } else {
+                    // Mode Synchronous (Dengan OTP valid) -> Langsung Batal
+                    $cacheKey = 'cancel_otp_' . $order->id;
+                    $storedOtp = Cache::get($cacheKey);
+
+                    if (!$storedOtp || $storedOtp !== $validated['otp']) {
+                        return response()->json(['message' => 'Kode OTP tidak valid atau sudah kedaluwarsa.'], 400);
+                    }
+
+                    // Process cancellation
+                    $this->processCancellation($order, $user->id, $validated['reason']);
+                    
+                    SaleCancellation::create([
+                        'tenant_id' => $tenantId,
+                        'sales_order_id' => $order->id,
+                        'requested_by' => $user->id,
+                        'approved_by' => $user->id,
+                        'reason' => $validated['reason'],
+                        'status' => 'approved'
+                    ]);
+
+                    Cache::forget($cacheKey);
+                    $message = 'Pesanan berhasil dibatalkan menggunakan OTP dan stok dikembalikan.';
+                }
             }
 
             DB::commit();
@@ -160,8 +185,9 @@ class SaleCancellationController extends Controller
         }
 
         $cancellation = SaleCancellation::where('tenant_id', $user->tenant_id)
+            ->where('sales_order_id', $id)
             ->where('status', 'pending')
-            ->findOrFail($id);
+            ->firstOrFail();
 
         try {
             DB::beginTransaction();
@@ -178,6 +204,38 @@ class SaleCancellationController extends Controller
             DB::rollBack();
             Log::error('Cancellation Approval Error: ' . $e->getMessage(), ['exception' => $e]);
             return response()->json(['message' => 'Gagal menyetujui pembatalan: ' . $e->getMessage()], 500);
+        }
+    }
+
+    public function rejectCancellation(Request $request, $id)
+    {
+        $user = auth()->user();
+        if ($user->role !== 'tenant') {
+            return response()->json(['message' => 'Hanya pemilik (tenant) yang dapat menolak pembatalan.'], 403);
+        }
+
+        $cancellation = SaleCancellation::where('tenant_id', $user->tenant_id)
+            ->where('sales_order_id', $id)
+            ->where('status', 'pending')
+            ->firstOrFail();
+
+        try {
+            DB::beginTransaction();
+            
+            // Revert order status back to confirmed
+            $cancellation->order->update(['order_status' => 'confirmed']);
+            
+            $cancellation->update([
+                'status' => 'rejected',
+                'approved_by' => $user->id
+            ]);
+
+            DB::commit();
+            return response()->json(['message' => 'Permintaan pembatalan ditolak. Status pesanan kembali dikonfirmasi.']);
+        } catch (\Exception $e) {
+            DB::rollBack();
+            Log::error('Cancellation Rejection Error: ' . $e->getMessage(), ['exception' => $e]);
+            return response()->json(['message' => 'Gagal menolak pembatalan: ' . $e->getMessage()], 500);
         }
     }
 
@@ -223,5 +281,21 @@ class SaleCancellationController extends Controller
                 'date' => now()
             ]);
         }
+
+        // 1. Revert Outbounds
+        $outbounds = \App\Modules\Inventory\Models\StockOutbound::where('reference_number', $order->order_number)->get();
+        foreach ($outbounds as $outbound) {
+            \App\Modules\Inventory\Models\StockOutboundLine::where('stock_outbound_id', $outbound->id)->delete();
+            $outbound->delete();
+        }
+
+        // 2. Revert Payments
+        \App\Modules\Sales\Models\Payment::where('sales_order_id', $order->id)->delete();
+
+        // 3. Revert Receivables
+        \Illuminate\Support\Facades\DB::table('account_receivables')
+            ->where('source_type', 'sale')
+            ->where('source_id', $order->id)
+            ->delete();
     }
 }

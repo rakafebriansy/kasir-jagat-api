@@ -319,4 +319,37 @@ class PricelistController extends Controller
             return response()->json(['message' => 'Gagal menghapus pricelist: ' . $e->getMessage()], 500);
         }
     }
+
+    /**
+     * @OA\Get(
+     *     path="/api/sales/pricelists/{id}/prices",
+     *     summary="Get item prices for a specific pricelist",
+     *     tags={"Sales - Pricelist"},
+     *     security={{"bearerAuth": {}}},
+     *     @OA\Parameter(name="id", in="path", required=true, @OA\Schema(type="string", format="uuid")),
+     *     @OA\Response(response="200", description="Successful")
+     * )
+     */
+    public function getItemPrices($id)
+    {
+        $tenantId = auth()->user()->tenant_id;
+        $pricelist = Pricelist::where('tenant_id', $tenantId)->findOrFail($id);
+
+        $items = $pricelist->items()->with(['item', 'variant'])->get();
+
+        $prices = $items->map(function ($pi) {
+            return [
+                'item_id' => $pi->item_id,
+                'item_variant_id' => $pi->item_variant_id,
+                'item_name' => $pi->item?->name,
+                'variant_name' => $pi->variant?->name,
+                'price' => $pi->price,
+            ];
+        });
+
+        return response()->json([
+            'message' => 'Harga item berhasil diambil.',
+            'data' => $prices,
+        ]);
+    }
 }

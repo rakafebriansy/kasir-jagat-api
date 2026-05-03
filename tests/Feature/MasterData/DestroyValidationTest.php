@@ -51,7 +51,8 @@ class DestroyValidationTest extends TestCase
             'tenant_id' => $this->tenant->id,
             'uom_id' => $uom->id,
             'name' => 'Test Item',
-            'base_price' => 1000
+            'cost_price' => 800,
+            'selling_price' => 1000
         ]);
 
         ItemVariant::create([
@@ -59,7 +60,8 @@ class DestroyValidationTest extends TestCase
             'uom_id' => $uom->id,
             'sku' => 'TEST-SKU',
             'name' => 'Default',
-            'base_price' => 1000
+            'cost_price' => 800,
+            'selling_price' => 1000
         ]);
 
         $response = $this->deleteJson("/api/master-data/uoms/{$uom->id}");
@@ -82,7 +84,8 @@ class DestroyValidationTest extends TestCase
             'tenant_id' => $this->tenant->id,
             'category_id' => $category->id,
             'name' => 'Pizza',
-            'base_price' => 50000
+            'cost_price' => 40000,
+            'selling_price' => 50000
         ]);
 
         $response = $this->deleteJson("/api/master-data/categories/{$category->id}");

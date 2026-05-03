@@ -16,14 +16,16 @@ class Item extends Model
         'uom_id',
         'name', 
         'sku',
-        'base_price',
+        'cost_price',
+        'selling_price',
         'description', 
         'attributes',
         'is_active'
     ];
 
     protected $casts = [
-        'base_price' => 'double',
+        'cost_price' => 'double',
+        'selling_price' => 'double',
         'attributes' => 'json',
         'is_active' => 'boolean'
     ];

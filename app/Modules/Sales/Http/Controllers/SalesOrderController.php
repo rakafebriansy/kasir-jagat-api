@@ -24,29 +24,48 @@ class SalesOrderController extends Controller
      */
     public function index(Request $request)
     {
-        $tenantId = auth()->user()->tenant_id;
+        $user = auth()->user();
+        $tenantId = $user->tenant_id;
         $customerId = $request->query('customer_id');
         $startDate = $request->query('start_date');
         $endDate = $request->query('end_date');
+        $outletId = $request->query('outlet_id');
         $limit = $request->query('limit') ?? $request->query('per_page') ?? 20;
 
         $query = SalesOrder::with(['lines.item', 'lines.variant', 'customer', 'user'])
-            ->where('tenant_id', $tenantId)
-            ->orderBy('created_at', 'desc');
+            ->where('tenant_id', $tenantId);
+
+        // Filter by role-based access
+        if ($user->role === 'employee') {
+            $accessibleIds = $user->accessibleOutlets()->pluck('outlets.id')->toArray();
+            
+            if ($outletId) {
+                if (in_array($outletId, $accessibleIds)) {
+                    $query->where('outlet_id', $outletId);
+                } else {
+                    // Restriction: employee can't see other outlets
+                    $query->whereRaw('1=0'); 
+                }
+            } else {
+                $query->whereIn('outlet_id', $accessibleIds);
+            }
+        } elseif ($outletId) {
+            $query->where('outlet_id', $outletId);
+        }
 
         if ($customerId) {
             $query->where('customer_id', $customerId);
         }
 
-        if ($startDate && $endDate) {
-            $query->whereBetween('date', [$startDate, $endDate]);
-        } elseif ($startDate) {
-            $query->where('date', '>=', $startDate);
-        } elseif ($endDate) {
-            $query->where('date', '<=', $endDate);
+        if ($startDate) {
+            $query->whereDate('datetime', '>=', $startDate);
+        }
+        
+        if ($endDate) {
+            $query->whereDate('datetime', '<=', $endDate);
         }
 
-        $orders = $query->paginate($limit);
+        $orders = $query->orderBy('datetime', 'desc')->paginate($limit);
 
         return response()->json([
             'success' => true,
@@ -73,8 +92,13 @@ class SalesOrderController extends Controller
      *             required={"outlet_id", "date", "items"},
      *             @OA\Property(property="outlet_id", type="string", format="uuid"),
      *             @OA\Property(property="customer_id", type="string", format="uuid", nullable=true),
+     *             @OA\Property(property="pricelist_id", type="string", format="uuid", nullable=true),
      *             @OA\Property(property="date", type="string", format="date", example="2024-03-30"),
      *             @OA\Property(property="discount_amount", type="number", example=5000),
+     *             @OA\Property(property="additional_charges", type="array", @OA\Items(
+     *                 @OA\Property(property="name", type="string", example="Shipping"),
+     *                 @OA\Property(property="amount", type="number", example=10000)
+     *             )),
      *             @OA\Property(property="items", type="array", @OA\Items(
      *                 @OA\Property(property="item_id", type="string", format="uuid"),
      *                 @OA\Property(property="item_variant_id", type="string", format="uuid", nullable=true),
@@ -95,36 +119,94 @@ class SalesOrderController extends Controller
         $validated = $request->validate([
             'outlet_id' => 'required|uuid|exists:outlets,id',
             'customer_id' => 'nullable|uuid|exists:customers,id',
+            'pricelist_id' => 'nullable|uuid|exists:pricelists,id',
             'date' => 'required|date',
             'discount_amount' => 'numeric|min:0',
+            'additional_charges' => 'nullable|array',
+            'additional_charges.*.name' => 'required_with:additional_charges|string',
+            'additional_charges.*.amount' => 'required_with:additional_charges|numeric|min:0',
             'items' => 'required|array|min:1',
             'items.*.item_id' => 'required|uuid|exists:items,id',
             'items.*.item_variant_id' => 'nullable|uuid|exists:item_variants,id',
             'items.*.quantity' => 'required|numeric|gt:0',
             'items.*.price_unit' => 'required|numeric|min:0',
-            'items.*.discount_amount' => 'numeric|min:0'
+            'items.*.discount_amount' => 'numeric|min:0',
+            'cash_amount' => 'nullable|numeric|min:0',
+            'change_amount' => 'nullable|numeric|min:0'
         ]);
+
+        if ($user->role === 'employee') {
+            $accessibleOutlets = $user->accessibleOutlets()->pluck('outlets.id')->toArray();
+            if (!in_array($validated['outlet_id'], $accessibleOutlets)) {
+                return response()->json(['message' => 'Anda tidak memiliki akses ke outlet ini.'], 403);
+            }
+        } else {
+            // Validasi outlet ownership untuk role owner/tenant
+            $outlet = \App\Modules\Core\Models\Outlet::where('id', $validated['outlet_id'])
+                ->where('tenant_id', $tenantId)->first();
+            if (!$outlet) {
+                return response()->json(['message' => 'Outlet tidak valid atau tidak dapat diakses.'], 403);
+            }
+        }
+
+        // Validasi: jika pricelist_id dikirim, pastikan customer tergabung di pricelist tersebut
+        if (!empty($validated['pricelist_id']) && !empty($validated['customer_id'])) {
+            $customer = \App\Modules\Partner\Models\Customer::find($validated['customer_id']);
+            if (!$customer || $customer->pricelist_id !== $validated['pricelist_id']) {
+                return response()->json([
+                    'message' => 'Pelanggan tidak tergabung dalam skema harga yang dipilih.'
+                ], 422);
+            }
+        }
 
         try {
             DB::beginTransaction();
 
             $subtotal = 0;
-            foreach ($validated['items'] as $item) {
-                $subtotal += ($item['quantity'] * $item['price_unit']) - ($item['discount_amount'] ?? 0);
+            $totalAdditionalCharges = 0;
+            
+            if (!empty($validated['additional_charges'])) {
+                foreach ($validated['additional_charges'] as $charge) {
+                    $totalAdditionalCharges += $charge['amount'];
+                }
             }
 
-            $totalAmount = $subtotal - ($validated['discount_amount'] ?? 0);
+            foreach ($validated['items'] as $item) {
+                $priceUnit = $item['price_unit'];
+
+                // Override harga dengan pricelist jika ada
+                if (!empty($validated['pricelist_id'])) {
+                    $plItem = \App\Modules\Sales\Models\PricelistItem::where('pricelist_id', $validated['pricelist_id'])
+                        ->where('item_id', $item['item_id'])
+                        ->when($item['item_variant_id'] ?? null, function ($q, $variantId) {
+                            $q->where('item_variant_id', $variantId);
+                        })
+                        ->first();
+
+                    if ($plItem) {
+                        $priceUnit = $plItem->price;
+                    }
+                }
+
+                $subtotal += ($item['quantity'] * $priceUnit) - ($item['discount_amount'] ?? 0);
+            }
+
+            $totalAmount = $subtotal - ($validated['discount_amount'] ?? 0) + $totalAdditionalCharges;
 
             $order = SalesOrder::create([
                 'tenant_id' => $tenantId,
                 'outlet_id' => $validated['outlet_id'],
                 'customer_id' => $validated['customer_id'] ?? null,
+                'pricelist_id' => $validated['pricelist_id'] ?? null,
                 'user_id' => $user->id,
                 'order_number' => 'SO/' . date('Ymd') . '/' . strtoupper(bin2hex(random_bytes(3))),
-                'date' => $validated['date'],
+                'datetime' => $validated['date'],
                 'subtotal' => $subtotal,
                 'discount_amount' => $validated['discount_amount'] ?? 0,
+                'additional_charges' => $validated['additional_charges'] ?? null,
                 'total_amount' => $totalAmount,
+                'cash_amount' => $validated['cash_amount'] ?? null,
+                'change_amount' => $validated['change_amount'] ?? null,
                 'payment_status' => 'unpaid',
                 'order_status' => 'confirmed',
                 'source' => 'manual'
@@ -139,19 +221,78 @@ class SalesOrderController extends Controller
                         ->value('id');
                 }
 
-                $itemInfo = DB::table('items')->where('id', $itemData['item_id'])->first(['name']);
-                $variantInfo = DB::table('item_variants')->where('id', $variantId)->first(['name']);
+                $priceUnit = $itemData['price_unit'];
 
-                SalesOrderLine::create([
+                // Override harga dengan pricelist jika ada
+                if (!empty($validated['pricelist_id'])) {
+                    $plItem = \App\Modules\Sales\Models\PricelistItem::where('pricelist_id', $validated['pricelist_id'])
+                        ->where('item_id', $itemData['item_id'])
+                        ->where('item_variant_id', $variantId)
+                        ->first();
+
+                    if ($plItem) {
+                        $priceUnit = $plItem->price;
+                    }
+                }
+
+                // Lock and validate stock with tenant isolation
+                $stock = \App\Modules\Inventory\Models\Stock::where([
+                    'tenant_id' => $tenantId,
+                    'outlet_id' => $validated['outlet_id'],
+                    'item_id' => $itemData['item_id'],
+                    'item_variant_id' => $variantId
+                ])->lockForUpdate()->first();
+
+                if (!$stock || $stock->quantity < $itemData['quantity']) {
+                    throw new \Exception("Stok tidak mencukupi untuk item ID {$itemData['item_id']}. Tersedia: " . ($stock->quantity ?? 0));
+                }
+
+                $stock->decrement('quantity', $itemData['quantity']);
+
+                $orderLine = SalesOrderLine::create([
                     'sales_order_id' => $order->id,
                     'item_id' => $itemData['item_id'],
                     'item_variant_id' => $variantId,
                     'item_name' => $itemInfo->name ?? 'Item',
                     'variant_name' => $variantInfo->name ?? null,
                     'quantity' => $itemData['quantity'],
-                    'price_unit' => $itemData['price_unit'],
+                    'price_unit' => $priceUnit,
+                    'cost_price' => DB::table('item_variants')->where('id', $variantId)->value('cost_price') ?? 0,
                     'discount_amount' => $itemData['discount_amount'] ?? 0,
-                    'total_price' => ($itemData['quantity'] * $itemData['price_unit']) - ($itemData['discount_amount'] ?? 0)
+                    'total_price' => ($itemData['quantity'] * $priceUnit) - ($itemData['discount_amount'] ?? 0)
+                ]);
+
+                $processedItems[] = $orderLine;
+            }
+
+            // Create Outbound
+            $outbound = \App\Modules\Inventory\Models\StockOutbound::create([
+                'tenant_id' => $tenantId,
+                'outlet_id' => $validated['outlet_id'],
+                'customer_id' => $validated['customer_id'] ?? null,
+                'reference_number' => $order->order_number,
+                'outbound_date' => $validated['date'],
+                'type' => 'sale'
+            ]);
+
+            foreach ($processedItems as $line) {
+                \App\Modules\Inventory\Models\StockOutboundLine::create([
+                    'stock_outbound_id' => $outbound->id,
+                    'item_id' => $line->item_id,
+                    'item_variant_id' => $line->item_variant_id,
+                    'quantity' => $line->quantity,
+                    'price_unit' => $line->price_unit
+                ]);
+
+                \App\Modules\Inventory\Models\StockHistory::create([
+                    'tenant_id' => $tenantId,
+                    'outlet_id' => $validated['outlet_id'],
+                    'item_id' => $line->item_id,
+                    'item_variant_id' => $line->item_variant_id,
+                    'quantity_change' => -$line->quantity,
+                    'reference_type' => 'sale',
+                    'reference_id' => $order->id,
+                    'date' => now()
                 ]);
             }
 

@@ -15,7 +15,8 @@ return new class extends Migration
             $table->foreignUuid('uom_id')->nullable()->constrained('uoms')->restrictOnDelete();
             $table->string('name');
             $table->string('sku')->nullable();
-            $table->decimal('base_price', 15, 2)->default(0);
+            $table->decimal('cost_price', 15, 2)->default(0);
+            $table->decimal('selling_price', 15, 2)->default(0);
             $table->text('description')->nullable();
             $table->json('attributes')->nullable();
             $table->boolean('is_active')->default(true);

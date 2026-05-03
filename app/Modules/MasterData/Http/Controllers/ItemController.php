@@ -32,7 +32,8 @@ class ItemController extends Controller
      *                      @OA\Property(property="id", type="string", format="uuid", example="123e4567-e89b-12d3..."),
      *                      @OA\Property(property="name", type="string", example="Minyak Goreng Bimoli"),
      *                      @OA\Property(property="sku", type="string", example="SKU-001"),
-     *                      @OA\Property(property="base_price", type="number", example=35000),
+     *                      @OA\Property(property="cost_price", type="number", example=30000),
+     *                      @OA\Property(property="selling_price", type="number", example=35000),
      *                      @OA\Property(property="category_id", type="string", format="uuid"),
      *                      @OA\Property(property="uom_id", type="string", format="uuid"),
      *                      @OA\Property(property="category_name", type="string", example="Sembako"),
@@ -52,12 +53,12 @@ class ItemController extends Controller
             $items = DB::table('items')
                 ->leftJoin('categories', 'items.category_id', '=', 'categories.id')
                 ->where('items.tenant_id', $tenantId)
-                ->where('items.is_active', true)
                 ->select([
                     'items.id',
                     'items.name',
                     'items.sku',
-                    'items.base_price',
+                    'items.cost_price',
+                    'items.selling_price',
                     'items.category_id',
                     'items.uom_id',
                     'items.description',
@@ -85,7 +86,8 @@ class ItemController extends Controller
                     'item_variants.item_id',
                     'item_variants.sku',
                     'item_variants.name as variant_name',
-                    'item_variants.base_price',
+                    'item_variants.cost_price',
+                    'item_variants.selling_price',
                     'uoms.name as uom_name',
                     'item_variants.is_active'
                 ])
@@ -122,13 +124,14 @@ class ItemController extends Controller
      *     @OA\RequestBody(
      *         required=true,
      *         @OA\JsonContent(
-     *             required={"name", "uom_id", "sku", "base_price"},
+     *             required={"name", "uom_id", "sku", "cost_price", "selling_price"},
      *             @OA\Property(property="name", type="string", example="Kopi Susu Gula Aren"),
      *             @OA\Property(property="category_id", type="string", format="uuid", nullable=true),
      *             @OA\Property(property="description", type="string"),
      *             @OA\Property(property="uom_id", type="string", format="uuid"),
      *             @OA\Property(property="sku", type="string", example="KSGA-001"),
-     *             @OA\Property(property="base_price", type="number", format="float", example=15000),
+     *             @OA\Property(property="cost_price", type="number", format="float", example=10000),
+             @OA\Property(property="selling_price", type="number", format="float", example=15000),
      *             @OA\Property(property="attributes", type="object")
      *         )
      *     ),
@@ -141,7 +144,8 @@ class ItemController extends Controller
      *                  @OA\Property(property="id", type="string", format="uuid"),
      *                  @OA\Property(property="name", type="string", example="Kopi Susu Gula Aren"),
      *                  @OA\Property(property="sku", type="string", example="KSGA-001"),
-     *                  @OA\Property(property="base_price", type="number", example=15000),
+     *                  @OA\Property(property="cost_price", type="number", example=10000),
+     *             @OA\Property(property="selling_price", type="number", example=15000),
      *                  @OA\Property(property="category_id", type="string", format="uuid"),
      *                  @OA\Property(property="uom_id", type="string", format="uuid"),
      *                  @OA\Property(property="attributes", type="object"),
@@ -159,7 +163,8 @@ class ItemController extends Controller
             'description' => 'nullable|string',
             'uom_id' => 'required|uuid|exists:uoms,id',
             'sku' => 'required|string|unique:items,sku',
-            'base_price' => 'required|numeric|min:0',
+            'cost_price' => 'required|numeric|min:0',
+            'selling_price' => 'required|numeric|min:0',
             'attributes' => 'nullable|array',
             'is_active' => 'nullable|boolean'
         ]);
@@ -174,7 +179,8 @@ class ItemController extends Controller
                     'uom_id' => $validated['uom_id'],
                     'name' => $validated['name'],
                     'sku' => $validated['sku'] ?? null,
-                    'base_price' => $validated['base_price'],
+                    'cost_price' => $validated['cost_price'],
+                    'selling_price' => $validated['selling_price'],
                     'description' => $validated['description'] ?? null,
                     'attributes' => $validated['attributes'] ?? null,
                     'is_active' => $validated['is_active'] ?? true
@@ -186,7 +192,8 @@ class ItemController extends Controller
                     'uom_id' => $validated['uom_id'],
                     'sku' => $validated['sku'] ?? Str::slug($validated['name']) . '-' . time(),
                     'name' => 'Default',
-                    'base_price' => $validated['base_price'],
+                    'cost_price' => $validated['cost_price'],
+                    'selling_price' => $validated['selling_price'],
                     'attributes' => $validated['attributes'] ?? [],
                     'is_active' => $validated['is_active'] ?? true
                 ]);
@@ -218,7 +225,8 @@ class ItemController extends Controller
      *                  @OA\Property(property="id", type="string", format="uuid"),
      *                  @OA\Property(property="name", type="string", example="Mie Goreng Indomie"),
      *                  @OA\Property(property="sku", type="string", example="MGI-001"),
-     *                  @OA\Property(property="base_price", type="number", example=2500),
+     *                  @OA\Property(property="cost_price", type="number", example=2000),
+                  @OA\Property(property="selling_price", type="number", example=2500),
      *                  @OA\Property(property="category_id", type="string", format="uuid"),
      *                  @OA\Property(property="uom_id", type="string", format="uuid"),
      *                  @OA\Property(property="attributes", type="object"),
@@ -284,7 +292,8 @@ class ItemController extends Controller
             'category_id' => 'nullable|uuid|exists:categories,id',
             'uom_id' => 'nullable|uuid|exists:uoms,id',
             'sku' => 'nullable|string|unique:items,sku,' . $id,
-            'base_price' => 'numeric|min:0',
+            'cost_price' => 'numeric|min:0',
+            'selling_price' => 'numeric|min:0',
             'description' => 'nullable|string',
             'attributes' => 'nullable|array',
             'is_active' => 'boolean'
@@ -306,7 +315,8 @@ class ItemController extends Controller
                     $variant->update([
                         'uom_id' => $validated['uom_id'] ?? $variant->uom_id,
                         'sku' => $validated['sku'] ?? $variant->sku,
-                        'base_price' => $validated['base_price'] ?? $variant->base_price,
+                        'cost_price' => $validated['cost_price'] ?? $variant->cost_price,
+                        'selling_price' => $validated['selling_price'] ?? $variant->selling_price,
                         'attributes' => $validated['attributes'] ?? $variant->attributes,
                         'is_active' => $validated['is_active'] ?? $variant->is_active
                     ]);

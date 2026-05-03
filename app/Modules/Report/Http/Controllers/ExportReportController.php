@@ -55,11 +55,13 @@ class ExportReportController extends Controller
             'type' => 'required|string|in:sales_summary,inventory_summary,inventory_aging,profit_loss',
             'format' => 'required|string|in:pdf,excel',
             'date_from' => 'nullable|date',
-            'date_to' => 'nullable|date'
+            'date_to' => 'nullable|date',
+            'start_date' => 'nullable|date',
+            'end_date' => 'nullable|date'
         ]);
 
-        $dateFrom = $validated['date_from'] ?? now()->startOfMonth()->toDateString();
-        $dateTo = $validated['date_to'] ?? now()->endOfMonth()->toDateString();
+        $dateFrom = $validated['start_date'] ?? $validated['date_from'] ?? now()->startOfMonth()->toDateString();
+        $dateTo = $validated['end_date'] ?? $validated['date_to'] ?? now()->endOfMonth()->toDateString();
 
         // 1. Fetch Data
         $data = $this->getReportData($validated['type'], $user->tenant_id, $dateFrom, $dateTo);
@@ -109,38 +111,6 @@ class ExportReportController extends Controller
         ]);
     }
 
-    public function download($filename)
-    {
-        $user = auth()->user();
-        $filePath = "reports/{$user->tenant_id}/{$filename}";
-
-        if (!Storage::exists($filePath)) {
-            abort(404, 'File tidak ditemukan atau sudah kadaluarsa.');
-        }
-
-        return Storage::download($filePath);
-    }
-
-    protected function getReportData($type, $tenantId, $dateFrom, $dateTo)
-    {
-        if ($type === 'sales_summary') {
-            return SalesOrder::with('customer')
-                ->where('tenant_id', $tenantId)
-                ->whereBetween('date', [$dateFrom, $dateTo])
-                ->orderBy('date', 'desc')
-                ->get();
-        }
-
-        if ($type === 'inventory_summary') {
-            return Stock::with(['item', 'outlet'])
-                ->where('tenant_id', $tenantId)
-                ->get();
-        }
-
-        // Add other report types here
-        return collect();
-    }
-
     /**
      * @OA\Get(
      *     path="/api/report/download/{filename}",
@@ -158,4 +128,37 @@ class ExportReportController extends Controller
      *     @OA\Response(response="404", description="File not found")
      * )
      */
+    public function download($filename)
+    {
+        $user = auth()->user();
+        $filePath = "reports/{$user->tenant_id}/{$filename}";
+
+        if (!Storage::exists($filePath)) {
+            abort(404, 'File tidak ditemukan atau sudah kadaluarsa.');
+        }
+
+        return Storage::download($filePath);
+    }
+
+    protected function getReportData($type, $tenantId, $dateFrom, $dateTo)
+    {
+        if ($type === 'sales_summary') {
+            return SalesOrder::with('customer')
+                ->where('tenant_id', $tenantId)
+                ->whereDate('datetime', '>=', $dateFrom)
+                ->whereDate('datetime', '<=', $dateTo)
+                ->orderBy('datetime', 'desc')
+                ->get();
+        }
+
+        if ($type === 'inventory_summary') {
+            return Stock::with(['item', 'variant', 'outlet'])
+                ->where('tenant_id', $tenantId)
+                ->get();
+        }
+
+        // Add other report types here
+        return collect();
+    }
+
 }

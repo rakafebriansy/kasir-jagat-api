@@ -10,6 +10,7 @@ Route::name('api.sales.')->prefix('sales')->middleware(['auth:sanctum'])->group(
     // Pricelist Management
     Route::get('pricelists', [PricelistController::class, 'index']);
     Route::get('pricelists/{id}', [PricelistController::class, 'show']);
+    Route::get('pricelists/{id}/prices', [PricelistController::class, 'getItemPrices']);
     Route::post('pricelists', [PricelistController::class, 'store'])->middleware('role:owner');
     Route::put('pricelists/{id}', [PricelistController::class, 'update'])->middleware('role:owner');
     Route::delete('pricelists/{id}', [PricelistController::class, 'destroy'])->middleware('role:owner');
@@ -27,4 +28,5 @@ Route::name('api.sales.')->prefix('sales')->middleware(['auth:sanctum'])->group(
     Route::post('orders/{id}/request-cancel-otp', [SaleCancellationController::class, 'requestOtp']);
     Route::post('orders/{id}/cancel', [SaleCancellationController::class, 'requestCancellation']);
     Route::post('cancellations/{id}/approve', [SaleCancellationController::class, 'approveCancellation'])->middleware('role:owner');
+    Route::post("cancellations/{id}/reject", [SaleCancellationController::class, "rejectCancellation"])->middleware("role:owner");
 });

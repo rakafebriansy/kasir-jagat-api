@@ -52,7 +52,8 @@ class StockInboundTest extends TestCase
             'uom_id' => $uom->id,
             'sku' => 'TS-001',
             'name' => 'Standard',
-            'base_price' => 10000
+            'cost_price' => 8000,
+            'selling_price' => 10000
         ]);
 
         Sanctum::actingAs($this->user);

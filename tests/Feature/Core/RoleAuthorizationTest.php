@@ -25,7 +25,7 @@ class RoleAuthorizationTest extends TestCase
         $this->owner = User::create([
             'tenant_id' => $this->tenant->id,
             'name' => 'Owner',
-            'email' => 'owner@example.com',
+            'email' => 'kerenr445@gmail.com',
             'password' => bcrypt('password'),
             'role' => 'tenant'
         ]);
@@ -46,10 +46,6 @@ class RoleAuthorizationTest extends TestCase
 
         // Test Core routes (Managerial)
         $response = $this->getJson('/api/core/employees');
-        $response->assertStatus(403);
-
-        // Test Inventory mutations
-        $response = $this->postJson('/api/inventory/inbounds', []);
         $response->assertStatus(403);
 
         // Test Master Data mutations
@@ -81,10 +77,17 @@ class RoleAuthorizationTest extends TestCase
         Sanctum::actingAs($this->employee);
         $response = $this->getJson('/api/master-data/items');
         $response->assertStatus(200);
+        
+        // Inventory mutations (should pass middleware, so not 403)
+        $response = $this->postJson('/api/inventory/inbounds', []);
+        $this->assertNotEquals(403, $response->status());
 
         // 2. Owner
         Sanctum::actingAs($this->owner);
         $response = $this->getJson('/api/master-data/items');
         $response->assertStatus(200);
+
+        $response = $this->postJson('/api/inventory/inbounds', []);
+        $this->assertNotEquals(403, $response->status());
     }
 }

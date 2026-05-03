@@ -54,7 +54,8 @@ class PosCheckoutTest extends TestCase
             'uom_id' => $uom->id,
             'sku' => 'X-001',
             'name' => 'Standard',
-            'base_price' => 20000
+            'cost_price' => 15000,
+            'selling_price' => 20000
         ]);
 
         // Initial Stock = 100
