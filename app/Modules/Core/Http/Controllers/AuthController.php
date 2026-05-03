@@ -143,6 +143,7 @@ class AuthController extends Controller
             'outlet_ids' => 'nullable|array',
             'outlet_ids.*' => 'uuid|exists:outlets,id',
             'outlets' => 'nullable|array', // Alias
+            'permissions' => 'nullable|array',
         ]);
 
         try {
@@ -153,6 +154,7 @@ class AuthController extends Controller
                 'email' => $validated['email'],
                 'password' => Hash::make($validated['password']),
                 'role' => 'employee',
+                'permissions' => $validated['permissions'] ?? null,
             ]);
 
             $newOutlets = $validated['outlet_ids'] ?? $validated['outlets'] ?? [];
@@ -264,6 +266,7 @@ class AuthController extends Controller
             'outlet_ids' => 'nullable|array',
             'outlet_ids.*' => 'uuid|exists:outlets,id',
             'outlets' => 'nullable|array', // Alias for outlet_ids
+            'permissions' => 'nullable|array',
         ]);
 
         try {
@@ -276,6 +279,9 @@ class AuthController extends Controller
             if (isset($validated['email'])) $employee->email = $validated['email'];
             if (isset($validated['password']) && $validated['password']) {
                 $employee->password = Hash::make($validated['password']);
+            }
+            if ($request->has('permissions')) {
+                $employee->permissions = $validated['permissions'];
             }
             $employee->save();
 
