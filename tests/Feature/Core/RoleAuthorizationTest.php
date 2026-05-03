@@ -48,10 +48,6 @@ class RoleAuthorizationTest extends TestCase
         $response = $this->getJson('/api/core/employees');
         $response->assertStatus(403);
 
-        // Test Inventory mutations
-        $response = $this->postJson('/api/inventory/inbounds', []);
-        $response->assertStatus(403);
-
         // Test Master Data mutations
         $response = $this->postJson('/api/master-data/items', []);
         $response->assertStatus(403);
@@ -81,10 +77,17 @@ class RoleAuthorizationTest extends TestCase
         Sanctum::actingAs($this->employee);
         $response = $this->getJson('/api/master-data/items');
         $response->assertStatus(200);
+        
+        // Inventory mutations (should pass middleware, so not 403)
+        $response = $this->postJson('/api/inventory/inbounds', []);
+        $this->assertNotEquals(403, $response->status());
 
         // 2. Owner
         Sanctum::actingAs($this->owner);
         $response = $this->getJson('/api/master-data/items');
         $response->assertStatus(200);
+
+        $response = $this->postJson('/api/inventory/inbounds', []);
+        $this->assertNotEquals(403, $response->status());
     }
 }
