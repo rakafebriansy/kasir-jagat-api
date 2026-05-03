@@ -138,8 +138,7 @@ class InventorySeeder extends Seeder
                         ]);
                     }
                 }
-            }
         }
     }
-    }
+}
 }
