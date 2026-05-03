@@ -135,6 +135,20 @@ class SalesOrderController extends Controller
             'change_amount' => 'nullable|numeric|min:0'
         ]);
 
+        if ($user->role === 'employee') {
+            $accessibleOutlets = $user->accessibleOutlets()->pluck('outlets.id')->toArray();
+            if (!in_array($validated['outlet_id'], $accessibleOutlets)) {
+                return response()->json(['message' => 'Anda tidak memiliki akses ke outlet ini.'], 403);
+            }
+        } else {
+            // Validasi outlet ownership untuk role owner/tenant
+            $outlet = \App\Modules\Core\Models\Outlet::where('id', $validated['outlet_id'])
+                ->where('tenant_id', $tenantId)->first();
+            if (!$outlet) {
+                return response()->json(['message' => 'Outlet tidak valid atau tidak dapat diakses.'], 403);
+            }
+        }
+
         // Validasi: jika pricelist_id dikirim, pastikan customer tergabung di pricelist tersebut
         if (!empty($validated['pricelist_id']) && !empty($validated['customer_id'])) {
             $customer = \App\Modules\Partner\Models\Customer::find($validated['customer_id']);
@@ -221,7 +235,21 @@ class SalesOrderController extends Controller
                     }
                 }
 
-                SalesOrderLine::create([
+                // Lock and validate stock with tenant isolation
+                $stock = \App\Modules\Inventory\Models\Stock::where([
+                    'tenant_id' => $tenantId,
+                    'outlet_id' => $validated['outlet_id'],
+                    'item_id' => $itemData['item_id'],
+                    'item_variant_id' => $variantId
+                ])->lockForUpdate()->first();
+
+                if (!$stock || $stock->quantity < $itemData['quantity']) {
+                    throw new \Exception("Stok tidak mencukupi untuk item ID {$itemData['item_id']}. Tersedia: " . ($stock->quantity ?? 0));
+                }
+
+                $stock->decrement('quantity', $itemData['quantity']);
+
+                $orderLine = SalesOrderLine::create([
                     'sales_order_id' => $order->id,
                     'item_id' => $itemData['item_id'],
                     'item_variant_id' => $variantId,
@@ -230,6 +258,39 @@ class SalesOrderController extends Controller
                     'cost_price' => DB::table('item_variants')->where('id', $variantId)->value('cost_price') ?? 0,
                     'discount_amount' => $itemData['discount_amount'] ?? 0,
                     'total_price' => ($itemData['quantity'] * $priceUnit) - ($itemData['discount_amount'] ?? 0)
+                ]);
+
+                $processedItems[] = $orderLine;
+            }
+
+            // Create Outbound
+            $outbound = \App\Modules\Inventory\Models\StockOutbound::create([
+                'tenant_id' => $tenantId,
+                'outlet_id' => $validated['outlet_id'],
+                'customer_id' => $validated['customer_id'] ?? null,
+                'reference_number' => $order->order_number,
+                'outbound_date' => $validated['date'],
+                'type' => 'sale'
+            ]);
+
+            foreach ($processedItems as $line) {
+                \App\Modules\Inventory\Models\StockOutboundLine::create([
+                    'stock_outbound_id' => $outbound->id,
+                    'item_id' => $line->item_id,
+                    'item_variant_id' => $line->item_variant_id,
+                    'quantity' => $line->quantity,
+                    'price_unit' => $line->price_unit
+                ]);
+
+                \App\Modules\Inventory\Models\StockHistory::create([
+                    'tenant_id' => $tenantId,
+                    'outlet_id' => $validated['outlet_id'],
+                    'item_id' => $line->item_id,
+                    'item_variant_id' => $line->item_variant_id,
+                    'quantity_change' => -$line->quantity,
+                    'reference_type' => 'sale',
+                    'reference_id' => $order->id,
+                    'date' => now()
                 ]);
             }
 

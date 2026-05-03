@@ -84,14 +84,17 @@ class PayableReceivableController extends Controller
         }
 
         // Handle Sorting
-        if ($sortBy === 'name') {
+        $allowedSortFields = ['due_date', 'created_at', 'amount_due', 'name', 'total_amount'];
+        $sortByField = in_array($sortBy, $allowedSortFields) ? $sortBy : 'due_date';
+        
+        if ($sortByField === 'name') {
             $query->orderBy('customers.name', $sortOrder);
-        } elseif ($sortBy === 'amount') {
+        } elseif ($sortByField === 'amount') {
             $query->orderBy('account_receivables.amount_due', $sortOrder);
-        } elseif ($sortBy === 'created_at') {
+        } elseif ($sortByField === 'created_at') {
             $query->orderBy('account_receivables.created_at', $sortOrder);
         } else {
-            $query->orderBy('account_receivables.' . $sortBy, $sortOrder);
+            $query->orderBy('account_receivables.' . $sortByField, $sortOrder);
         }
 
         $receivables = $query->paginate($limit);
@@ -182,14 +185,17 @@ class PayableReceivableController extends Controller
         }
 
         // Handle Sorting
-        if ($sortBy === 'name') {
+        $allowedSortFields = ['due_date', 'created_at', 'amount_due', 'name', 'total_amount'];
+        $sortByField = in_array($sortBy, $allowedSortFields) ? $sortBy : 'due_date';
+
+        if ($sortByField === 'name') {
             $query->orderBy('suppliers.name', $sortOrder);
-        } elseif ($sortBy === 'amount') {
+        } elseif ($sortByField === 'amount') {
             $query->orderBy('account_payables.amount_due', $sortOrder);
-        } elseif ($sortBy === 'created_at') {
+        } elseif ($sortByField === 'created_at') {
             $query->orderBy('account_payables.created_at', $sortOrder);
         } else {
-            $query->orderBy('account_payables.' . $sortBy, $sortOrder);
+            $query->orderBy('account_payables.' . $sortByField, $sortOrder);
         }
 
         $payables = $query->paginate($limit);

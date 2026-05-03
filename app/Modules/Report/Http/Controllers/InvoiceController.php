@@ -86,6 +86,8 @@ class InvoiceController extends Controller
                     'subtotal' => (float)$order->subtotal,
                     'discount' => (float)$order->discount_amount,
                     'grand_total' => (float)$order->total_amount,
+                    'cash_amount' => (float)($order->cash_amount ?? 0),
+                    'change_amount' => (float)($order->change_amount ?? 0),
                 ],
                 'payments' => $payments,
                 'footer' => 'Terima kasih atas kunjungan Anda!'

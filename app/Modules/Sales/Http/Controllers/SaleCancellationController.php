@@ -224,5 +224,21 @@ class SaleCancellationController extends Controller
                 'date' => now()
             ]);
         }
+
+        // 1. Revert Outbounds
+        $outbounds = \App\Modules\Inventory\Models\StockOutbound::where('reference_number', $order->order_number)->get();
+        foreach ($outbounds as $outbound) {
+            \App\Modules\Inventory\Models\StockOutboundLine::where('stock_outbound_id', $outbound->id)->delete();
+            $outbound->delete();
+        }
+
+        // 2. Revert Payments
+        \App\Modules\Sales\Models\Payment::where('sales_order_id', $order->id)->delete();
+
+        // 3. Revert Receivables
+        \Illuminate\Support\Facades\DB::table('account_receivables')
+            ->where('source_type', 'sale')
+            ->where('source_id', $order->id)
+            ->delete();
     }
 }

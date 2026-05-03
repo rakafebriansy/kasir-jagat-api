@@ -23,10 +23,15 @@ class DashboardController extends Controller
         $tenantId = auth()->user()->tenant_id;
         $dateFrom = $request->query('start_date') ?? $request->query('date_from');
         $dateTo = $request->query('end_date') ?? $request->query('date_to');
+        $outletId = $request->query('outlet_id');
 
         // Base query for Sales Orders (shared across metrics)
         $baseQuery = DB::table('sales_orders')
             ->where('tenant_id', $tenantId);
+
+        if ($outletId) {
+            $baseQuery->where('outlet_id', $outletId);
+        }
 
         if ($dateFrom) {
             $baseQuery->whereDate('datetime', '>=', $dateFrom);
@@ -54,6 +59,9 @@ class DashboardController extends Controller
             ->where('sales_orders.tenant_id', $tenantId)
             ->where('sales_orders.order_status', '!=', 'cancelled');
 
+        if ($outletId) {
+            $profitQuery->where('sales_orders.outlet_id', $outletId);
+        }
         if ($dateFrom) {
             $profitQuery->whereDate('sales_orders.datetime', '>=', $dateFrom);
         }
@@ -74,6 +82,9 @@ class DashboardController extends Controller
             ->where('sales_orders.tenant_id', $tenantId)
             ->where('sales_orders.order_status', '!=', 'cancelled');
 
+        if ($outletId) {
+            $bestSellersQuery->where('sales_orders.outlet_id', $outletId);
+        }
         if ($dateFrom) {
             $bestSellersQuery->whereDate('sales_orders.datetime', '>=', $dateFrom);
         }

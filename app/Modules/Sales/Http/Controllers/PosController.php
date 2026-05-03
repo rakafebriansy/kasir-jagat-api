@@ -68,6 +68,13 @@ class PosController extends Controller
             'items.*.discount' => 'nullable|numeric|min:0'
         ]);
 
+        if ($user->role === 'employee') {
+            $accessibleOutlets = $user->accessibleOutlets()->pluck('outlets.id')->toArray();
+            if (!in_array($validated['outlet_id'], $accessibleOutlets)) {
+                return response()->json(['message' => 'Anda tidak memiliki akses ke outlet ini.'], 403);
+            }
+        }
+
         try {
             DB::beginTransaction();
 
@@ -93,11 +100,15 @@ class PosController extends Controller
                 if (!$stock || $stock->quantity < $qty) {
                     throw new \Exception("Stok tidak mencukupi untuk item ID {$itemId}. Tersedia: " . ($stock->quantity ?? 0));
                 }
+                
+                // Lock the item to safely read cost_price (prevent race condition on cost update)
+                $itemModel = \App\Modules\MasterData\Models\Item::where('id', $itemId)->lockForUpdate()->first();
+                $costPrice = $itemModel->cost_price ?? 0;
 
                 // Calculate totals
                 $itemSubtotal = ($priceUnit * $qty) - $discount;
                 $subtotal += $itemSubtotal;
-                $totalCost += ($stock->item->cost_price ?? 0) * $qty;
+                $totalCost += $costPrice * $qty;
 
                 // Immediate decrement
                 $stock->decrement('quantity', $qty);
