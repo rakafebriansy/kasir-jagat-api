@@ -48,6 +48,7 @@ class PayableReceivableController extends Controller
         $limit = $request->query('limit', 10);
         $startDate = $request->query('start_date');
         $endDate = $request->query('end_date');
+        $outletId = $request->query('outlet_id');
 
         $query = DB::table('account_receivables')
             ->leftJoin('customers', 'account_receivables.customer_id', '=', 'customers.id')
@@ -57,6 +58,10 @@ class PayableReceivableController extends Controller
                 'customers.name as name',
                 'account_receivables.amount_due as amount'
             ]);
+
+        if ($outletId) {
+            $query->where('account_receivables.outlet_id', $outletId);
+        }
 
         if ($search) {
             $query->where(function($q) use ($search) {
@@ -147,6 +152,7 @@ class PayableReceivableController extends Controller
         $limit = $request->query('limit', 10);
         $startDate = $request->query('start_date');
         $endDate = $request->query('end_date');
+        $outletId = $request->query('outlet_id');
 
         Log::info('indexPayables Debug', ['tenant_id' => $tenantId, 'status' => $status, 'search' => $search]);
 
@@ -158,6 +164,10 @@ class PayableReceivableController extends Controller
                 'suppliers.name as name',
                 'account_payables.amount_due as amount'
             ]);
+
+        if ($outletId) {
+            $query->where('account_payables.outlet_id', $outletId);
+        }
 
         if ($search) {
             $query->where(function($q) use ($search) {
