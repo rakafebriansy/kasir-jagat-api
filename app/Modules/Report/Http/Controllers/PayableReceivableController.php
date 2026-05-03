@@ -154,8 +154,6 @@ class PayableReceivableController extends Controller
         $endDate = $request->query('end_date');
         $outletId = $request->query('outlet_id');
 
-        Log::info('indexPayables Debug', ['tenant_id' => $tenantId, 'status' => $status, 'search' => $search]);
-
         $query = DB::table('account_payables')
             ->leftJoin('suppliers', 'account_payables.supplier_id', '=', 'suppliers.id')
             ->where('account_payables.tenant_id', $tenantId)
