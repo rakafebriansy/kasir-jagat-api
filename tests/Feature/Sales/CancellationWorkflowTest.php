@@ -193,7 +193,7 @@ class CancellationWorkflowTest extends TestCase
 
         // 3. Owner approves the cancellation
         Sanctum::actingAs($this->owner);
-        $response = $this->postJson("/api/sales/cancellations/{$cancellation->id}/approve");
+        $response = $this->postJson("/api/sales/cancellations/{$order->id}/approve");
 
         $response->assertStatus(200)
             ->assertJsonPath('message', 'Pembatalan disetujui. Stok telah dikembalikan.');

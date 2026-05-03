@@ -11,7 +11,7 @@ Route::name('api.inventory.')->prefix('inventory')->middleware(['auth:sanctum'])
     Route::get('stocks/history', [StockController::class, 'history']);
     Route::get('stocks/bulk-history', [StockController::class, 'bulkHistory']);
  
-    // Inventory mutations (Owner only)
-    Route::post('inbounds', [InboundController::class, 'store'])->middleware('role:owner');
-    Route::post('adjustments', [StockAdjustmentController::class, 'store'])->middleware('role:owner');
+    // Inventory mutations (Owner & Kasir)
+    Route::post('inbounds', [InboundController::class, 'store'])->middleware('role:owner,kasir');
+    Route::post('adjustments', [StockAdjustmentController::class, 'store'])->middleware('role:owner,kasir');
 });

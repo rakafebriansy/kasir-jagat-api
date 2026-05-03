@@ -185,8 +185,9 @@ class SaleCancellationController extends Controller
         }
 
         $cancellation = SaleCancellation::where('tenant_id', $user->tenant_id)
+            ->where('sales_order_id', $id)
             ->where('status', 'pending')
-            ->findOrFail($id);
+            ->firstOrFail();
 
         try {
             DB::beginTransaction();
