@@ -116,32 +116,46 @@ class SaleCancellationController extends Controller
 
                 $message = 'Pesanan berhasil dibatalkan dan stok dikembalikan.';
             } else {
-                // Employee requires valid OTP
+                // Employee
                 if (empty($validated['otp'])) {
-                    return response()->json(['message' => 'Kode OTP wajib diisi untuk melakukan pembatalan.'], 400);
+                    // Mode Asynchronous (Tanpa OTP) -> Pending
+                    // 1. Ubah status order
+                    $order->update(['order_status' => 'cancellation_requested']);
+                    
+                    // 2. Buat record cancellation 'pending'
+                    SaleCancellation::create([
+                        'tenant_id' => $tenantId,
+                        'sales_order_id' => $order->id,
+                        'requested_by' => $user->id,
+                        'reason' => $validated['reason'],
+                        'status' => 'pending'
+                    ]);
+
+                    $message = 'Permohonan pembatalan berhasil dikirim. Menunggu persetujuan pemilik.';
+                } else {
+                    // Mode Synchronous (Dengan OTP valid) -> Langsung Batal
+                    $cacheKey = 'cancel_otp_' . $order->id;
+                    $storedOtp = Cache::get($cacheKey);
+
+                    if (!$storedOtp || $storedOtp !== $validated['otp']) {
+                        return response()->json(['message' => 'Kode OTP tidak valid atau sudah kedaluwarsa.'], 400);
+                    }
+
+                    // Process cancellation
+                    $this->processCancellation($order, $user->id, $validated['reason']);
+                    
+                    SaleCancellation::create([
+                        'tenant_id' => $tenantId,
+                        'sales_order_id' => $order->id,
+                        'requested_by' => $user->id,
+                        'approved_by' => $user->id,
+                        'reason' => $validated['reason'],
+                        'status' => 'approved'
+                    ]);
+
+                    Cache::forget($cacheKey);
+                    $message = 'Pesanan berhasil dibatalkan menggunakan OTP dan stok dikembalikan.';
                 }
-
-                $cacheKey = 'cancel_otp_' . $order->id;
-                $storedOtp = Cache::get($cacheKey);
-
-                if (!$storedOtp || $storedOtp !== $validated['otp']) {
-                    return response()->json(['message' => 'Kode OTP tidak valid atau sudah kedaluwarsa.'], 400);
-                }
-
-                // Process cancellation
-                $this->processCancellation($order, $user->id, $validated['reason']);
-                
-                SaleCancellation::create([
-                    'tenant_id' => $tenantId,
-                    'sales_order_id' => $order->id,
-                    'requested_by' => $user->id,
-                    'approved_by' => $user->id,
-                    'reason' => $validated['reason'],
-                    'status' => 'approved'
-                ]);
-
-                Cache::forget($cacheKey);
-                $message = 'Pesanan berhasil dibatalkan menggunakan OTP dan stok dikembalikan.';
             }
 
             DB::commit();
