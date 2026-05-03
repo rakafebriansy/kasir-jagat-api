@@ -118,7 +118,7 @@ class PosController extends Controller
                     'item_variant_id' => $variantId,
                     'quantity' => $qty,
                     'price_unit' => $priceUnit,
-                    'cost_price' => $stock->item->cost_price ?? 0,
+                    'cost_price' => $costPrice,
                     'total_price' => $itemSubtotal,
                     'discount' => $discount
                 ];

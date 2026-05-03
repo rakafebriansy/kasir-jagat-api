@@ -84,7 +84,7 @@ class PayableReceivableController extends Controller
         }
 
         // Handle Sorting
-        $allowedSortFields = ['due_date', 'created_at', 'amount_due', 'name', 'total_amount'];
+        $allowedSortFields = ['due_date', 'created_at', 'amount_due', 'amount', 'name', 'total_amount'];
         $sortByField = in_array($sortBy, $allowedSortFields) ? $sortBy : 'due_date';
         
         if ($sortByField === 'name') {
@@ -185,7 +185,7 @@ class PayableReceivableController extends Controller
         }
 
         // Handle Sorting
-        $allowedSortFields = ['due_date', 'created_at', 'amount_due', 'name', 'total_amount'];
+        $allowedSortFields = ['due_date', 'created_at', 'amount_due', 'amount', 'name', 'total_amount'];
         $sortByField = in_array($sortBy, $allowedSortFields) ? $sortBy : 'due_date';
 
         if ($sortByField === 'name') {
