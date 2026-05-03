@@ -186,9 +186,20 @@ class SaleCancellationController extends Controller
      */
     private function processCancellation(SalesOrder $order, $userId, $reason)
     {
-        $order->update(['order_status' => 'cancelled']);
+        $order->update([
+            'order_status' => 'cancelled',
+            'payment_status' => 'unpaid'
+        ]);
 
-        // Revert stocks
+        // 1. Delete associated payments to rollback revenue
+        \App\Modules\Sales\Models\Payment::where('sales_order_id', $order->id)->delete();
+
+        // 2. Delete associated receivables if any
+        \App\Modules\Report\Models\AccountReceivable::where('source_type', 'sales_order')
+            ->where('source_id', $order->id)
+            ->delete();
+
+        // 3. Revert stocks
         foreach ($order->lines as $line) {
             $stock = Stock::where([
                 'outlet_id' => $order->outlet_id,
@@ -197,8 +208,7 @@ class SaleCancellationController extends Controller
             ])->first();
 
             if ($stock) {
-                $stock->quantity += $line->quantity;
-                $stock->save();
+                $stock->increment('quantity', $line->quantity);
             }
 
             // Record history revert

@@ -15,6 +15,8 @@ class SalesOrderLine extends Model
         'sales_order_id',
         'item_id',
         'item_variant_id',
+        'item_name',
+        'variant_name',
         'quantity',
         'price_unit',
         'discount_amount',

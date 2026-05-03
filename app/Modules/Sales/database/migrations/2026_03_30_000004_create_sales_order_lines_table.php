@@ -13,6 +13,8 @@ return new class extends Migration
             $table->foreignUuid('sales_order_id')->constrained('sales_orders')->cascadeOnDelete();
             $table->foreignUuid('item_id')->constrained('items')->cascadeOnDelete();
             $table->foreignUuid('item_variant_id')->nullable()->constrained('item_variants')->nullOnDelete();
+            $table->string('item_name')->nullable();
+            $table->string('variant_name')->nullable();
             $table->decimal('quantity', 15, 2);
             $table->decimal('price_unit', 15, 2);
             $table->decimal('discount_amount', 15, 2)->default(0);

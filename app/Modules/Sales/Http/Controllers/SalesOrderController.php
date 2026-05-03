@@ -139,10 +139,15 @@ class SalesOrderController extends Controller
                         ->value('id');
                 }
 
+                $itemInfo = DB::table('items')->where('id', $itemData['item_id'])->first(['name']);
+                $variantInfo = DB::table('item_variants')->where('id', $variantId)->first(['name']);
+
                 SalesOrderLine::create([
                     'sales_order_id' => $order->id,
                     'item_id' => $itemData['item_id'],
                     'item_variant_id' => $variantId,
+                    'item_name' => $itemInfo->name ?? 'Item',
+                    'variant_name' => $variantInfo->name ?? null,
                     'quantity' => $itemData['quantity'],
                     'price_unit' => $itemData['price_unit'],
                     'discount_amount' => $itemData['discount_amount'] ?? 0,
