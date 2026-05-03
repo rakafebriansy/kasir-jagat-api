@@ -207,6 +207,38 @@ class SaleCancellationController extends Controller
         }
     }
 
+    public function rejectCancellation(Request $request, $id)
+    {
+        $user = auth()->user();
+        if ($user->role !== 'tenant') {
+            return response()->json(['message' => 'Hanya pemilik (tenant) yang dapat menolak pembatalan.'], 403);
+        }
+
+        $cancellation = SaleCancellation::where('tenant_id', $user->tenant_id)
+            ->where('sales_order_id', $id)
+            ->where('status', 'pending')
+            ->firstOrFail();
+
+        try {
+            DB::beginTransaction();
+            
+            // Revert order status back to confirmed
+            $cancellation->order->update(['order_status' => 'confirmed']);
+            
+            $cancellation->update([
+                'status' => 'rejected',
+                'approved_by' => $user->id
+            ]);
+
+            DB::commit();
+            return response()->json(['message' => 'Permintaan pembatalan ditolak. Status pesanan kembali dikonfirmasi.']);
+        } catch (\Exception $e) {
+            DB::rollBack();
+            Log::error('Cancellation Rejection Error: ' . $e->getMessage(), ['exception' => $e]);
+            return response()->json(['message' => 'Gagal menolak pembatalan: ' . $e->getMessage()], 500);
+        }
+    }
+
     /**
      * Logic to revert stocks and update order status
      */
