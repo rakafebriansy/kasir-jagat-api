@@ -56,6 +56,8 @@ class SalesOrder extends Model
         'discount_amount',
         'additional_charges',
         'total_amount',
+        'cash_amount',
+        'change_amount',
         'payment_status',
         'order_status',
         'source',
@@ -66,6 +68,8 @@ class SalesOrder extends Model
         'discount_amount' => 'float',
         'additional_charges' => 'array',
         'total_amount' => 'float',
+        'cash_amount' => 'float',
+        'change_amount' => 'float',
     ];
 
     public function tenant()

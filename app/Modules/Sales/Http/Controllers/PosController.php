@@ -55,6 +55,8 @@ class PosController extends Controller
             'customer_id' => 'nullable|uuid|exists:customers,id',
             'payment_method' => 'required|string',
             'amount_paid' => 'required|numeric|min:0',
+            'cash_amount' => 'nullable|numeric|min:0',
+            'change_amount' => 'nullable|numeric|min:0',
             'additional_charges' => 'nullable|array',
             'additional_charges.*.name' => 'required_with:additional_charges|string',
             'additional_charges.*.amount' => 'required_with:additional_charges|numeric|min:0',
@@ -119,6 +121,10 @@ class PosController extends Controller
             }
 
             $totalAmount = $subtotal + $totalAdditionalCharges;
+
+            // Determine cash and change
+            $cashAmount = $validated['cash_amount'] ?? ($validated['payment_method'] === 'cash' ? $validated['amount_paid'] : null);
+            $changeAmount = $validated['change_amount'] ?? ($validated['payment_method'] === 'cash' ? max(0, $validated['amount_paid'] - $totalAmount) : null);
             
             // Create Sales Order
             $order = SalesOrder::create([
@@ -132,6 +138,8 @@ class PosController extends Controller
                 'discount_amount' => 0,
                 'additional_charges' => $validated['additional_charges'] ?? null,
                 'total_amount' => $totalAmount,
+                'cash_amount' => $cashAmount,
+                'change_amount' => $changeAmount,
                 'payment_status' => 'paid',
                 'order_status' => 'confirmed',
                 'source' => 'pos'

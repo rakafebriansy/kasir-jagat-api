@@ -145,7 +145,7 @@ class ItemController extends Controller
      *                  @OA\Property(property="name", type="string", example="Kopi Susu Gula Aren"),
      *                  @OA\Property(property="sku", type="string", example="KSGA-001"),
      *                  @OA\Property(property="cost_price", type="number", example=10000),
-                  @OA\Property(property="selling_price", type="number", example=15000),
+     *             @OA\Property(property="selling_price", type="number", example=15000),
      *                  @OA\Property(property="category_id", type="string", format="uuid"),
      *                  @OA\Property(property="uom_id", type="string", format="uuid"),
      *                  @OA\Property(property="attributes", type="object"),

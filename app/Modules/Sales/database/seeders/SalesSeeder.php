@@ -92,9 +92,14 @@ class SalesSeeder extends Seeder
                 ])->decrement('quantity', $qty);
             }
 
+            $cashAmount = ceil($subtotal / 50000) * 50000;
+            if ($cashAmount < $subtotal) $cashAmount += 50000;
+            
             $order->update([
                 'subtotal' => $subtotal,
-                'total_amount' => $subtotal
+                'total_amount' => $subtotal,
+                'cash_amount' => $cashAmount,
+                'change_amount' => $cashAmount - $subtotal
             ]);
 
             Payment::create([

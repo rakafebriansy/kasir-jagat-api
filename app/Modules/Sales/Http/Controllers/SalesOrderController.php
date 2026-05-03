@@ -130,7 +130,9 @@ class SalesOrderController extends Controller
             'items.*.item_variant_id' => 'nullable|uuid|exists:item_variants,id',
             'items.*.quantity' => 'required|numeric|gt:0',
             'items.*.price_unit' => 'required|numeric|min:0',
-            'items.*.discount_amount' => 'numeric|min:0'
+            'items.*.discount_amount' => 'numeric|min:0',
+            'cash_amount' => 'nullable|numeric|min:0',
+            'change_amount' => 'nullable|numeric|min:0'
         ]);
 
         // Validasi: jika pricelist_id dikirim, pastikan customer tergabung di pricelist tersebut
@@ -189,6 +191,8 @@ class SalesOrderController extends Controller
                 'discount_amount' => $validated['discount_amount'] ?? 0,
                 'additional_charges' => $validated['additional_charges'] ?? null,
                 'total_amount' => $totalAmount,
+                'cash_amount' => $validated['cash_amount'] ?? null,
+                'change_amount' => $validated['change_amount'] ?? null,
                 'payment_status' => 'unpaid',
                 'order_status' => 'confirmed',
                 'source' => 'manual'
