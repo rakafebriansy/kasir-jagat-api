@@ -72,7 +72,7 @@ class CancellationWorkflowTest extends TestCase
         ]);
     }
 
-    public function test_employee_cancellation_requires_otp()
+    public function test_employee_cancellation_flow()
     {
         // 1. Create a paid order
         $order = SalesOrder::create([
@@ -100,12 +100,23 @@ class CancellationWorkflowTest extends TestCase
         // Reduce stock manually to simulate initial sale
         $this->stock->decrement('quantity', 5);
 
-        // 2. Employee tries to cancel without OTP
+        // 2. Employee tries to cancel without OTP (Should now be ASYNCHRONOUS PENDING)
         Sanctum::actingAs($this->employee);
         $response = $this->postJson("/api/sales/orders/{$order->id}/cancel", ['reason' => 'Salah harga']);
 
-        $response->assertStatus(400)
-            ->assertJsonPath('message', 'Kode OTP wajib diisi untuk melakukan pembatalan.');
+        $response->assertStatus(200)
+            ->assertJsonPath('message', 'Permohonan pembatalan berhasil dikirim. Menunggu persetujuan pemilik.');
+
+        $this->assertDatabaseHas('sales_orders', [
+            'id' => $order->id,
+            'order_status' => 'cancellation_requested'
+        ]);
+
+        $this->assertDatabaseHas('sale_cancellations', [
+            'sales_order_id' => $order->id,
+            'status' => 'pending',
+            'requested_by' => $this->employee->id
+        ]);
 
         // 3. Employee requests OTP
         $response = $this->postJson("/api/sales/orders/{$order->id}/request-cancel-otp");
@@ -125,7 +136,7 @@ class CancellationWorkflowTest extends TestCase
         $response->assertStatus(400)
             ->assertJsonPath('message', 'Kode OTP tidak valid atau sudah kedaluwarsa.');
 
-        // 5. Employee submits with CORRECT OTP
+        // 5. Employee submits with CORRECT OTP (Should be SYNCHRONOUS APPROVED)
         $response = $this->postJson("/api/sales/orders/{$order->id}/cancel", [
             'reason' => 'Salah harga',
             'otp' => $otp
@@ -143,5 +154,62 @@ class CancellationWorkflowTest extends TestCase
             'id' => $this->stock->id,
             'quantity' => 100
         ]);
+    }
+
+    public function test_owner_can_approve_cancellation_request()
+    {
+        // 1. Create a paid order
+        $order = SalesOrder::create([
+            'tenant_id' => $this->tenant->id,
+            'outlet_id' => $this->outlet->id,
+            'user_id' => $this->employee->id,
+            'order_number' => 'TEST-002',
+            'datetime' => now(),
+            'subtotal' => 10000,
+            'total_amount' => 10000,
+            'payment_status' => 'paid',
+            'order_status' => 'confirmed',
+            'source' => 'pos'
+        ]);
+
+        SalesOrderLine::create([
+            'sales_order_id' => $order->id,
+            'item_id' => $this->variant->item_id,
+            'item_variant_id' => $this->variant->id,
+            'quantity' => 2,
+            'price_unit' => 5000,
+            'total_price' => 10000
+        ]);
+
+        $this->stock->decrement('quantity', 2); // Initial stock 100 -> 98
+
+        // 2. Employee requests cancellation (Pending)
+        Sanctum::actingAs($this->employee);
+        $this->postJson("/api/sales/orders/{$order->id}/cancel", ['reason' => 'Batal asinkron']);
+
+        $cancellation = \App\Modules\Sales\Models\SaleCancellation::where('sales_order_id', $order->id)->first();
+        $this->assertEquals('pending', $cancellation->status);
+        $this->assertEquals(98, $this->stock->fresh()->quantity);
+
+        // 3. Owner approves the cancellation
+        Sanctum::actingAs($this->owner);
+        $response = $this->postJson("/api/sales/cancellations/{$cancellation->id}/approve");
+
+        $response->assertStatus(200)
+            ->assertJsonPath('message', 'Pembatalan disetujui. Stok telah dikembalikan.');
+
+        // 4. Verify Final State
+        $this->assertDatabaseHas('sales_orders', [
+            'id' => $order->id,
+            'order_status' => 'cancelled'
+        ]);
+
+        $this->assertDatabaseHas('sale_cancellations', [
+            'id' => $cancellation->id,
+            'status' => 'approved',
+            'approved_by' => $this->owner->id
+        ]);
+
+        $this->assertEquals(100, $this->stock->fresh()->quantity);
     }
 }
