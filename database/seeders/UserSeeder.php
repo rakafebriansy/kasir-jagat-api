@@ -23,6 +23,7 @@ class UserSeeder extends Seeder
             [
                 'tenant_id' => $tenant->id,
                 'name' => 'Raka Febrian',
+                'username' => 'admin',
                 'password' => Hash::make('password123'),
                 'role' => 'tenant'
             ]
@@ -33,6 +34,7 @@ class UserSeeder extends Seeder
             [
                 'tenant_id' => $tenant->id,
                 'name' => 'Siti Kasir 1',
+                'username' => 'siti',
                 'password' => Hash::make('password123'),
                 'role' => 'employee'
             ]
@@ -44,6 +46,7 @@ class UserSeeder extends Seeder
             [
                 'tenant_id' => $tenant->id,
                 'name' => 'Agus Kasir 2',
+                'username' => 'agus',
                 'password' => Hash::make('password123'),
                 'role' => 'employee'
             ]
