@@ -25,6 +25,11 @@ Route::name('api.core.')->prefix('core')->group(function () {
             Route::match(['put', 'patch'], '/employees/{id}', [AuthController::class, 'update'])->name('employees.update');
             Route::delete('/employees/{id}', [AuthController::class, 'destroy'])->name('employees.destroy');
 
+            // Owner Password Reset via OTP
+            Route::post('/auth/password/request-otp', [AuthController::class, 'requestPasswordOtp'])->name('auth.password.request-otp');
+            Route::post('/auth/password/verify-otp', [AuthController::class, 'verifyPasswordOtp'])->name('auth.password.verify-otp');
+            Route::post('/auth/password/reset', [AuthController::class, 'resetPassword'])->name('auth.password.reset');
+
             Route::get('/tenants', [TenantController::class, 'index'])->name('tenants.index');
             Route::post('/tenants', [TenantController::class, 'store'])->name('tenants.store');
 

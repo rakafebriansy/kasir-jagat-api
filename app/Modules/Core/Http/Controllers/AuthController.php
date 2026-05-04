@@ -19,8 +19,8 @@ class AuthController extends Controller
      * @OA\RequestBody(
      * required=true,
      * @OA\JsonContent(
-     * required={"email", "password"},
-     * @OA\Property(property="email", type="string", format="email", example="kerenr445@gmail.com"),
+     * required={"username", "password"},
+     * @OA\Property(property="username", type="string", example="budikasir"),
      * @OA\Property(property="password", type="string", format="password", example="password123")
      * )
      * ),
@@ -34,7 +34,7 @@ class AuthController extends Controller
      * ),
      * @OA\Response(
      * response="401", description="Invalid credentials",
-     * @OA\JsonContent(@OA\Property(property="message", type="string", example="Email atau kata sandi salah."))
+     * @OA\JsonContent(@OA\Property(property="message", type="string", example="Username atau kata sandi salah."))
      * ),
      * @OA\Response(
      * response="500", description="Server Error",
@@ -45,14 +45,14 @@ class AuthController extends Controller
     public function login(Request $request)
     {
         $request->validate([
-            'email' => 'required|email',
+            'username' => 'required|string',
             'password' => 'required',
         ]);
 
-        $user = User::where('email', $request->email)->first();
+        $user = User::where('username', $request->username)->first();
 
         if (!$user || !Hash::check($request->password, $user->password)) {
-            return response()->json(['message' => 'Email atau kata sandi salah.'], 401);
+            return response()->json(['message' => 'Username atau kata sandi salah.'], 401);
         }
 
         try {
@@ -114,8 +114,9 @@ class AuthController extends Controller
      * @OA\RequestBody(
      * required=true,
      * @OA\JsonContent(
-     * required={"name", "email", "password"},
+     * required={"name", "username", "password"},
      * @OA\Property(property="name", type="string", example="Budi Kasir"),
+     * @OA\Property(property="username", type="string", example="budikasir"),
      * @OA\Property(property="email", type="string", format="email", example="budi@kasirjagat.com"),
      * @OA\Property(property="password", type="string", format="password", example="secret123"),
      * @OA\Property(property="outlet_ids", type="array", @OA\Items(type="string", format="uuid"), nullable=true)
@@ -138,7 +139,8 @@ class AuthController extends Controller
     {
         $validated = $request->validate([
             'name' => 'required|string|max:255',
-            'email' => 'required|email|unique:users,email',
+            'username' => 'required|string|max:255|unique:users,username',
+            'email' => 'nullable|email|unique:users,email',
             'password' => 'required|min:6',
             'outlet_ids' => 'nullable|array',
             'outlet_ids.*' => 'uuid|exists:outlets,id',
@@ -151,7 +153,8 @@ class AuthController extends Controller
             $user = User::create([
                 'tenant_id' => auth()->user()->tenant_id,
                 'name' => $validated['name'],
-                'email' => $validated['email'],
+                'username' => $validated['username'],
+                'email' => $validated['email'] ?? null,
                 'password' => Hash::make($validated['password']),
                 'role' => 'employee',
                 'permissions' => $validated['permissions'] ?? null,
@@ -247,6 +250,7 @@ class AuthController extends Controller
      * required=true,
      * @OA\JsonContent(
      * @OA\Property(property="name", type="string", example="Budi Kasir Baru"),
+     * @OA\Property(property="username", type="string"),
      * @OA\Property(property="email", type="string", format="email"),
      * @OA\Property(property="password", type="string", format="password"),
      * @OA\Property(property="outlet_ids", type="array", @OA\Items(type="string", format="uuid"), nullable=true)
@@ -261,7 +265,8 @@ class AuthController extends Controller
     {
         $validated = $request->validate([
             'name' => 'sometimes|required|string|max:255',
-            'email' => 'sometimes|required|email|unique:users,email,' . $id,
+            'username' => 'sometimes|required|string|max:255|unique:users,username,' . $id,
+            'email' => 'sometimes|nullable|email|unique:users,email,' . $id,
             'password' => 'sometimes|nullable|min:6',
             'outlet_ids' => 'nullable|array',
             'outlet_ids.*' => 'uuid|exists:outlets,id',
@@ -276,6 +281,7 @@ class AuthController extends Controller
                 ->firstOrFail();
 
             if (isset($validated['name'])) $employee->name = $validated['name'];
+            if (isset($validated['username'])) $employee->username = $validated['username'];
             if (isset($validated['email'])) $employee->email = $validated['email'];
             if (isset($validated['password']) && $validated['password']) {
                 $employee->password = Hash::make($validated['password']);
@@ -338,5 +344,126 @@ class AuthController extends Controller
             Log::error('Delete Employee Error: ' . $e->getMessage(), ['exception' => $e]);
             return response()->json(['message' => 'Gagal menghapus karyawan: ' . $e->getMessage()], 500);
         }
+    }
+
+    /**
+     * @OA\Post(
+     *     path="/api/core/auth/password/request-otp",
+     *     summary="Request OTP for password change (Owner only)",
+     *     tags={"Core - Auth"},
+     *     security={{"bearerAuth": {}}},
+     *     @OA\Response(response="200", description="OTP Sent")
+     * )
+     */
+    public function requestPasswordOtp(Request $request)
+    {
+        $user = auth()->user();
+        
+        if ($user->role !== 'tenant') {
+            return response()->json(['message' => 'Hanya owner yang dapat melakukan aksi ini.'], 403);
+        }
+
+        if (empty($user->email)) {
+            return response()->json(['message' => 'Email owner belum terdaftar. Silakan hubungi support.'], 400);
+        }
+
+        $otp = str_pad(rand(0, 999999), 6, '0', STR_PAD_LEFT);
+        $cacheKey = 'password_reset_otp_' . $user->id;
+        \Illuminate\Support\Facades\Cache::put($cacheKey, $otp, now()->addMinutes(15));
+
+        try {
+            \Illuminate\Support\Facades\Mail::raw(
+                "Halo {$user->name},\n\nAnda telah meminta perubahan kata sandi untuk akun Kasir Jagat Anda.\n\nKode OTP Anda adalah: {$otp}\n\nKode ini berlaku selama 15 menit. Jika Anda tidak merasa melakukan permintaan ini, segera amankan akun Anda.", 
+                function ($message) use ($user) {
+                    $message->to($user->email)
+                            ->subject('OTP Perubahan Kata Sandi - Kasir Jagat');
+                }
+            );
+        } catch (\Exception $e) {
+            Log::error('Failed to send Password OTP email: ' . $e->getMessage());
+            return response()->json(['message' => 'Gagal mengirim email OTP.'], 500);
+        }
+
+        return response()->json(['message' => 'Kode OTP telah dikirim ke email Anda.']);
+    }
+
+    /**
+     * @OA\Post(
+     *     path="/api/core/auth/password/verify-otp",
+     *     summary="Verify OTP for password change (Owner only)",
+     *     tags={"Core - Auth"},
+     *     security={{"bearerAuth": {}}},
+     *     @OA\RequestBody(
+     *         required=true,
+     *         @OA\JsonContent(
+     *             required={"otp"},
+     *             @OA\Property(property="otp", type="string", example="123456")
+     *         )
+     *     ),
+     *     @OA\Response(response="200", description="OTP Verified")
+     * )
+     */
+    public function verifyPasswordOtp(Request $request)
+    {
+        $request->validate(['otp' => 'required|string|size:6']);
+        $user = auth()->user();
+        
+        $cacheKey = 'password_reset_otp_' . $user->id;
+        $storedOtp = \Illuminate\Support\Facades\Cache::get($cacheKey);
+
+        if (!$storedOtp || $storedOtp !== $request->otp) {
+            return response()->json(['message' => 'Kode OTP tidak valid atau sudah kedaluwarsa.'], 400);
+        }
+
+        // Generate a temporary verification token to use in the final reset call
+        $verifyToken = \Illuminate\Support\Str::random(60);
+        \Illuminate\Support\Facades\Cache::put('password_reset_verified_' . $user->id, $verifyToken, now()->addMinutes(10));
+        \Illuminate\Support\Facades\Cache::forget($cacheKey);
+
+        return response()->json([
+            'message' => 'OTP berhasil diverifikasi.',
+            'data' => ['token' => $verifyToken]
+        ]);
+    }
+
+    /**
+     * @OA\Post(
+     *     path="/api/core/auth/password/reset",
+     *     summary="Reset password after OTP verification (Owner only)",
+     *     tags={"Core - Auth"},
+     *     security={{"bearerAuth": {}}},
+     *     @OA\RequestBody(
+     *         required=true,
+     *         @OA\JsonContent(
+     *             required={"password", "password_confirmation", "token"},
+     *             @OA\Property(property="password", type="string", format="password"),
+     *             @OA\Property(property="password_confirmation", type="string", format="password"),
+     *             @OA\Property(property="token", type="string")
+     *         )
+     *     ),
+     *     @OA\Response(response="200", description="Password Changed")
+     * )
+     */
+    public function resetPassword(Request $request)
+    {
+        $validated = $request->validate([
+            'password' => 'required|string|min:6|confirmed',
+            'token' => 'required|string'
+        ]);
+
+        $user = auth()->user();
+        $cacheKey = 'password_reset_verified_' . $user->id;
+        $storedToken = \Illuminate\Support\Facades\Cache::get($cacheKey);
+
+        if (!$storedToken || $storedToken !== $request->token) {
+            return response()->json(['message' => 'Sesi verifikasi tidak valid atau telah berakhir.'], 400);
+        }
+
+        $user->password = Hash::make($validated['password']);
+        $user->save();
+
+        \Illuminate\Support\Facades\Cache::forget($cacheKey);
+
+        return response()->json(['message' => 'Kata sandi berhasil diubah.']);
     }
 }
