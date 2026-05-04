@@ -165,16 +165,11 @@ class OutletController extends Controller
             'print_footer' => 'nullable|string|max:500',
         ]);
 
-        \Illuminate\Support\Facades\Log::info('Updating Outlet', ['id' => $id, 'data' => $validated]);
         $outlet->update($validated);
 
         return response()->json([
             'message' => 'Outlet berhasil diperbarui',
-            'data'    => array_merge($outlet->fresh()->toArray(), [
-                'print_header' => $outlet->print_header,
-                'print_phone' => $outlet->print_phone,
-                'print_footer' => $outlet->print_footer,
-            ]),
+            'data'    => $outlet->fresh(),
         ]);
     }
 
