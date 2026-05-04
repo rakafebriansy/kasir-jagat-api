@@ -18,6 +18,7 @@ Route::name('api.core.')->prefix('core')->group(function () {
         });
 
         Route::post('/auth/check', [AuthController::class, 'checkStatus'])->name('auth.check-status');
+        Route::put('/auth/profile', [AuthController::class, 'updateProfile'])->name('auth.update-profile');
         
         Route::middleware('role:owner')->group(function () {
             Route::post('/auth/register-employee', [AuthController::class, 'registerEmployee'])->name('auth.register-employee');

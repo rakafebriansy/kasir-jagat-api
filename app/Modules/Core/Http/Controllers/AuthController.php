@@ -466,4 +466,51 @@ class AuthController extends Controller
 
         return response()->json(['message' => 'Kata sandi berhasil diubah.']);
     }
+    /**
+     * @OA\Put(
+     * path="/api/core/auth/profile",
+     * tags={"Core - Auth"},
+     * summary="Update Authenticated User Profile",
+     * description="Updates the name and email of the currently authenticated user.",
+     * security={{"bearerAuth": {}}},
+     * @OA\RequestBody(
+     * required=true,
+     * @OA\JsonContent(
+     * @OA\Property(property="name", type="string", example="Nama Baru"),
+     * @OA\Property(property="email", type="string", format="email", example="emailbaru@example.com")
+     * )
+     * ),
+     * @OA\Response(
+     * response="200", description="Profile updated successfully",
+     * @OA\JsonContent(
+     * @OA\Property(property="message", type="string", example="Profil berhasil diperbarui."),
+     * @OA\Property(property="data", ref="#/components/schemas/User")
+     * )
+     * ),
+     * @OA\Response(response="500", description="Server Error")
+     * )
+     */
+    public function updateProfile(Request $request)
+    {
+        $user = auth()->user();
+        
+        $validated = $request->validate([
+            'name' => 'required|string|max:255',
+            'email' => 'nullable|email|unique:users,email,' . $user->id,
+        ]);
+
+        try {
+            $user->name = $validated['name'];
+            $user->email = $validated['email'] ?? null;
+            $user->save();
+
+            return response()->json([
+                'message' => 'Profil berhasil diperbarui.',
+                'data' => $user
+            ]);
+        } catch (\Exception $e) {
+            Log::error('Update Profile Error: ' . $e->getMessage(), ['exception' => $e]);
+            return response()->json(['message' => 'Gagal memperbarui profil: ' . $e->getMessage()], 500);
+        }
+    }
 }

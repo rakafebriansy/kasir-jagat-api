@@ -24,7 +24,7 @@ use OpenApi\Annotations as OA;
 class Outlet extends Model
 {
     use HasUuids; 
-    protected $fillable = ['tenant_id', 'name', 'address'];
+    protected $fillable = ['tenant_id', 'name', 'address', 'print_header', 'print_phone', 'print_footer'];
 
     public function tenant() 
     { 

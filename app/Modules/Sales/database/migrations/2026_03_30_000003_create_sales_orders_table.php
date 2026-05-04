@@ -13,12 +13,16 @@ return new class extends Migration
             $table->foreignUuid('tenant_id')->constrained('tenants')->cascadeOnDelete();
             $table->foreignUuid('outlet_id')->constrained('outlets')->cascadeOnDelete();
             $table->foreignUuid('customer_id')->nullable()->constrained('customers')->nullOnDelete();
+            $table->foreignUuid('pricelist_id')->nullable()->constrained('pricelists')->nullOnDelete();
             $table->foreignUuid('user_id')->constrained('users')->cascadeOnDelete();
             $table->string('order_number')->unique();
             $table->dateTime('datetime');
             $table->decimal('subtotal', 15, 2);
             $table->decimal('discount_amount', 15, 2)->default(0);
+            $table->json('additional_charges')->nullable();
             $table->decimal('total_amount', 15, 2);
+            $table->decimal('cash_amount', 15, 2)->nullable();
+            $table->decimal('change_amount', 15, 2)->nullable();
             $table->enum('payment_status', ['unpaid', 'partial', 'paid'])->default('unpaid');
             $table->enum('order_status', ['draft', 'confirmed', 'cancelled', 'cancellation_requested'])->default('draft');
             $table->enum('source', ['pos', 'manual'])->default('pos');

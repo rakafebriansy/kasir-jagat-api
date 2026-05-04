@@ -17,6 +17,9 @@ return new class extends Migration
 
             $table->string('name');
             $table->text('address')->nullable();
+            $table->string('print_header')->nullable();
+            $table->string('print_phone')->nullable();
+            $table->text('print_footer')->nullable();
             $table->timestamps();
         });
     }

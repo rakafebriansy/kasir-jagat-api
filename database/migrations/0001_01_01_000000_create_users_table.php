@@ -21,6 +21,7 @@ return new class extends Migration
             $table->timestamp('email_verified_at')->nullable();
             $table->string('password');
             $table->enum('role', ['tenant', 'employee']);
+            $table->json('permissions')->nullable();
             $table->rememberToken();
             $table->timestamps();
         });

@@ -118,7 +118,10 @@ class OutletController extends Controller
      * @OA\JsonContent(
      * required={"name"},
      * @OA\Property(property="name", type="string", example="Nama Outlet Baru"),
-     * @OA\Property(property="address", type="string", example="Jl. Alamat Baru No. 456")
+     * @OA\Property(property="address", type="string", example="Jl. Alamat Baru No. 456"),
+     * @OA\Property(property="print_header", type="string", example="Grosir Nusantara Surabaya"),
+     * @OA\Property(property="print_phone", type="string", example="08123456789"),
+     * @OA\Property(property="print_footer", type="string", example="Terima kasih atas kunjungan Anda!")
      * )
      * ),
      * @OA\Response(
@@ -146,9 +149,19 @@ class OutletController extends Controller
             ], 404);
         }
 
+        // Only tenant can update outlet settings
+        if ($request->user()->role !== 'tenant') {
+            return response()->json([
+                'message' => 'Hanya owner yang dapat mengubah pengaturan outlet.',
+            ], 403);
+        }
+
         $validated = $request->validate([
-            'name'    => 'required|string|max:255',
-            'address' => 'nullable|string|max:500',
+            'name'         => 'required|string|max:255',
+            'address'      => 'nullable|string|max:500',
+            'print_header' => 'nullable|string|max:255',
+            'print_phone'  => 'nullable|string|max:20',
+            'print_footer' => 'nullable|string|max:500',
         ]);
 
         $outlet->update($validated);

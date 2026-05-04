@@ -17,6 +17,7 @@ return new class extends Migration
             $table->string('variant_name')->nullable();
             $table->decimal('quantity', 15, 2);
             $table->decimal('price_unit', 15, 2);
+            $table->decimal('cost_price', 15, 2)->default(0);
             $table->decimal('discount_amount', 15, 2)->default(0);
             $table->decimal('total_price', 15, 2);
             $table->timestamps();
