@@ -23,7 +23,7 @@ class DashboardTest extends TestCase
         parent::setUp();
 
         $this->tenant = Tenant::create(['name' => 'Dashboard Test Tenant', 'is_active' => true]);
-        $this->user = User::create([
+        $this->user = User::factory()->create([
             'tenant_id' => $this->tenant->id,
             'name' => 'Report User',
             'email' => 'dash@example.com',

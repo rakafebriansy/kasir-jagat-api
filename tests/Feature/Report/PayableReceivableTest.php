@@ -30,7 +30,7 @@ class PayableReceivableTest extends TestCase
         parent::setUp();
 
         $this->tenant = Tenant::create(['name' => 'Report Test Tenant', 'is_active' => true]);
-        $this->user = User::create([
+        $this->user = User::factory()->create([
             'tenant_id' => $this->tenant->id,
             'name' => 'Test User',
             'email' => 'report@example.com',

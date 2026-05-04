@@ -32,7 +32,7 @@ class CancellationWorkflowTest extends TestCase
         parent::setUp();
 
         $this->tenant = Tenant::create(['name' => 'Cancel Test Tenant', 'is_active' => true]);
-        $this->owner = User::create([
+        $this->owner = User::factory()->create([
             'tenant_id' => $this->tenant->id,
             'name' => 'Owner',
             'email' => 'kerenr445@gmail.com',
@@ -40,7 +40,7 @@ class CancellationWorkflowTest extends TestCase
             'role' => 'tenant'
         ]);
 
-        $this->employee = User::create([
+        $this->employee = User::factory()->create([
             'tenant_id' => $this->tenant->id,
             'name' => 'Employee',
             'email' => 'employee@example.com',
