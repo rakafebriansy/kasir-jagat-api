@@ -141,8 +141,9 @@ class OutletController extends Controller
      * )
      * )
      */
-    public function update(Request $request, Outlet $outlet)
+    public function update(Request $request, $id)
     {
+        $outlet = Outlet::findOrFail($id);
         if ($outlet->tenant_id !== $request->user()->tenant_id) {
             return response()->json([
                 'message' => 'Outlet tidak ditemukan',
@@ -164,11 +165,16 @@ class OutletController extends Controller
             'print_footer' => 'nullable|string|max:500',
         ]);
 
+        \Illuminate\Support\Facades\Log::info('Updating Outlet', ['id' => $id, 'data' => $validated]);
         $outlet->update($validated);
 
         return response()->json([
             'message' => 'Outlet berhasil diperbarui',
-            'data'    => $outlet->fresh(),
+            'data'    => array_merge($outlet->fresh()->toArray(), [
+                'print_header' => $outlet->print_header,
+                'print_phone' => $outlet->print_phone,
+                'print_footer' => $outlet->print_footer,
+            ]),
         ]);
     }
 
@@ -209,8 +215,9 @@ class OutletController extends Controller
      * )
      * )
      */
-    public function destroy(Request $request, Outlet $outlet)
+    public function destroy(Request $request, $id)
     {
+        $outlet = Outlet::findOrFail($id);
         if ($outlet->tenant_id !== $request->user()->tenant_id) {
             return response()->json([
                 'message' => 'Outlet tidak ditemukan',
