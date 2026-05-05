@@ -95,6 +95,9 @@ class StockController extends Controller
                         'item_variant_id' => $variant->id,
                         'variant_name' => $variant->name,
                         'item_sku' => $finalSku,
+                        'rack_location' => $item->rack_location,
+                        'selling_price' => $variant->selling_price,
+                        'cost_price' => $variant->cost_price ?? $item->cost_price,
                         'quantity' => $finalQuantity
                     ];
                     $results[] = $res;
@@ -119,6 +122,9 @@ class StockController extends Controller
                     'item_variant_id' => null,
                     'variant_name' => null,
                     'item_sku' => $item->sku,
+                    'rack_location' => $item->rack_location,
+                    'selling_price' => $item->selling_price,
+                    'cost_price' => $item->cost_price,
                     'quantity' => $finalQuantity
                 ];
                 $results[] = $res;
@@ -130,9 +136,6 @@ class StockController extends Controller
             return strcasecmp($a['item_name'], $b['item_name']);
         });
 
-        foreach ($results as &$res) {
-            $res['quantity'] = 99.0;
-        }
 
         $totalQty = array_sum(array_column($results, 'quantity'));
         \Illuminate\Support\Facades\Log::info("Stock Fetch complete", [

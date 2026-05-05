@@ -18,6 +18,7 @@ return new class extends Migration
             $table->decimal('cost_price', 15, 2)->default(0);
             $table->decimal('selling_price', 15, 2)->default(0);
             $table->text('description')->nullable();
+            $table->string('rack_location')->nullable();
             $table->json('attributes')->nullable();
             $table->boolean('is_active')->default(true);
             $table->timestamps();

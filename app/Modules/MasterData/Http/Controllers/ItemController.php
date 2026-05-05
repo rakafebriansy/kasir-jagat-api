@@ -63,6 +63,7 @@ class ItemController extends Controller
                     'items.uom_id',
                     'items.description',
                     'items.attributes',
+                    'items.rack_location',
                     'categories.name as category_name',
                     'items.is_active'
                 ])
@@ -85,7 +86,7 @@ class ItemController extends Controller
                     'item_variants.id',
                     'item_variants.item_id',
                     'item_variants.sku',
-                    'item_variants.name as variant_name',
+                    'item_variants.name',
                     'item_variants.cost_price',
                     'item_variants.selling_price',
                     'uoms.name as uom_name',
@@ -162,12 +163,17 @@ class ItemController extends Controller
             'name' => 'required|string|max:255',
             'category_id' => 'nullable|uuid|exists:categories,id',
             'description' => 'nullable|string',
+            'rack_location' => 'nullable|string|max:255',
             'uom_id' => 'required|uuid|exists:uoms,id',
             'sku' => 'required|string|unique:items,sku',
             'cost_price' => 'required|numeric|min:0',
             'selling_price' => 'required|numeric|min:0',
             'attributes' => 'nullable|array',
-            'is_active' => 'nullable|boolean'
+            'is_active' => 'nullable|boolean',
+            'variants' => 'nullable|array',
+            'variants.*.name' => 'required|string|max:255',
+            'variants.*.selling_price' => 'required|numeric|min:0',
+            'variants.*.sku' => 'nullable|string'
         ]);
 
         try {
@@ -179,25 +185,42 @@ class ItemController extends Controller
                     'category_id' => $validated['category_id'] ?? null,
                     'uom_id' => $validated['uom_id'],
                     'name' => $validated['name'],
-                    'sku' => $validated['sku'] ?? null,
+                    'sku' => $validated['sku'],
                     'cost_price' => $validated['cost_price'],
                     'selling_price' => $validated['selling_price'],
+                    'rack_location' => $validated['rack_location'] ?? null,
                     'description' => $validated['description'] ?? null,
-                    'attributes' => $validated['attributes'] ?? null,
-                    'is_active' => $validated['is_active'] ?? true
-                ]);
-
-                // Also create a default variant for backward compatibility
-                ItemVariant::create([
-                    'item_id' => $item->id,
-                    'uom_id' => $validated['uom_id'],
-                    'sku' => $validated['sku'] ?? Str::slug($validated['name']) . '-' . time(),
-                    'name' => 'Default',
-                    'cost_price' => $validated['cost_price'],
-                    'selling_price' => $validated['selling_price'],
                     'attributes' => $validated['attributes'] ?? [],
                     'is_active' => $validated['is_active'] ?? true
                 ]);
+
+                // Handle Variants
+                if (!empty($validated['variants'])) {
+                    foreach ($validated['variants'] as $v) {
+                        ItemVariant::create([
+                            'item_id' => $item->id,
+                            'uom_id' => $validated['uom_id'],
+                            'sku' => $v['sku'] ?? $validated['sku'] . '-' . strtoupper(str_replace(' ', '', $v['name'])),
+                            'name' => $v['name'],
+                            'cost_price' => $validated['cost_price'], // Harga beli tetap
+                            'selling_price' => $v['selling_price'],
+                            'attributes' => [],
+                            'is_active' => true
+                        ]);
+                    }
+                } else {
+                    // Default variant if none provided
+                    ItemVariant::create([
+                        'item_id' => $item->id,
+                        'uom_id' => $validated['uom_id'],
+                        'sku' => $validated['sku'],
+                        'name' => 'Default',
+                        'cost_price' => $validated['cost_price'],
+                        'selling_price' => $validated['selling_price'],
+                        'attributes' => [],
+                        'is_active' => true
+                    ]);
+                }
 
                 return response()->json([
                     'success' => true,
@@ -257,7 +280,7 @@ class ItemController extends Controller
 
         return response()->json([
             'message' => 'Detail item berhasil diambil.',
-            'data' => $item
+            'data' => array_merge((array) $item, ['variants' => $variants])
         ]);
     }
 
@@ -296,9 +319,15 @@ class ItemController extends Controller
             'sku' => 'nullable|string|unique:items,sku,' . $id,
             'cost_price' => 'numeric|min:0',
             'selling_price' => 'numeric|min:0',
+            'rack_location' => 'nullable|string|max:255',
             'description' => 'nullable|string',
             'attributes' => 'nullable|array',
-            'is_active' => 'boolean'
+            'is_active' => 'boolean',
+            'variants' => 'nullable|array',
+            'variants.*.id' => 'nullable|uuid',
+            'variants.*.name' => 'required|string|max:255',
+            'variants.*.selling_price' => 'required|numeric|min:0',
+            'variants.*.sku' => 'nullable|string'
         ]);
 
         try {
@@ -309,19 +338,48 @@ class ItemController extends Controller
                     return response()->json(['message' => 'Data item tidak ditemukan.'], 404);
                 }
 
-                $item->update($validated);
+                $item->update(collect($validated)->except('variants')->toArray());
 
-                // Sync with the default variant if it exists, or update the first one
-                $variant = ItemVariant::where('item_id', $item->id)->first();
-                if ($variant) {
-                    $variant->update([
-                        'uom_id' => $validated['uom_id'] ?? $variant->uom_id,
-                        'sku' => $validated['sku'] ?? $variant->sku,
-                        'cost_price' => $validated['cost_price'] ?? $variant->cost_price,
-                        'selling_price' => $validated['selling_price'] ?? $variant->selling_price,
-                        'attributes' => $validated['attributes'] ?? $variant->attributes,
-                        'is_active' => $validated['is_active'] ?? $variant->is_active
-                    ]);
+                // Handle Variants Sync
+                if (isset($validated['variants'])) {
+                    $variantIds = [];
+                    foreach ($validated['variants'] as $v) {
+                        $variantData = [
+                            'uom_id' => $validated['uom_id'] ?? $item->uom_id,
+                            'name' => $v['name'],
+                            'cost_price' => $validated['cost_price'] ?? $item->cost_price,
+                            'selling_price' => $v['selling_price'],
+                            'sku' => $v['sku'] ?? ($item->sku . '-' . strtoupper(str_replace(' ', '', $v['name']))),
+                            'is_active' => true
+                        ];
+
+                        if (isset($v['id']) && !empty($v['id'])) {
+                            $variant = ItemVariant::where('item_id', $item->id)->where('id', $v['id'])->first();
+                            if ($variant) {
+                                $variant->update($variantData);
+                                $variantIds[] = $variant->id;
+                            }
+                        } else {
+                            $newVariant = ItemVariant::create(array_merge($variantData, ['item_id' => $item->id]));
+                            $variantIds[] = $newVariant->id;
+                        }
+                    }
+
+                    // Delete variants not in the list
+                    ItemVariant::where('item_id', $item->id)->whereNotIn('id', $variantIds)->delete();
+                } else {
+                    // If variants not provided, update the first one as default behavior (or keep existing)
+                    $variant = ItemVariant::where('item_id', $item->id)->first();
+                    if ($variant) {
+                        $variant->update([
+                            'uom_id' => $validated['uom_id'] ?? $variant->uom_id,
+                            'sku' => $validated['sku'] ?? $variant->sku,
+                            'cost_price' => $validated['cost_price'] ?? $variant->cost_price,
+                            'selling_price' => $validated['selling_price'] ?? $variant->selling_price,
+                            'attributes' => $validated['attributes'] ?? $variant->attributes,
+                            'is_active' => $validated['is_active'] ?? $variant->is_active
+                        ]);
+                    }
                 }
 
                 return response()->json([

@@ -249,15 +249,18 @@ class SalesOrderController extends Controller
 
                 $stock->decrement('quantity', $itemData['quantity']);
 
+                $itemModel = \App\Modules\MasterData\Models\Item::find($itemData['item_id']);
+                $variantModel = $variantId ? \App\Modules\MasterData\Models\ItemVariant::find($variantId) : null;
+
                 $orderLine = SalesOrderLine::create([
                     'sales_order_id' => $order->id,
                     'item_id' => $itemData['item_id'],
                     'item_variant_id' => $variantId,
-                    'item_name' => $itemInfo->name ?? 'Item',
-                    'variant_name' => $variantInfo->name ?? null,
+                    'item_name' => $itemModel->name ?? 'Item',
+                    'variant_name' => $variantModel->name ?? null,
                     'quantity' => $itemData['quantity'],
                     'price_unit' => $priceUnit,
-                    'cost_price' => DB::table('item_variants')->where('id', $variantId)->value('cost_price') ?? 0,
+                    'cost_price' => $variantModel->cost_price ?? $itemModel->cost_price ?? 0,
                     'discount_amount' => $itemData['discount_amount'] ?? 0,
                     'total_price' => ($itemData['quantity'] * $priceUnit) - ($itemData['discount_amount'] ?? 0)
                 ]);

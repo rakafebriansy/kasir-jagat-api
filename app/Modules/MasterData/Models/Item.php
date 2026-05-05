@@ -18,6 +18,7 @@ class Item extends Model
         'sku',
         'cost_price',
         'selling_price',
+        'rack_location',
         'description', 
         'attributes',
         'is_active'
