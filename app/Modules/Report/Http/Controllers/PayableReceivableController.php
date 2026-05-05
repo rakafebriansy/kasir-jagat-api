@@ -59,8 +59,9 @@ class PayableReceivableController extends Controller
                 'account_receivables.amount_due as amount'
             ]);
 
-        if ($outletId) {
-            $query->where('account_receivables.outlet_id', $outletId);
+        if ($outletId && $outletId !== 'null' && $outletId !== 'undefined') {
+            $query->join('sales_orders', 'account_receivables.source_id', '=', 'sales_orders.id')
+                  ->where('sales_orders.outlet_id', $outletId);
         }
 
         if ($search) {
@@ -163,8 +164,9 @@ class PayableReceivableController extends Controller
                 'account_payables.amount_due as amount'
             ]);
 
-        if ($outletId) {
-            $query->where('account_payables.outlet_id', $outletId);
+        if ($outletId && $outletId !== 'null' && $outletId !== 'undefined') {
+            $query->join('stock_inbounds', 'account_payables.source_id', '=', 'stock_inbounds.id')
+                  ->where('stock_inbounds.outlet_id', $outletId);
         }
 
         if ($search) {

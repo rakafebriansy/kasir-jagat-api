@@ -63,8 +63,9 @@ class ExportReportController extends Controller
         $dateFrom = $validated['start_date'] ?? $validated['date_from'] ?? now()->startOfMonth()->toDateString();
         $dateTo = $validated['end_date'] ?? $validated['date_to'] ?? now()->endOfMonth()->toDateString();
 
+        $outletId = $request->query('outlet_id');
         // 1. Fetch Data
-        $data = $this->getReportData($validated['type'], $user->tenant_id, $dateFrom, $dateTo);
+        $data = $this->getReportData($validated['type'], $user->tenant_id, $dateFrom, $dateTo, $outletId);
 
         if ($data->isEmpty()) {
             return response()->json([
@@ -140,21 +141,30 @@ class ExportReportController extends Controller
         return Storage::download($filePath);
     }
 
-    protected function getReportData($type, $tenantId, $dateFrom, $dateTo)
+    protected function getReportData($type, $tenantId, $dateFrom, $dateTo, $outletId = null)
     {
         if ($type === 'sales_summary') {
-            return SalesOrder::with('customer')
+            $query = SalesOrder::with('customer')
                 ->where('tenant_id', $tenantId)
                 ->whereDate('datetime', '>=', $dateFrom)
-                ->whereDate('datetime', '<=', $dateTo)
-                ->orderBy('datetime', 'desc')
-                ->get();
+                ->whereDate('datetime', '<=', $dateTo);
+
+            if ($outletId && $outletId !== 'null' && $outletId !== 'undefined') {
+                $query->where('outlet_id', $outletId);
+            }
+
+            return $query->orderBy('datetime', 'desc')->get();
         }
 
         if ($type === 'inventory_summary') {
-            return Stock::with(['item', 'variant', 'outlet'])
-                ->where('tenant_id', $tenantId)
-                ->get();
+            $query = Stock::with(['item', 'variant', 'outlet'])
+                ->where('tenant_id', $tenantId);
+
+            if ($outletId && $outletId !== 'null' && $outletId !== 'undefined') {
+                $query->where('outlet_id', $outletId);
+            }
+
+            return $query->get();
         }
 
         // Add other report types here

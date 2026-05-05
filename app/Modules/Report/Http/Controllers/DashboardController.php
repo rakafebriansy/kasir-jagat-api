@@ -98,16 +98,26 @@ class DashboardController extends Controller
             ->limit(5)
             ->get();
 
-        // 4. Receivables/Payables Aging (Always current balance, not usually date-filtered)
-        $receivableTotal = DB::table('account_receivables')
-            ->where('tenant_id', $tenantId)
-            ->where('status', '!=', 'paid')
-            ->sum('amount_due');
+        // 4. Receivables/Payables Aging (Outlet-aware)
+        $receivableQuery = DB::table('account_receivables')
+            ->where('account_receivables.tenant_id', $tenantId)
+            ->where('account_receivables.status', '!=', 'paid');
 
-        $payableTotal = DB::table('account_payables')
-            ->where('tenant_id', $tenantId)
-            ->where('status', '!=', 'paid')
-            ->sum('amount_due');
+        if ($outletId && $outletId !== 'null' && $outletId !== 'undefined') {
+            $receivableQuery->join('sales_orders', 'account_receivables.source_id', '=', 'sales_orders.id')
+                ->where('sales_orders.outlet_id', $outletId);
+        }
+        $receivableTotal = $receivableQuery->sum('account_receivables.amount_due');
+
+        $payableQuery = DB::table('account_payables')
+            ->where('account_payables.tenant_id', $tenantId)
+            ->where('account_payables.status', '!=', 'paid');
+
+        if ($outletId && $outletId !== 'null' && $outletId !== 'undefined') {
+            $payableQuery->join('stock_inbounds', 'account_payables.source_id', '=', 'stock_inbounds.id')
+                ->where('stock_inbounds.outlet_id', $outletId);
+        }
+        $payableTotal = $payableQuery->sum('account_payables.amount_due');
 
         return response()->json([
             'message' => 'Ringkasan dashboard berhasil dimuat.',

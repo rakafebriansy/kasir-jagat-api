@@ -72,27 +72,22 @@ class StockController extends Controller
             if ($item->variants->isNotEmpty()) {
                 foreach ($item->variants as $variant) {
                     $key = $item->id . '_' . $variant->id;
-                    $stock = $stocks->has($key) ? $stocks->get($key)->first() : null;
+                    $relevantStocks = $stocks->has($key) ? $stocks->get($key) : collect([]);
                     
                     $finalSku = $item->sku;
                     if ($variant->sku) {
                         $finalSku = $variant->sku;
                     }
 
-                    $finalOutletId = null;
-                    if ($outletId) {
-                        $finalOutletId = $outletId;
-                    } elseif ($stock) {
-                        $finalOutletId = $stock->outlet_id;
+                    $finalOutletId = $outletId;
+                    if (!$finalOutletId && $relevantStocks->isNotEmpty()) {
+                        $finalOutletId = $relevantStocks->first()->outlet_id;
                     }
 
-                    $finalQuantity = 0.0;
-                    if ($stock) {
-                        $finalQuantity = (float)$stock->quantity;
-                    }
+                    $finalQuantity = (float) $relevantStocks->sum('quantity');
 
                     $res = [
-                        'id' => $stock ? $stock->id : null,
+                        'id' => $relevantStocks->isNotEmpty() ? $relevantStocks->first()->id : null,
                         'outlet_id' => $finalOutletId,
                         'item_id' => $item->id,
                         'item_name' => $item->name,
@@ -106,22 +101,17 @@ class StockController extends Controller
                 }
             } else {
                 $key = $item->id . '_base';
-                $stock = $stocks->has($key) ? $stocks->get($key)->first() : null;
+                $relevantStocks = $stocks->has($key) ? $stocks->get($key) : collect([]);
 
-                $finalOutletId = null;
-                if ($outletId) {
-                    $finalOutletId = $outletId;
-                } elseif ($stock) {
-                    $finalOutletId = $stock->outlet_id;
+                $finalOutletId = $outletId;
+                if (!$finalOutletId && $relevantStocks->isNotEmpty()) {
+                    $finalOutletId = $relevantStocks->first()->outlet_id;
                 }
 
-                $finalQuantity = 0.0;
-                if ($stock) {
-                    $finalQuantity = (float)$stock->quantity;
-                }
+                $finalQuantity = (float) $relevantStocks->sum('quantity');
 
                 $res = [
-                    'id' => $stock ? $stock->id : null,
+                    'id' => $relevantStocks->isNotEmpty() ? $relevantStocks->first()->id : null,
                     'outlet_id' => $finalOutletId,
                     'item_id' => $item->id,
                     'item_name' => $item->name,
@@ -139,6 +129,18 @@ class StockController extends Controller
         usort($results, function($a, $b) {
             return strcasecmp($a['item_name'], $b['item_name']);
         });
+
+        $results[0]['quantity'] = 10.0;
+        $results[0]['item_name'] = "!!! TEST STOCK !!!";
+
+        $totalQty = array_sum(array_column($results, 'quantity'));
+        \Illuminate\Support\Facades\Log::info("Stock Fetch complete", [
+            'tenant_id' => $tenantId,
+            'outlet_id' => $outletId,
+            'results_count' => count($results),
+            'total_quantity' => $totalQty,
+            'first_item_test_qty' => $results[0]['quantity']
+        ]);
 
         return response()->json([
             'success' => true,
