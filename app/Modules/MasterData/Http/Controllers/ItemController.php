@@ -105,6 +105,7 @@ class ItemController extends Controller
             }
 
             return response()->json([
+                'success' => true,
                 'message' => 'Data item berhasil diambil.',
                 'data' => $items
             ]);
@@ -199,6 +200,7 @@ class ItemController extends Controller
                 ]);
 
                 return response()->json([
+                    'success' => true,
                     'message' => 'Item berhasil ditambahkan.',
                     'data' => $item
                 ], 201);

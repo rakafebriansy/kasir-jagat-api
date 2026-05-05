@@ -20,6 +20,8 @@ return new class extends Migration
             $table->string('print_header')->nullable();
             $table->string('print_phone')->nullable();
             $table->text('print_footer')->nullable();
+            $table->boolean('is_tax_active')->default(false);
+            $table->decimal('tax_percentage', 5, 2)->default(11.00);
             $table->timestamps();
         });
     }
