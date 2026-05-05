@@ -57,7 +57,7 @@ class StockAdjustmentController extends Controller
             'tax_percentage' => 'nullable|numeric|min:0|max:100',
             'items' => 'required|array|min:1',
             'items.*.item_id' => 'required|uuid|exists:items,id',
-            'items.*.item_variant_id' => 'nullable|uuid|exists:item_variants,id',
+            'items.*.item_variant_id' => 'required|uuid|exists:item_variants,id',
             'items.*.checked_quantity' => 'required|numeric|min:0',
             'items.*.cost_price' => 'nullable|numeric|min:0',
         ]);
@@ -76,15 +76,7 @@ class StockAdjustmentController extends Controller
             $subtotal = 0;
             foreach ($validated['items'] as $itemData) {
                 // Ensure item_variant_id is resolved to default variant if null
-                $variantId = $itemData['item_variant_id'] ?? null;
-                if (!$variantId) {
-                    $defaultVariant = DB::table('item_variants')
-                        ->where('item_id', $itemData['item_id'])
-                        ->first();
-                    if ($defaultVariant) {
-                        $variantId = $defaultVariant->id;
-                    }
-                }
+                $variantId = $itemData['item_variant_id'];
 
                 // Find current stock
                 $stock = Stock::firstOrNew([
@@ -128,7 +120,7 @@ class StockAdjustmentController extends Controller
                         'quantity_change' => $variance,
                         'reference_type' => 'adjustment',
                         'reference_id' => $adjustment->id,
-                        'date' => now(),
+                        'date' => $validated['adjustment_date'],
                     ]);
                 }
             }

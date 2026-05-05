@@ -60,7 +60,7 @@ class InboundController extends Controller
             'tax_percentage' => 'nullable|numeric|min:0|max:100',
             'items' => 'required|array|min:1',
             'items.*.item_id' => 'required|uuid|exists:items,id',
-            'items.*.item_variant_id' => 'nullable|uuid|exists:item_variants,id',
+            'items.*.item_variant_id' => 'required|uuid|exists:item_variants,id',
             'items.*.quantity' => 'required|numeric|gt:0',
             'items.*.cost_price' => 'nullable|numeric|min:0',
         ]);
@@ -93,15 +93,7 @@ class InboundController extends Controller
 
             foreach ($validated['items'] as $itemData) {
                 // Ensure item_variant_id is resolved to default variant if null
-                $variantId = $itemData['item_variant_id'] ?? null;
-                if (!$variantId) {
-                    $defaultVariant = DB::table('item_variants')
-                        ->where('item_id', $itemData['item_id'])
-                        ->first();
-                    if ($defaultVariant) {
-                        $variantId = $defaultVariant->id;
-                    }
-                }
+                $variantId = $itemData['item_variant_id'];
 
                 // 2. Create Inbound Line
                 StockInboundLine::create([
@@ -132,7 +124,7 @@ class InboundController extends Controller
                     'quantity_change' => $itemData['quantity'],
                     'reference_type' => 'inbound',
                     'reference_id' => $inbound->id,
-                    'date' => now(),
+                    'date' => $validated['inbound_date'],
                 ]);
             }
 
