@@ -42,29 +42,103 @@ class StockController extends Controller
      */
     public function index(Request $request)
     {
-        $tenantId = auth()->user()->tenant_id;
+        $user = auth()->user();
+        $tenantId = $user->tenant_id;
         $outletId = $request->query('outlet_id');
         
-        $stocks = \App\Modules\Inventory\Models\Stock::with(['item', 'variant', 'outlet'])
-            ->where('tenant_id', $tenantId);
+        // 1. Get all active items for this tenant
+        $items = \App\Modules\MasterData\Models\Item::with(['variants'])
+            ->where('tenant_id', $tenantId)
+            ->where('is_active', true)
+            ->get();
 
-        if ($outletId) {
-            $stocks->where('outlet_id', $outletId);
+        // 2. Get stock records for the specific outlet (or all if null)
+        $stockQuery = \App\Modules\Inventory\Models\Stock::where('tenant_id', $tenantId);
+        if ($outletId && $outletId !== 'null' && $outletId !== 'undefined') {
+            $stockQuery->where('outlet_id', $outletId);
+        }
+        
+        $stocks = $stockQuery->get()->groupBy(function($s) {
+            $variantPart = 'base';
+            if ($s->item_variant_id) {
+                $variantPart = $s->item_variant_id;
+            }
+            return $s->item_id . '_' . $variantPart;
+        });
+
+        // 3. Map items to include their stock levels
+        $results = [];
+        foreach ($items as $item) {
+            if ($item->variants->isNotEmpty()) {
+                foreach ($item->variants as $variant) {
+                    $key = $item->id . '_' . $variant->id;
+                    $stock = $stocks->has($key) ? $stocks->get($key)->first() : null;
+                    
+                    $finalSku = $item->sku;
+                    if ($variant->sku) {
+                        $finalSku = $variant->sku;
+                    }
+
+                    $finalOutletId = null;
+                    if ($outletId) {
+                        $finalOutletId = $outletId;
+                    } elseif ($stock) {
+                        $finalOutletId = $stock->outlet_id;
+                    }
+
+                    $finalQuantity = 0.0;
+                    if ($stock) {
+                        $finalQuantity = (float)$stock->quantity;
+                    }
+
+                    $res = [
+                        'id' => $stock ? $stock->id : null,
+                        'outlet_id' => $finalOutletId,
+                        'item_id' => $item->id,
+                        'item_name' => $item->name,
+                        'category_id' => $item->category_id,
+                        'item_variant_id' => $variant->id,
+                        'variant_name' => $variant->name,
+                        'item_sku' => $finalSku,
+                        'quantity' => $finalQuantity
+                    ];
+                    $results[] = $res;
+                }
+            } else {
+                $key = $item->id . '_base';
+                $stock = $stocks->has($key) ? $stocks->get($key)->first() : null;
+
+                $finalOutletId = null;
+                if ($outletId) {
+                    $finalOutletId = $outletId;
+                } elseif ($stock) {
+                    $finalOutletId = $stock->outlet_id;
+                }
+
+                $finalQuantity = 0.0;
+                if ($stock) {
+                    $finalQuantity = (float)$stock->quantity;
+                }
+
+                $res = [
+                    'id' => $stock ? $stock->id : null,
+                    'outlet_id' => $finalOutletId,
+                    'item_id' => $item->id,
+                    'item_name' => $item->name,
+                    'category_id' => $item->category_id,
+                    'item_variant_id' => null,
+                    'variant_name' => null,
+                    'item_sku' => $item->sku,
+                    'quantity' => $finalQuantity
+                ];
+                $results[] = $res;
+            }
         }
 
-        $results = $stocks->get()->map(function ($stock) {
-            return [
-                'id' => $stock->id,
-                'outlet_id' => $stock->outlet_id,
-                'outlet_name' => $stock->outlet->name,
-                'item_id' => $stock->item_id,
-                'item_name' => $stock->item->name,
-                'item_variant_id' => $stock->item_variant_id,
-                'variant_name' => $stock->variant?->name,
-                'item_sku' => $stock->item->sku,
-                'quantity' => $stock->quantity
-            ];
-        })->sortBy('item_name')->values();
+        // Sort by name
+        usort($results, function($a, $b) {
+            return strcasecmp($a['item_name'], $b['item_name']);
+        });
 
         return response()->json([
             'success' => true,

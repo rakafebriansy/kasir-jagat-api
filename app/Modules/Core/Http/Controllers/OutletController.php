@@ -38,8 +38,8 @@ class OutletController extends Controller
 
             $outletsData = $outlets->map(function($o) {
                 return array_merge($o->toArray(), [
-                    'is_tax_active' => (bool)$o->is_tax_active,
-                    'tax_percentage' => (float)$o->tax_percentage,
+                    'is_tax_active' => $o->is_tax_active ? true : false,
+                    'tax_percentage' => $o->tax_percentage !== null ? (float)$o->tax_percentage : null,
                 ]);
             });
 
