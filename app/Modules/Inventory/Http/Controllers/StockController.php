@@ -130,16 +130,12 @@ class StockController extends Controller
             return strcasecmp($a['item_name'], $b['item_name']);
         });
 
-        $results[0]['quantity'] = 10.0;
-        $results[0]['item_name'] = "!!! TEST STOCK !!!";
-
         $totalQty = array_sum(array_column($results, 'quantity'));
         \Illuminate\Support\Facades\Log::info("Stock Fetch complete", [
             'tenant_id' => $tenantId,
             'outlet_id' => $outletId,
             'results_count' => count($results),
-            'total_quantity' => $totalQty,
-            'first_item_test_qty' => $results[0]['quantity']
+            'total_quantity' => $totalQty
         ]);
 
         return response()->json([
