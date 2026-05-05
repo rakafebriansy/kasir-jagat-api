@@ -102,7 +102,7 @@ class OutletController extends Controller
 
     /**
      * @OA\Put(
-     * path="/api/core/outlets/{outlet}",
+     * path="/api/core/outlets/{id}",
      * summary="Update an outlet",
      * description="Update the name and/or address of an existing outlet belonging to the authenticated tenant.",
      * tags={"Core - Outlet"},
@@ -179,7 +179,7 @@ class OutletController extends Controller
 
     /**
      * @OA\Delete(
-     * path="/api/core/outlets/{outlet}",
+     * path="/api/core/outlets/{id}",
      * summary="Delete an outlet",
      * description="Delete an outlet belonging to the authenticated tenant. Will fail if the outlet has active relations (stocks, inbounds, adjustments, or orders).",
      * tags={"Core - Outlet"},
