@@ -18,12 +18,16 @@ class StockAdjustmentLine extends Model
         'prev_quantity',
         'checked_quantity',
         'variance',
+        'cost_price',
+        'subtotal',
     ];
 
     protected $casts = [
         'prev_quantity' => 'float',
         'checked_quantity' => 'float',
         'variance' => 'float',
+        'cost_price' => 'float',
+        'subtotal' => 'float',
     ];
 
     public function adjustment()

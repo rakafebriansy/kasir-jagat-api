@@ -55,7 +55,33 @@ class ItemSeeder extends Seeder
             ['cat' => $catPersonalCare, 'name' => 'Shampoo Clear Menthol 170ml', 'sku' => 'CLR-MEN-170', 'uom' => $uomLusin, 'price' => 240000, 'variant' => 'Lusin isi 12'],
             ['cat' => $catPersonalCare, 'name' => 'Pasta Gigi Pepsodent 190g', 'sku' => 'PEP-190-DUS', 'uom' => $uomDus, 'price' => 480000, 'variant' => 'Dus isi 48'],
             ['cat' => $catPersonalCare, 'name' => 'Sikat Gigi Formula', 'sku' => 'FRM-SKT-LSN', 'uom' => $uomLusin, 'price' => 45000, 'variant' => 'Lusin'],
-            ['cat' => $catPersonalCare, 'name' => 'Detergen Rinso Anti Noda 700g', 'sku' => 'RNS-700-BAL', 'uom' => $uomBal, 'price' => 210000, 'variant' => 'Bal isi 12']
+            ['cat' => $catPersonalCare, 'name' => 'Detergen Rinso Anti Noda 700g', 'sku' => 'RNS-700-BAL', 'uom' => $uomBal, 'price' => 210000, 'variant' => 'Bal isi 12'],
+            
+            // Multi-variant items
+            [
+                'cat' => $catDrink, 
+                'name' => 'Susu Indomilk 190ml', 
+                'sku' => 'IND-190', 
+                'uom' => $uomPcs, 
+                'price' => 5000, 
+                'variants' => [
+                    ['name' => 'Coklat', 'sku' => 'IND-190-CKT', 'price' => 5200],
+                    ['name' => 'Vanilla', 'sku' => 'IND-190-VNL', 'price' => 5000],
+                    ['name' => 'Strawberry', 'sku' => 'IND-190-STB', 'price' => 5000],
+                ]
+            ],
+            [
+                'cat' => $catBasicGoods, 
+                'name' => 'Beras Rojo Lele', 
+                'sku' => 'BRL', 
+                'uom' => $uomPcs, 
+                'price' => 13000, 
+                'variants' => [
+                    ['name' => '5Kg', 'sku' => 'BRL-5KG-VAR', 'price' => 65000],
+                    ['name' => '10Kg', 'sku' => 'BRL-10KG-VAR', 'price' => 128000],
+                    ['name' => '25Kg', 'sku' => 'BRL-25KG-VAR', 'price' => 310000],
+                ]
+            ],
         ];
 
         foreach ($itemsData as $data) {
@@ -73,18 +99,35 @@ class ItemSeeder extends Seeder
                 ]
             );
 
-            ItemVariant::updateOrCreate(
-                ['sku' => $data['sku']],
-                [
-                    'item_id' => $item->id,
-                    'uom_id' => $data['uom']->id ?? ($uomPcs->id ?? null),
-                    'name' => $data['variant'] ?? 'Default',
-                    'cost_price' => $data['price'] * 0.8,
-                    'selling_price' => $data['price'],
-                    'attributes' => [],
-                    'is_active' => true
-                ]
-            );
+            if (isset($data['variants']) && is_array($data['variants'])) {
+                foreach ($data['variants'] as $vData) {
+                    ItemVariant::updateOrCreate(
+                        ['sku' => $vData['sku']],
+                        [
+                            'item_id' => $item->id,
+                            'uom_id' => $data['uom']->id ?? ($uomPcs->id ?? null),
+                            'name' => $vData['name'],
+                            'cost_price' => $vData['price'] * 0.8,
+                            'selling_price' => $vData['price'],
+                            'attributes' => [],
+                            'is_active' => true
+                        ]
+                    );
+                }
+            } else {
+                ItemVariant::updateOrCreate(
+                    ['sku' => $data['sku']],
+                    [
+                        'item_id' => $item->id,
+                        'uom_id' => $data['uom']->id ?? ($uomPcs->id ?? null),
+                        'name' => $data['variant'] ?? 'Default',
+                        'cost_price' => $data['price'] * 0.8,
+                        'selling_price' => $data['price'],
+                        'attributes' => [],
+                        'is_active' => true
+                    ]
+                );
+            }
         }
     }
 }

@@ -57,6 +57,7 @@ class InboundController extends Controller
             'reference_number' => 'required|string|max:50',
             'inbound_date' => 'required|date',
             'notes' => 'nullable|string',
+            'tax_percentage' => 'nullable|numeric|min:0|max:100',
             'items' => 'required|array|min:1',
             'items.*.item_id' => 'required|uuid|exists:items,id',
             'items.*.item_variant_id' => 'nullable|uuid|exists:item_variants,id',
@@ -67,6 +68,15 @@ class InboundController extends Controller
         try {
             DB::beginTransaction();
 
+            $subtotal = 0;
+            foreach ($validated['items'] as $itemData) {
+                $subtotal += ($itemData['quantity'] * ($itemData['cost_price'] ?? 0));
+            }
+
+            $taxPercentage = $validated['tax_percentage'] ?? 0;
+            $taxAmount = $subtotal * ($taxPercentage / 100);
+            $totalAmount = $subtotal + $taxAmount;
+
             // 1. Create Inbound Header
             $inbound = StockInbound::create([
                 'tenant_id' => $tenantId,
@@ -75,9 +85,12 @@ class InboundController extends Controller
                 'reference_number' => $validated['reference_number'],
                 'inbound_date' => $validated['inbound_date'],
                 'notes' => $validated['notes'] ?? null,
+                'subtotal' => $subtotal,
+                'tax_percentage' => $taxPercentage > 0 ? $taxPercentage : null,
+                'tax_amount' => $taxAmount,
+                'total_amount' => $totalAmount,
             ]);
 
-            $totalAmount = 0;
             foreach ($validated['items'] as $itemData) {
                 // Ensure item_variant_id is resolved to default variant if null
                 $variantId = $itemData['item_variant_id'] ?? null;
@@ -98,8 +111,6 @@ class InboundController extends Controller
                     'quantity' => $itemData['quantity'],
                     'cost_price' => $itemData['cost_price'] ?? null,
                 ]);
-
-                $totalAmount += ($itemData['quantity'] * ($itemData['cost_price'] ?? 0));
 
                 // 3. Update/Create Stock Balance
                 $stock = Stock::firstOrNew([

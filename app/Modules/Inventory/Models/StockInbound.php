@@ -19,6 +19,10 @@ class StockInbound extends Model
         'reference_number',
         'inbound_date',
         'notes',
+        'subtotal',
+        'tax_percentage',
+        'tax_amount',
+        'total_amount',
     ];
 
     public function tenant()

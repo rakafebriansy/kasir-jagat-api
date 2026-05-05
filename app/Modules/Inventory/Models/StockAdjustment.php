@@ -17,6 +17,10 @@ class StockAdjustment extends Model
         'adjustment_date',
         'reason',
         'notes',
+        'subtotal',
+        'tax_percentage',
+        'tax_amount',
+        'total_amount',
     ];
 
     public function tenant()

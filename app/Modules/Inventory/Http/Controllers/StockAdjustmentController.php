@@ -54,10 +54,12 @@ class StockAdjustmentController extends Controller
             'adjustment_date' => 'required|date',
             'reason' => 'nullable|string|max:255',
             'notes' => 'nullable|string',
+            'tax_percentage' => 'nullable|numeric|min:0|max:100',
             'items' => 'required|array|min:1',
             'items.*.item_id' => 'required|uuid|exists:items,id',
             'items.*.item_variant_id' => 'nullable|uuid|exists:item_variants,id',
             'items.*.checked_quantity' => 'required|numeric|min:0',
+            'items.*.cost_price' => 'nullable|numeric|min:0',
         ]);
 
         try {
@@ -71,6 +73,7 @@ class StockAdjustmentController extends Controller
                 'notes' => $validated['notes'] ?? null,
             ]);
 
+            $subtotal = 0;
             foreach ($validated['items'] as $itemData) {
                 // Ensure item_variant_id is resolved to default variant if null
                 $variantId = $itemData['item_variant_id'] ?? null;
@@ -94,6 +97,8 @@ class StockAdjustmentController extends Controller
                 $prevQuantity = $stock->exists ? $stock->quantity : 0;
                 $checkedQuantity = $itemData['checked_quantity'];
                 $variance = $checkedQuantity - $prevQuantity;
+                $costPrice = $itemData['cost_price'] ?? 0;
+                $lineSubtotal = $variance * $costPrice;
 
                 // Create Adjustment Line
                 StockAdjustmentLine::create([
@@ -103,7 +108,11 @@ class StockAdjustmentController extends Controller
                     'prev_quantity' => $prevQuantity,
                     'checked_quantity' => $checkedQuantity,
                     'variance' => $variance,
+                    'cost_price' => $costPrice,
+                    'subtotal' => $lineSubtotal,
                 ]);
+
+                $subtotal += abs($lineSubtotal); // Using abs for net value of changes
 
                 // Update Stock Balance
                 $stock->quantity = $checkedQuantity;
@@ -123,6 +132,17 @@ class StockAdjustmentController extends Controller
                     ]);
                 }
             }
+
+            $taxPercentage = $validated['tax_percentage'] ?? 0;
+            $taxAmount = $subtotal * ($taxPercentage / 100);
+            $totalAmount = $subtotal + $taxAmount;
+
+            $adjustment->update([
+                'subtotal' => $subtotal,
+                'tax_percentage' => $taxPercentage > 0 ? $taxPercentage : null,
+                'tax_amount' => $taxAmount,
+                'total_amount' => $totalAmount,
+            ]);
 
             DB::commit();
 

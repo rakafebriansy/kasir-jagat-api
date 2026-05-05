@@ -16,6 +16,10 @@ return new class extends Migration
             $table->string('reference_number')->index();
             $table->date('inbound_date');
             $table->text('notes')->nullable();
+            $table->decimal('subtotal', 15, 2)->default(0);
+            $table->decimal('tax_percentage', 5, 2)->nullable();
+            $table->decimal('tax_amount', 15, 2)->default(0);
+            $table->decimal('total_amount', 15, 2)->default(0);
             $table->timestamps();
         });
     }
