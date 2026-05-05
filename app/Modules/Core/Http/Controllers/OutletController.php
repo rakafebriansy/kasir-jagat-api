@@ -169,7 +169,11 @@ class OutletController extends Controller
 
         return response()->json([
             'message' => 'Outlet berhasil diperbarui',
-            'data'    => $outlet->fresh(),
+            'data'    => array_merge($outlet->fresh()->toArray(), [
+                'print_header' => $outlet->print_header,
+                'print_phone' => $outlet->print_phone,
+                'print_footer' => $outlet->print_footer,
+            ]),
         ]);
     }
 
