@@ -32,7 +32,7 @@ class PricelistController extends Controller
     {
         $tenantId = auth()->user()->tenant_id;
         $pricelists = Pricelist::where('tenant_id', $tenantId)
-            ->with(['items', 'customers'])
+            ->with(['items.item', 'items.variant', 'customers'])
             ->orderBy('name', 'asc')
             ->get();
 

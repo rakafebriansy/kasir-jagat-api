@@ -223,6 +223,7 @@ class SalesOrderController extends Controller
             if ($order->payment_status !== 'paid' && $order->customer_id) {
                 \App\Modules\Report\Models\AccountReceivable::create([
                     'tenant_id' => $tenantId,
+                    'outlet_id' => $validated['outlet_id'],
                     'customer_id' => $order->customer_id,
                     'source_type' => 'sales_order',
                     'source_id' => $order->id,
