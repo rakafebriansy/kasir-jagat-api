@@ -134,7 +134,9 @@ class SalesOrderController extends Controller
             'items.*.price_unit' => 'required|numeric|min:0',
             'items.*.discount_amount' => 'numeric|min:0',
             'cash_amount' => 'nullable|numeric|min:0',
-            'change_amount' => 'nullable|numeric|min:0'
+            'change_amount' => 'nullable|numeric|min:0',
+            'payment_method' => 'nullable|string',
+            'amount_paid' => 'nullable|numeric|min:0',
         ]);
 
         if ($user->role === 'employee') {
@@ -209,10 +211,28 @@ class SalesOrderController extends Controller
                 'total_amount' => $totalAmount,
                 'cash_amount' => $validated['cash_amount'] ?? null,
                 'change_amount' => $validated['change_amount'] ?? null,
-                'payment_status' => 'unpaid',
+                'payment_status' => ($validated['amount_paid'] ?? 0) < $totalAmount 
+                    ? (($validated['amount_paid'] ?? 0) > 0 ? 'partial' : 'unpaid') 
+                    : 'paid',
                 'order_status' => 'confirmed',
-                'source' => 'manual'
+                'source' => 'manual',
+                'payment_method' => $validated['payment_method'] ?? 'cash'
             ]);
+
+            // Create Receivable if not fully paid and customer is identified
+            if ($order->payment_status !== 'paid' && $order->customer_id) {
+                \App\Modules\Report\Models\AccountReceivable::create([
+                    'tenant_id' => $tenantId,
+                    'customer_id' => $order->customer_id,
+                    'source_type' => 'sales_order',
+                    'source_id' => $order->id,
+                    'reference_number' => $order->order_number,
+                    'total_amount' => $totalAmount,
+                    'amount_due' => $totalAmount - ($validated['amount_paid'] ?? 0),
+                    'status' => $order->payment_status,
+                    'due_date' => now()->addDays(30),
+                ]);
+            }
 
             foreach ($validated['items'] as $itemData) {
                 // Ensure item_variant_id is resolved to default variant if null

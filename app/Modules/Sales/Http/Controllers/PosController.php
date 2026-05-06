@@ -137,6 +137,10 @@ class PosController extends Controller
             $cashAmount = $validated['cash_amount'] ?? ($validated['payment_method'] === 'cash' ? $validated['amount_paid'] : null);
             $changeAmount = $validated['change_amount'] ?? ($validated['payment_method'] === 'cash' ? max(0, $validated['amount_paid'] - $totalAmount) : null);
             
+            $paymentStatus = $validated['amount_paid'] < $totalAmount 
+                ? ($validated['amount_paid'] > 0 ? 'partial' : 'unpaid') 
+                : 'paid';
+
             // Create Sales Order
             $order = SalesOrder::create([
                 'tenant_id' => $tenantId,
@@ -151,11 +155,26 @@ class PosController extends Controller
                 'total_amount' => $totalAmount,
                 'cash_amount' => $cashAmount,
                 'change_amount' => $changeAmount,
-                'payment_status' => 'paid',
+                'payment_status' => $paymentStatus,
                 'order_status' => 'confirmed',
                 'source' => 'pos',
                 'payment_method' => $validated['payment_method'],
             ]);
+
+            // Create Receivable if not fully paid and customer is identified
+            if ($paymentStatus !== 'paid' && $order->customer_id) {
+                \App\Modules\Report\Models\AccountReceivable::create([
+                    'tenant_id' => $tenantId,
+                    'customer_id' => $order->customer_id,
+                    'source_type' => 'sales_order',
+                    'source_id' => $order->id,
+                    'reference_number' => $order->order_number,
+                    'total_amount' => $totalAmount,
+                    'amount_due' => $totalAmount - $validated['amount_paid'],
+                    'status' => $paymentStatus,
+                    'due_date' => now()->addDays(30),
+                ]);
+            }
 
             // Create Outbound
             $outbound = \App\Modules\Inventory\Models\StockOutbound::create([

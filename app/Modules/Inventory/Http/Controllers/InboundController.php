@@ -63,6 +63,7 @@ class InboundController extends Controller
             'items.*.item_variant_id' => 'required|uuid|exists:item_variants,id',
             'items.*.quantity' => 'required|numeric|gt:0',
             'items.*.cost_price' => 'nullable|numeric|min:0',
+            'amount_paid' => 'nullable|numeric|min:0',
         ]);
 
         try {
@@ -128,8 +129,11 @@ class InboundController extends Controller
                 ]);
             }
 
-            // [NEW] Record debt if supplier is present
-            \App\Modules\Report\Services\ReportService::recordInboundDebt($inbound, $totalAmount);
+            // [NEW] Record debt if supplier is present and there's a remaining balance
+            $amountPaid = $validated['amount_paid'] ?? 0;
+            if ($totalAmount > $amountPaid) {
+                \App\Modules\Report\Services\ReportService::recordInboundDebt($inbound, $totalAmount, $amountPaid);
+            }
 
             DB::commit();
 
