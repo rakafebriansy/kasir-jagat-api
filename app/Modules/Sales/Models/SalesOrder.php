@@ -62,6 +62,7 @@ class SalesOrder extends Model
         'order_status',
         'source',
         'payment_method',
+        'notes',
     ];
 
     protected $casts = [
@@ -111,5 +112,11 @@ class SalesOrder extends Model
     public function pricelist()
     {
         return $this->belongsTo(\App\Modules\Sales\Models\Pricelist::class);
+    }
+
+    public function receivable()
+    {
+        return $this->hasOne(\App\Modules\Report\Models\AccountReceivable::class, 'source_id')
+            ->where('source_type', 'sales_order');
     }
 }

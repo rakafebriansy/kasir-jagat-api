@@ -36,6 +36,9 @@ class ReportService
     {
         if (!$order->customer_id || $order->payment_status === 'paid') return;
 
+        // Hitung amount_paid dari payments
+        $amountPaid = $order->payments()->sum('amount') ?? 0;
+
         AccountReceivable::create([
             'tenant_id' => $order->tenant_id,
             'outlet_id' => $order->outlet_id,
@@ -44,7 +47,7 @@ class ReportService
             'source_id' => $order->id,
             'reference_number' => $order->order_number,
             'total_amount' => $order->total_amount,
-            'amount_due' => $order->total_amount,
+            'amount_due' => $order->total_amount - $amountPaid,
             'status' => $order->payment_status === 'partial' ? 'partial' : 'unpaid',
             'due_date' => now()->addDays(14), // Default 14 days for retail credit
         ]);

@@ -32,7 +32,7 @@ class SalesOrderController extends Controller
         $outletId = $request->query('outlet_id');
         $limit = $request->query('limit') ?? $request->query('per_page') ?? 20;
 
-        $query = SalesOrder::with(['lines.item', 'lines.variant', 'customer', 'user', 'outlet'])
+        $query = SalesOrder::with(['lines.item', 'lines.variant', 'customer', 'user', 'outlet', 'receivable'])
             ->where('tenant_id', $tenantId);
 
         // Filter by role-based access
@@ -137,6 +137,7 @@ class SalesOrderController extends Controller
             'change_amount' => 'nullable|numeric|min:0',
             'payment_method' => 'nullable|string',
             'amount_paid' => 'nullable|numeric|min:0',
+            'notes' => 'nullable|string|max:500',
         ]);
 
         if ($user->role === 'employee') {
@@ -180,11 +181,16 @@ class SalesOrderController extends Controller
 
                 // Override harga dengan pricelist jika ada
                 if (!empty($validated['pricelist_id'])) {
+                    $variantId = $item['item_variant_id'] ?? null;
+                    if (!$variantId) {
+                        $variantId = DB::table('item_variants')
+                            ->where('item_id', $item['item_id'])
+                            ->value('id');
+                    }
+
                     $plItem = \App\Modules\Sales\Models\PricelistItem::where('pricelist_id', $validated['pricelist_id'])
                         ->where('item_id', $item['item_id'])
-                        ->when($item['item_variant_id'] ?? null, function ($q, $variantId) {
-                            $q->where('item_variant_id', $variantId);
-                        })
+                        ->where('item_variant_id', $variantId)
                         ->first();
 
                     if ($plItem) {
@@ -216,24 +222,11 @@ class SalesOrderController extends Controller
                     : 'paid',
                 'order_status' => 'confirmed',
                 'source' => 'b2b',
-                'payment_method' => $validated['payment_method'] ?? 'cash'
+                'payment_method' => $validated['payment_method'] ?? 'cash',
+                'notes' => $validated['notes'] ?? null,
             ]);
 
-            // Create Receivable if not fully paid and customer is identified
-            if ($order->payment_status !== 'paid' && $order->customer_id) {
-                \App\Modules\Report\Models\AccountReceivable::create([
-                    'tenant_id' => $tenantId,
-                    'outlet_id' => $validated['outlet_id'],
-                    'customer_id' => $order->customer_id,
-                    'source_type' => 'sales_order',
-                    'source_id' => $order->id,
-                    'reference_number' => $order->order_number,
-                    'total_amount' => $totalAmount,
-                    'amount_due' => $totalAmount - ($validated['amount_paid'] ?? 0),
-                    'status' => $order->payment_status,
-                    'due_date' => now()->addDays(30),
-                ]);
-            }
+
 
             foreach ($validated['items'] as $itemData) {
                 // Ensure item_variant_id is resolved to default variant if null

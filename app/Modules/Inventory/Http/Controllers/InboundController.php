@@ -64,6 +64,7 @@ class InboundController extends Controller
             'items.*.quantity' => 'required|numeric|gt:0',
             'items.*.cost_price' => 'nullable|numeric|min:0',
             'amount_paid' => 'nullable|numeric|min:0',
+            'is_debt' => 'nullable|boolean',
         ]);
 
         try {
@@ -129,9 +130,9 @@ class InboundController extends Controller
                 ]);
             }
 
-            // [NEW] Record debt if supplier is present and there's a remaining balance
+            // [NEW] Record debt if supplier is present, there's a remaining balance, and is_debt is true
             $amountPaid = $validated['amount_paid'] ?? 0;
-            if ($totalAmount > $amountPaid) {
+            if ($totalAmount > $amountPaid && ($validated['is_debt'] ?? false)) {
                 \App\Modules\Report\Services\ReportService::recordInboundDebt($inbound, $totalAmount, $amountPaid);
             }
 
