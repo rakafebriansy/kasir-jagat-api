@@ -72,6 +72,7 @@ class PayableReceivableTest extends TestCase
 
         $this->assertDatabaseHas('account_receivables', [
             'tenant_id' => $this->tenant->id,
+            'outlet_id' => $this->outlet->id,
             'customer_id' => $this->customer->id,
             'source_id' => $order->id,
             'amount_due' => 200000,
@@ -146,6 +147,7 @@ class PayableReceivableTest extends TestCase
 
         $this->assertDatabaseHas('account_payables', [
             'tenant_id' => $this->tenant->id,
+            'outlet_id' => $this->outlet->id,
             'supplier_id' => $supplier->id,
             'source_id' => $inbound->id,
             'total_amount' => 500000,
@@ -163,6 +165,7 @@ class PayableReceivableTest extends TestCase
 
         $payable = AccountPayable::create([
             'tenant_id' => $this->tenant->id,
+            'outlet_id' => $this->outlet->id,
             'supplier_id' => $supplier->id,
             'source_type' => 'inbound',
             'source_id' => \Illuminate\Support\Str::uuid(),
