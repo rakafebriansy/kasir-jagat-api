@@ -34,10 +34,12 @@ class DashboardController extends Controller
         }
 
         if ($dateFrom) {
-            $baseQuery->whereDate('datetime', '>=', $dateFrom);
+            $start = \Carbon\Carbon::parse($dateFrom, 'Asia/Jakarta')->startOfDay()->setTimezone('UTC');
+            $baseQuery->where('datetime', '>=', $start);
         }
         if ($dateTo) {
-            $baseQuery->whereDate('datetime', '<=', $dateTo);
+            $end = \Carbon\Carbon::parse($dateTo, 'Asia/Jakarta')->endOfDay()->setTimezone('UTC');
+            $baseQuery->where('datetime', '<=', $end);
         }
 
         // 1. Total Revenue & Transactions
@@ -63,10 +65,12 @@ class DashboardController extends Controller
             $profitQuery->where('sales_orders.outlet_id', $outletId);
         }
         if ($dateFrom) {
-            $profitQuery->whereDate('sales_orders.datetime', '>=', $dateFrom);
+            $start = \Carbon\Carbon::parse($dateFrom, 'Asia/Jakarta')->startOfDay()->setTimezone('UTC');
+            $profitQuery->where('sales_orders.datetime', '>=', $start);
         }
         if ($dateTo) {
-            $profitQuery->whereDate('sales_orders.datetime', '<=', $dateTo);
+            $end = \Carbon\Carbon::parse($dateTo, 'Asia/Jakarta')->endOfDay()->setTimezone('UTC');
+            $profitQuery->where('sales_orders.datetime', '<=', $end);
         }
 
         $profitData = $profitQuery->select([
@@ -86,10 +90,12 @@ class DashboardController extends Controller
             $bestSellersQuery->where('sales_orders.outlet_id', $outletId);
         }
         if ($dateFrom) {
-            $bestSellersQuery->whereDate('sales_orders.datetime', '>=', $dateFrom);
+            $start = \Carbon\Carbon::parse($dateFrom, 'Asia/Jakarta')->startOfDay()->setTimezone('UTC');
+            $bestSellersQuery->where('sales_orders.datetime', '>=', $start);
         }
         if ($dateTo) {
-            $bestSellersQuery->whereDate('sales_orders.datetime', '<=', $dateTo);
+            $end = \Carbon\Carbon::parse($dateTo, 'Asia/Jakarta')->endOfDay()->setTimezone('UTC');
+            $bestSellersQuery->where('sales_orders.datetime', '<=', $end);
         }
 
         $bestSellers = $bestSellersQuery->select('items.name', DB::raw('SUM(sales_order_lines.quantity) as total_qty'))

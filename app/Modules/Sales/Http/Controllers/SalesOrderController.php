@@ -58,11 +58,13 @@ class SalesOrderController extends Controller
         }
 
         if ($startDate) {
-            $query->whereDate('datetime', '>=', $startDate);
+            $start = \Carbon\Carbon::parse($startDate, 'Asia/Jakarta')->startOfDay()->setTimezone('UTC');
+            $query->where('datetime', '>=', $start);
         }
         
         if ($endDate) {
-            $query->whereDate('datetime', '<=', $endDate);
+            $end = \Carbon\Carbon::parse($endDate, 'Asia/Jakarta')->endOfDay()->setTimezone('UTC');
+            $query->where('datetime', '<=', $end);
         }
 
         $orders = $query->orderBy('datetime', 'desc')->paginate($limit);
