@@ -26,6 +26,7 @@ return new class extends Migration
             $table->enum('payment_status', ['unpaid', 'partial', 'paid'])->default('unpaid');
             $table->enum('order_status', ['draft', 'confirmed', 'cancelled', 'cancellation_requested'])->default('draft');
             $table->enum('source', ['pos', 'manual'])->default('pos');
+            $table->string('payment_method')->nullable();
             $table->timestamps();
         });
     }

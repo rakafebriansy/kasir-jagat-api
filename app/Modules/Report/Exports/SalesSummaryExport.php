@@ -19,13 +19,12 @@ class SalesSummaryExport implements FromCollection, WithHeadings, WithMapping
     {
         return [
             'No Pesanan',
-            'Tanggal',
+            'Waktu',
             'Pelanggan',
             'Subtotal',
             'Diskon',
             'Biaya Tambahan',
             'Total',
-            'Status Pembayaran',
             'Status Pesanan',
         ];
     }
@@ -41,13 +40,12 @@ class SalesSummaryExport implements FromCollection, WithHeadings, WithMapping
 
         return [
             $item->order_number,
-            $item->date,
+            \Carbon\Carbon::parse($item->datetime)->format('d/m/Y H:i'),
             $item->customer?->name ?? 'Umum',
             $item->subtotal,
             $item->discount_amount,
             $additionalTotal,
             $item->total_amount,
-            $item->payment_status,
             $item->order_status,
         ];
     }

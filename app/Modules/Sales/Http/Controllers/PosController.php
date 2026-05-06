@@ -153,7 +153,8 @@ class PosController extends Controller
                 'change_amount' => $changeAmount,
                 'payment_status' => 'paid',
                 'order_status' => 'confirmed',
-                'source' => 'pos'
+                'source' => 'pos',
+                'payment_method' => $validated['payment_method'],
             ]);
 
             // Create Outbound

@@ -61,6 +61,7 @@ class SalesOrder extends Model
         'payment_status',
         'order_status',
         'source',
+        'payment_method',
     ];
 
     protected $casts = [

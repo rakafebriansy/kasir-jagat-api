@@ -36,7 +36,7 @@
                 <tr>
                     <td>{{ $index + 1 }}</td>
                     <td>{{ $item->order_number }}</td>
-                    <td>{{ $item->date }}</td>
+                    <td>{{ \Carbon\Carbon::parse($item->datetime)->format('d/m/Y H:i') }}</td>
                     <td>{{ $item->customer?->name ?? 'Umum' }}</td>
                     <td>{{ number_format($item->subtotal, 0, ',', '.') }}</td>
                     <td>{{ number_format($item->discount_amount, 0, ',', '.') }}</td>
@@ -55,7 +55,7 @@
     </table>
 
     <div class="footer">
-        Dicetak pada: {{ now()->format('d/m/Y H:i:s') }}
+        Dicetak pada: {{ now()->timezone('Asia/Jakarta')->format('d/m/Y H:i:s') }}
     </div>
 </body>
 </html>
