@@ -69,7 +69,7 @@ class ReportSeeder extends Seeder
             AccountReceivable::create([
                 'tenant_id' => $tenant->id,
                 'customer_id' => $customer->id,
-                'source_type' => 'manual',
+                'source_type' => 'b2b',
                 'source_id' => null,
                 'reference_number' => 'MANUAL-AR-' . time(),
                 'total_amount' => 500000,
@@ -84,7 +84,7 @@ class ReportSeeder extends Seeder
             \App\Modules\Report\Models\AccountPayable::create([
                 'tenant_id' => $tenant->id,
                 'supplier_id' => $supplier->id,
-                'source_type' => 'manual',
+                'source_type' => 'b2b',
                 'source_id' => null,
                 'reference_number' => 'MANUAL-AP-' . time(),
                 'total_amount' => 1000000,

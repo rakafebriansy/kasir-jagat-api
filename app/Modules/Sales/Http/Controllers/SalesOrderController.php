@@ -215,7 +215,7 @@ class SalesOrderController extends Controller
                     ? (($validated['amount_paid'] ?? 0) > 0 ? 'partial' : 'unpaid') 
                     : 'paid',
                 'order_status' => 'confirmed',
-                'source' => 'manual',
+                'source' => 'b2b',
                 'payment_method' => $validated['payment_method'] ?? 'cash'
             ]);
 

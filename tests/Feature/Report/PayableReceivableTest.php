@@ -64,7 +64,7 @@ class PayableReceivableTest extends TestCase
             'total_amount' => 200000,
             'payment_status' => 'unpaid',
             'order_status' => 'confirmed',
-            'source' => 'manual'
+            'source' => 'b2b'
         ]);
 
         // Explicit call to simulate integration logic in controller
@@ -92,7 +92,7 @@ class PayableReceivableTest extends TestCase
             'total_amount' => 100000,
             'payment_status' => 'unpaid',
             'order_status' => 'confirmed',
-            'source' => 'manual'
+            'source' => 'b2b'
         ]);
 
         ReportService::recordSalesCredit($order);
@@ -196,7 +196,7 @@ class PayableReceivableTest extends TestCase
             'total_amount' => 100000,
             'payment_status' => 'unpaid',
             'order_status' => 'confirmed',
-            'source' => 'manual'
+            'source' => 'b2b'
         ]);
 
         ReportService::recordSalesCredit($order);

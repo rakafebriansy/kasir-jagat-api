@@ -414,7 +414,7 @@ class PayableReceivableController extends Controller
             $receivable = AccountReceivable::create([
                 'tenant_id' => $tenantId,
                 'customer_id' => $validated['customer_id'],
-                'source_type' => 'manual',
+                'source_type' => 'b2b',
                 'source_id' => null,
                 'reference_number' => $validated['reference_number'] ?? 'MANUAL-' . time(),
                 'total_amount' => $validated['total_amount'],
@@ -543,7 +543,7 @@ class PayableReceivableController extends Controller
             $payable = AccountPayable::create([
                 'tenant_id' => $tenantId,
                 'supplier_id' => $validated['supplier_id'],
-                'source_type' => 'manual',
+                'source_type' => 'b2b',
                 'source_id' => null,
                 'reference_number' => $validated['reference_number'] ?? 'MANUAL-' . time(),
                 'total_amount' => $validated['total_amount'],

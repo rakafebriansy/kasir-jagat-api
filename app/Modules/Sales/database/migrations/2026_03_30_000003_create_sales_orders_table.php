@@ -25,7 +25,7 @@ return new class extends Migration
             $table->decimal('change_amount', 15, 2)->nullable();
             $table->enum('payment_status', ['unpaid', 'partial', 'paid'])->default('unpaid');
             $table->enum('order_status', ['draft', 'confirmed', 'cancelled', 'cancellation_requested'])->default('draft');
-            $table->enum('source', ['pos', 'manual'])->default('pos');
+            $table->enum('source', ['pos', 'b2b'])->default('pos');
             $table->string('payment_method')->nullable();
             $table->timestamps();
         });
