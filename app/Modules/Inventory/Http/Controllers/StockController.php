@@ -219,8 +219,8 @@ class StockController extends Controller
             $query->where('stock_histories.outlet_id', $outletId);
         }
 
-        if ($variantId) {
-            $query->where('stock_histories.item_variant_id', $variantId);
+        if ($request->has('item_variant_id')) {
+            $query->where('stock_histories.item_variant_id', $request->query('item_variant_id'));
         }
 
         $history = $query->paginate($limit);
