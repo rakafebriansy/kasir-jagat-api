@@ -16,6 +16,9 @@ class ReportSeeder extends Seeder
         $tenant = Tenant::where('name', 'PT Grosir Nusantara')->first();
         if (!$tenant) return;
 
+        $outlet = \App\Modules\Core\Models\Outlet::where('tenant_id', $tenant->id)->first();
+        if (!$outlet) return;
+
         $customer = Customer::where('tenant_id', $tenant->id)->first();
         if (!$customer) return;
 
@@ -31,6 +34,7 @@ class ReportSeeder extends Seeder
                 ['source_id' => $order->id],
                 [
                     'tenant_id' => $tenant->id,
+                    'outlet_id' => $order->outlet_id ?? $outlet->id,
                     'customer_id' => $order->customer_id ?? $customer->id,
                     'source_type' => 'sales_order',
                     'reference_number' => $order->order_number,
@@ -68,6 +72,7 @@ class ReportSeeder extends Seeder
         if ($customer) {
             AccountReceivable::create([
                 'tenant_id' => $tenant->id,
+                'outlet_id' => $outlet->id,
                 'customer_id' => $customer->id,
                 'source_type' => 'b2b',
                 'source_id' => null,
@@ -83,6 +88,7 @@ class ReportSeeder extends Seeder
         if ($supplier) {
             \App\Modules\Report\Models\AccountPayable::create([
                 'tenant_id' => $tenant->id,
+                'outlet_id' => $outlet->id,
                 'supplier_id' => $supplier->id,
                 'source_type' => 'b2b',
                 'source_id' => null,
