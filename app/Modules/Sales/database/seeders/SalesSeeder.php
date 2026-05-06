@@ -49,24 +49,28 @@ class SalesSeeder extends Seeder
             ]);
         }
 
-        // 2. Seed 20 POS Transactions
-        for ($i = 1; $i <= 20; $i++) {
+        // 2. Seed 30 Transactions with varied payment methods
+        for ($i = 1; $i <= 30; $i++) {
             $randomVariants = $variants->random(rand(1, 3));
             $subtotal = 0;
+            
+            // Variasi metode pembayaran
+            $method = ['cash', 'cash', 'qris', 'transfer', 'tempo'][rand(0, 4)];
+            $isPaid = $method !== 'tempo';
             
             $order = SalesOrder::create([
                 'tenant_id' => $tenant->id,
                 'outlet_id' => $outlet->id,
                 'customer_id' => $customer?->id,
                 'user_id' => $user->id,
-                'order_number' => 'POS/' . date('Ymd') . '/' . strtoupper(Str::random(6)),
+                'order_number' => ($method === 'tempo' ? 'B2B/' : 'POS/') . date('Ymd') . '/' . strtoupper(Str::random(6)),
                 'datetime' => now()->subHours(rand(1, 48)),
                 'subtotal' => 0,
                 'discount_amount' => 0,
                 'total_amount' => 0,
-                'payment_status' => 'paid',
+                'payment_status' => $isPaid ? 'paid' : 'unpaid',
                 'order_status' => 'confirmed',
-                'source' => 'pos'
+                'source' => $method === 'tempo' ? 'b2b' : 'pos'
             ]);
 
             foreach ($randomVariants as $variant) {
@@ -103,23 +107,43 @@ class SalesSeeder extends Seeder
                 ]);
             }
 
-            $cashAmount = ceil($subtotal / 50000) * 50000;
-            if ($cashAmount < $subtotal) $cashAmount += 50000;
-            
             $order->update([
                 'subtotal' => $subtotal,
                 'total_amount' => $subtotal,
-                'cash_amount' => $cashAmount,
-                'change_amount' => $cashAmount - $subtotal
             ]);
 
-            Payment::create([
-                'tenant_id' => $tenant->id,
-                'sales_order_id' => $order->id,
-                'payment_method' => 'cash',
-                'amount' => $subtotal,
-                'payment_date' => $order->datetime
-            ]);
+            if ($method === 'cash') {
+                $cashAmount = ceil($subtotal / 50000) * 50000;
+                if ($cashAmount < $subtotal) $cashAmount += 50000;
+                $order->update([
+                    'cash_amount' => $cashAmount,
+                    'change_amount' => $cashAmount - $subtotal
+                ]);
+            }
+
+            if ($isPaid) {
+                Payment::create([
+                    'tenant_id' => $tenant->id,
+                    'sales_order_id' => $order->id,
+                    'payment_method' => $method,
+                    'amount' => $subtotal,
+                    'payment_date' => $order->datetime
+                ]);
+            } else {
+                // Create Receivable for tempo
+                \App\Modules\Sales\Models\AccountReceivable::create([
+                    'tenant_id' => $tenant->id,
+                    'outlet_id' => $outlet->id,
+                    'customer_id' => $customer->id,
+                    'source_type' => 'sales_order',
+                    'source_id' => $order->id,
+                    'reference_number' => $order->order_number,
+                    'total_amount' => $subtotal,
+                    'amount_due' => $subtotal,
+                    'status' => 'unpaid',
+                    'due_date' => now()->addDays(30)
+                ]);
+            }
         }
     }
 }
