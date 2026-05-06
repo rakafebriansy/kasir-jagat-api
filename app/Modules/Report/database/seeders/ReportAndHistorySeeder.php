@@ -135,6 +135,7 @@ class ReportAndHistorySeeder extends Seeder
                     // Create AR
                     AccountReceivable::create([
                         'tenant_id' => $tenant->id,
+                        'outlet_id' => $outlet->id,
                         'customer_id' => $customer->id,
                         'source_type' => 'sales_order',
                         'source_id' => $order->id,
@@ -168,6 +169,7 @@ class ReportAndHistorySeeder extends Seeder
 
                     $payable = AccountPayable::create([
                         'tenant_id' => $tenant->id,
+                        'outlet_id' => $outlet->id,
                         'supplier_id' => $inbound->supplier_id ?? ($suppliers->isNotEmpty() ? $suppliers->random()->id : null),
                         'source_type' => 'inbound',
                         'source_id' => $inbound->id,
