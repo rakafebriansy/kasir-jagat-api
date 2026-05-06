@@ -51,7 +51,6 @@ class SalesOrder extends Model
         'pricelist_id',
         'user_id',
         'order_number',
-        'datetime',
         'subtotal',
         'discount_amount',
         'additional_charges',

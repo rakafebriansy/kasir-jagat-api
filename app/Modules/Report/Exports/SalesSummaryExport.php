@@ -40,7 +40,7 @@ class SalesSummaryExport implements FromCollection, WithHeadings, WithMapping
 
         return [
             $item->order_number,
-            \Carbon\Carbon::parse($item->datetime)->format('d/m/Y H:i'),
+            \Carbon\Carbon::parse($item->created_at)->format('d/m/Y H:i'),
             $item->customer?->name ?? 'Umum',
             $item->subtotal,
             $item->discount_amount,

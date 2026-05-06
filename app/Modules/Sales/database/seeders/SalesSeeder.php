@@ -64,7 +64,7 @@ class SalesSeeder extends Seeder
                 'customer_id' => $customer?->id,
                 'user_id' => $user->id,
                 'order_number' => ($method === 'tempo' ? 'B2B/' : 'POS/') . date('Ymd') . '/' . strtoupper(Str::random(6)),
-                'datetime' => now()->subHours(rand(1, 48)),
+                'created_at' => now()->subHours(rand(1, 48)),
                 'subtotal' => 0,
                 'discount_amount' => 0,
                 'total_amount' => 0,
@@ -103,7 +103,7 @@ class SalesSeeder extends Seeder
                     'quantity_change' => -$qty,
                     'reference_type' => 'sales',
                     'reference_id' => $order->id,
-                    'date' => $order->datetime,
+                    'date' => $order->created_at,
                 ]);
             }
 
@@ -127,7 +127,7 @@ class SalesSeeder extends Seeder
                     'sales_order_id' => $order->id,
                     'payment_method' => $method,
                     'amount' => $subtotal,
-                    'payment_date' => $order->datetime
+                    'payment_date' => $order->created_at
                 ]);
             } else {
                 // Create Receivable for tempo

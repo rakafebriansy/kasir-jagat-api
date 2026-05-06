@@ -59,15 +59,15 @@ class SalesOrderController extends Controller
 
         if ($startDate) {
             $start = \Carbon\Carbon::parse($startDate, 'Asia/Jakarta')->startOfDay()->setTimezone('UTC');
-            $query->where('datetime', '>=', $start);
+            $query->where('created_at', '>=', $start);
         }
         
         if ($endDate) {
             $end = \Carbon\Carbon::parse($endDate, 'Asia/Jakarta')->endOfDay()->setTimezone('UTC');
-            $query->where('datetime', '<=', $end);
+            $query->where('created_at', '<=', $end);
         }
 
-        $orders = $query->orderBy('datetime', 'desc')->paginate($limit);
+        $orders = $query->orderBy('created_at', 'desc')->paginate($limit);
 
         return response()->json([
             'success' => true,
@@ -122,7 +122,6 @@ class SalesOrderController extends Controller
             'outlet_id' => 'required|uuid|exists:outlets,id',
             'customer_id' => 'nullable|uuid|exists:customers,id',
             'pricelist_id' => 'nullable|uuid|exists:pricelists,id',
-            'date' => 'required|date',
             'discount_amount' => 'numeric|min:0',
             'additional_charges' => 'nullable|array',
             'additional_charges.*.name' => 'required_with:additional_charges|string',
@@ -211,7 +210,6 @@ class SalesOrderController extends Controller
                 'pricelist_id' => $validated['pricelist_id'] ?? null,
                 'user_id' => $user->id,
                 'order_number' => 'SO/' . date('Ymd') . '/' . strtoupper(bin2hex(random_bytes(3))),
-                'datetime' => $validated['date'],
                 'subtotal' => $subtotal,
                 'discount_amount' => $validated['discount_amount'] ?? 0,
                 'additional_charges' => $validated['additional_charges'] ?? null,

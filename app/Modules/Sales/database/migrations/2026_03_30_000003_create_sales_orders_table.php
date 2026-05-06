@@ -16,7 +16,6 @@ return new class extends Migration
             $table->foreignUuid('pricelist_id')->nullable()->constrained('pricelists')->nullOnDelete();
             $table->foreignUuid('user_id')->constrained('users')->cascadeOnDelete();
             $table->string('order_number')->unique();
-            $table->dateTime('datetime');
             $table->decimal('subtotal', 15, 2);
             $table->decimal('discount_amount', 15, 2)->default(0);
             $table->json('additional_charges')->nullable();
@@ -27,6 +26,7 @@ return new class extends Migration
             $table->enum('order_status', ['draft', 'confirmed', 'cancelled', 'cancellation_requested'])->default('draft');
             $table->enum('source', ['pos', 'b2b'])->default('pos');
             $table->string('payment_method')->nullable();
+            $table->text('notes')->nullable();
             $table->timestamps();
         });
     }

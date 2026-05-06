@@ -35,11 +35,11 @@ class DashboardController extends Controller
 
         if ($dateFrom) {
             $start = \Carbon\Carbon::parse($dateFrom, 'Asia/Jakarta')->startOfDay()->setTimezone('UTC');
-            $baseQuery->where('datetime', '>=', $start);
+            $baseQuery->where('created_at', '>=', $start);
         }
         if ($dateTo) {
             $end = \Carbon\Carbon::parse($dateTo, 'Asia/Jakarta')->endOfDay()->setTimezone('UTC');
-            $baseQuery->where('datetime', '<=', $end);
+            $baseQuery->where('created_at', '<=', $end);
         }
 
         // 1. Total Revenue & Transactions
@@ -66,11 +66,11 @@ class DashboardController extends Controller
         }
         if ($dateFrom) {
             $start = \Carbon\Carbon::parse($dateFrom, 'Asia/Jakarta')->startOfDay()->setTimezone('UTC');
-            $profitQuery->where('sales_orders.datetime', '>=', $start);
+            $profitQuery->where('sales_orders.created_at', '>=', $start);
         }
         if ($dateTo) {
             $end = \Carbon\Carbon::parse($dateTo, 'Asia/Jakarta')->endOfDay()->setTimezone('UTC');
-            $profitQuery->where('sales_orders.datetime', '<=', $end);
+            $profitQuery->where('sales_orders.created_at', '<=', $end);
         }
 
         $profitData = $profitQuery->select([
@@ -91,11 +91,11 @@ class DashboardController extends Controller
         }
         if ($dateFrom) {
             $start = \Carbon\Carbon::parse($dateFrom, 'Asia/Jakarta')->startOfDay()->setTimezone('UTC');
-            $bestSellersQuery->where('sales_orders.datetime', '>=', $start);
+            $bestSellersQuery->where('sales_orders.created_at', '>=', $start);
         }
         if ($dateTo) {
             $end = \Carbon\Carbon::parse($dateTo, 'Asia/Jakarta')->endOfDay()->setTimezone('UTC');
-            $bestSellersQuery->where('sales_orders.datetime', '<=', $end);
+            $bestSellersQuery->where('sales_orders.created_at', '<=', $end);
         }
 
         $bestSellers = $bestSellersQuery->select('items.name', DB::raw('SUM(sales_order_lines.quantity) as total_qty'))

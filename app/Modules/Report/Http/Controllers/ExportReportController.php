@@ -146,14 +146,14 @@ class ExportReportController extends Controller
         if ($type === 'sales_summary') {
             $query = SalesOrder::with('customer')
                 ->where('tenant_id', $tenantId)
-                ->whereDate('datetime', '>=', $dateFrom)
-                ->whereDate('datetime', '<=', $dateTo);
+                ->whereDate('created_at', '>=', $dateFrom)
+                ->whereDate('created_at', '<=', $dateTo);
 
             if ($outletId && $outletId !== 'null' && $outletId !== 'undefined') {
                 $query->where('outlet_id', $outletId);
             }
 
-            return $query->orderBy('datetime', 'desc')->get();
+            return $query->orderBy('created_at', 'desc')->get();
         }
 
         if ($type === 'inventory_summary') {
