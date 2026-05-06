@@ -33,6 +33,7 @@ class AccountPayable extends Model
 
     protected $fillable = [
         'tenant_id',
+        'outlet_id',
         'supplier_id',
         'source_type',
         'source_id',

@@ -60,8 +60,7 @@ class PayableReceivableController extends Controller
             ]);
 
         if ($outletId && $outletId !== 'null' && $outletId !== 'undefined') {
-            $query->join('sales_orders', 'account_receivables.source_id', '=', 'sales_orders.id')
-                  ->where('sales_orders.outlet_id', $outletId);
+            $query->where('account_receivables.outlet_id', $outletId);
         }
 
         if ($search) {
@@ -165,8 +164,7 @@ class PayableReceivableController extends Controller
             ]);
 
         if ($outletId && $outletId !== 'null' && $outletId !== 'undefined') {
-            $query->join('stock_inbounds', 'account_payables.source_id', '=', 'stock_inbounds.id')
-                  ->where('stock_inbounds.outlet_id', $outletId);
+            $query->where('account_payables.outlet_id', $outletId);
         }
 
         if ($search) {
@@ -403,6 +401,7 @@ class PayableReceivableController extends Controller
     {
         $tenantId = auth()->user()->tenant_id;
         $validated = $request->validate([
+            'outlet_id' => 'required|uuid|exists:outlets,id',
             'customer_id' => 'required|uuid|exists:customers,id',
             'total_amount' => 'required|numeric|min:0',
             'due_date' => 'required|date',
@@ -413,6 +412,7 @@ class PayableReceivableController extends Controller
         try {
             $receivable = AccountReceivable::create([
                 'tenant_id' => $tenantId,
+                'outlet_id' => $validated['outlet_id'],
                 'customer_id' => $validated['customer_id'],
                 'source_type' => 'b2b',
                 'source_id' => null,
@@ -532,6 +532,7 @@ class PayableReceivableController extends Controller
     {
         $tenantId = auth()->user()->tenant_id;
         $validated = $request->validate([
+            'outlet_id' => 'required|uuid|exists:outlets,id',
             'supplier_id' => 'required|uuid|exists:suppliers,id',
             'total_amount' => 'required|numeric|min:0',
             'due_date' => 'required|date',
@@ -542,6 +543,7 @@ class PayableReceivableController extends Controller
         try {
             $payable = AccountPayable::create([
                 'tenant_id' => $tenantId,
+                'outlet_id' => $validated['outlet_id'],
                 'supplier_id' => $validated['supplier_id'],
                 'source_type' => 'b2b',
                 'source_id' => null,

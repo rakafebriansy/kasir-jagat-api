@@ -33,6 +33,7 @@ class AccountReceivable extends Model
 
     protected $fillable = [
         'tenant_id',
+        'outlet_id',
         'customer_id',
         'source_type',
         'source_id',

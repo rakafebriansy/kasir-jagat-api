@@ -11,6 +11,7 @@ return new class extends Migration
         Schema::create('account_receivables', function (Blueprint $table) {
             $table->uuid('id')->primary();
             $table->foreignUuid('tenant_id')->constrained('tenants')->cascadeOnDelete();
+            $table->foreignUuid('outlet_id')->constrained('outlets')->cascadeOnDelete();
             $table->foreignUuid('customer_id')->constrained('customers')->cascadeOnDelete();
             $table->string('source_type')->default('sales_order');
             $table->uuid('source_id')->nullable()->index(); // ID of the SalesOrder

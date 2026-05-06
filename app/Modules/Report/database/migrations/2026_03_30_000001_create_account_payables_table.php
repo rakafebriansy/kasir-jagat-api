@@ -11,6 +11,7 @@ return new class extends Migration
         Schema::create('account_payables', function (Blueprint $table) {
             $table->uuid('id')->primary();
             $table->foreignUuid('tenant_id')->constrained('tenants')->cascadeOnDelete();
+            $table->foreignUuid('outlet_id')->constrained('outlets')->cascadeOnDelete();
             $table->foreignUuid('supplier_id')->constrained('suppliers')->cascadeOnDelete();
             $table->string('source_type')->default('inbound'); // For future extensibility
             $table->uuid('source_id')->nullable()->index(); // ID of the StockInbound

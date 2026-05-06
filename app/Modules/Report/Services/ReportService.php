@@ -17,6 +17,7 @@ class ReportService
 
         AccountPayable::create([
             'tenant_id' => $inbound->tenant_id,
+            'outlet_id' => $inbound->outlet_id,
             'supplier_id' => $inbound->supplier_id,
             'source_type' => 'inbound',
             'source_id' => $inbound->id,
@@ -37,6 +38,7 @@ class ReportService
 
         AccountReceivable::create([
             'tenant_id' => $order->tenant_id,
+            'outlet_id' => $order->outlet_id,
             'customer_id' => $order->customer_id,
             'source_type' => 'sales_order',
             'source_id' => $order->id,
