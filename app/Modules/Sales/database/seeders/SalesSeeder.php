@@ -90,6 +90,17 @@ class SalesSeeder extends Seeder
                     'item_id' => $variant->item_id,
                     'item_variant_id' => $variant->id
                 ])->decrement('quantity', $qty);
+
+                \App\Modules\Inventory\Models\StockHistory::create([
+                    'tenant_id' => $tenant->id,
+                    'outlet_id' => $outlet->id,
+                    'item_id' => $variant->item_id,
+                    'item_variant_id' => $variant->id,
+                    'quantity_change' => -$qty,
+                    'reference_type' => 'sales',
+                    'reference_id' => $order->id,
+                    'date' => $order->datetime,
+                ]);
             }
 
             $cashAmount = ceil($subtotal / 50000) * 50000;
