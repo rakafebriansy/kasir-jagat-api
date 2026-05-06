@@ -131,7 +131,7 @@ class SalesSeeder extends Seeder
                 ]);
             } else {
                 // Create Receivable for tempo
-                \App\Modules\Sales\Models\AccountReceivable::create([
+                \App\Modules\Report\Models\AccountReceivable::create([
                     'tenant_id' => $tenant->id,
                     'outlet_id' => $outlet->id,
                     'customer_id' => $customer->id,
