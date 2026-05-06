@@ -169,6 +169,7 @@ class SalesOrderController extends Controller
 
             $subtotal = 0;
             $totalAdditionalCharges = 0;
+            $processedItems = [];
             
             if (!empty($validated['additional_charges'])) {
                 foreach ($validated['additional_charges'] as $charge) {
@@ -226,7 +227,16 @@ class SalesOrderController extends Controller
                 'notes' => $validated['notes'] ?? null,
             ]);
 
-
+            // [NEW] Record initial payment if any
+            if (($validated['amount_paid'] ?? 0) > 0) {
+                \App\Modules\Sales\Models\Payment::create([
+                    'tenant_id' => $tenantId,
+                    'sales_order_id' => $order->id,
+                    'payment_method' => $validated['payment_method'] ?? 'cash',
+                    'amount' => $validated['amount_paid'],
+                    'payment_date' => now()->toDateString()
+                ]);
+            }
 
             foreach ($validated['items'] as $itemData) {
                 // Ensure item_variant_id is resolved to default variant if null
