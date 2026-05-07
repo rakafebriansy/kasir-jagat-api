@@ -8,6 +8,7 @@ use App\Modules\Core\Models\Tenant;
 use App\Modules\MasterData\Models\Item;
 use App\Modules\MasterData\Models\ItemVariant;
 use App\Modules\MasterData\Models\Uom;
+use App\Modules\Partner\Models\Supplier;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 use Laravel\Sanctum\Sanctum;
@@ -21,6 +22,7 @@ class StockInboundTest extends TestCase
     protected $outlet;
     protected $item;
     protected $variant;
+    protected $supplier;
 
     protected function setUp(): void
     {
@@ -38,6 +40,11 @@ class StockInboundTest extends TestCase
         $this->outlet = Outlet::create([
             'tenant_id' => $this->tenant->id,
             'name' => 'Main Outlet'
+        ]);
+
+        $this->supplier = Supplier::create([
+            'tenant_id' => $this->tenant->id,
+            'name' => 'Test Supplier'
         ]);
 
         $uom = Uom::create(['name' => 'Pcs', 'tenant_id' => null]);
@@ -63,6 +70,7 @@ class StockInboundTest extends TestCase
     {
         $data = [
             'outlet_id' => $this->outlet->id,
+            'supplier_id' => $this->supplier->id,
             'reference_number' => 'INB-001',
             'inbound_date' => now()->toDateString(),
             'items' => [
