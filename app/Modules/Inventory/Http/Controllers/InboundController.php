@@ -53,14 +53,14 @@ class InboundController extends Controller
 
         $validated = $request->validate([
             'outlet_id' => 'required|uuid|exists:outlets,id',
-            'supplier_id' => 'nullable|uuid|exists:suppliers,id',
+            'supplier_id' => 'required|uuid|exists:suppliers,id',
             'reference_number' => 'required|string|max:50',
             'inbound_date' => 'required|date',
             'notes' => 'nullable|string',
             'tax_percentage' => 'nullable|numeric|min:0|max:100',
             'items' => 'required|array|min:1',
             'items.*.item_id' => 'required|uuid|exists:items,id',
-            'items.*.item_variant_id' => 'required|uuid|exists:item_variants,id',
+            'items.*.item_variant_id' => 'nullable|uuid|exists:item_variants,id',
             'items.*.quantity' => 'required|numeric|gt:0',
             'items.*.cost_price' => 'nullable|numeric|min:0',
             'amount_paid' => 'nullable|numeric|min:0',
@@ -131,7 +131,9 @@ class InboundController extends Controller
             }
 
             // [NEW] Record debt if supplier is present, there's a remaining balance, and is_debt is true
-            $amountPaid = $validated['amount_paid'] ?? 0;
+            $amountPaid = (float) ($validated['amount_paid'] ?? 0);
+            $totalAmount = (float) $totalAmount;
+            
             if ($totalAmount > $amountPaid && ($validated['is_debt'] ?? false)) {
                 \App\Modules\Report\Services\ReportService::recordInboundDebt($inbound, $totalAmount, $amountPaid);
             }
