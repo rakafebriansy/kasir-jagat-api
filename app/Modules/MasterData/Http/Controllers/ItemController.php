@@ -92,6 +92,7 @@ class ItemController extends Controller
                     'uoms.name as uom_name',
                     'item_variants.is_active'
                 ])
+                ->orderBy('item_variants.name', 'asc')
                 ->get()
                 ->groupBy('item_id');
 

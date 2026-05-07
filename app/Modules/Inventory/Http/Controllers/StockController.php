@@ -133,7 +133,9 @@ class StockController extends Controller
 
         // Sort by name
         usort($results, function($a, $b) {
-            return strcasecmp($a['item_name'], $b['item_name']);
+            $cmp = strcasecmp($a['item_name'], $b['item_name']);
+            if ($cmp !== 0) return $cmp;
+            return strcasecmp($a['variant_name'] ?? '', $b['variant_name'] ?? '');
         });
 
 
