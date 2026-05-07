@@ -91,11 +91,10 @@ class SalesOrderController extends Controller
      *     @OA\RequestBody(
      *         required=true,
      *         @OA\JsonContent(
-     *             required={"outlet_id", "date", "items"},
+     *             required={"outlet_id", "items"},
      *             @OA\Property(property="outlet_id", type="string", format="uuid"),
      *             @OA\Property(property="customer_id", type="string", format="uuid", nullable=true),
      *             @OA\Property(property="pricelist_id", type="string", format="uuid", nullable=true),
-     *             @OA\Property(property="date", type="string", format="date", example="2024-03-30"),
      *             @OA\Property(property="discount_amount", type="number", example=5000),
      *             @OA\Property(property="additional_charges", type="array", @OA\Items(
      *                 @OA\Property(property="name", type="string", example="Shipping"),
@@ -298,7 +297,7 @@ class SalesOrderController extends Controller
                 'outlet_id' => $validated['outlet_id'],
                 'customer_id' => $validated['customer_id'] ?? null,
                 'reference_number' => $order->order_number,
-                'outbound_date' => $validated['date'],
+                'outbound_date' => now(),
                 'type' => 'sale'
             ]);
 
