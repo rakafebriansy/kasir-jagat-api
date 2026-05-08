@@ -57,13 +57,14 @@ class ExportReportController extends Controller
             'date_from' => 'nullable|date',
             'date_to' => 'nullable|date',
             'start_date' => 'nullable|date',
-            'end_date' => 'nullable|date'
+            'end_date' => 'nullable|date',
+            'outlet_id' => 'nullable|string'
         ]);
 
         $dateFrom = $validated['start_date'] ?? $validated['date_from'] ?? now()->startOfMonth()->toDateString();
         $dateTo = $validated['end_date'] ?? $validated['date_to'] ?? now()->endOfMonth()->toDateString();
 
-        $outletId = $request->query('outlet_id');
+        $outletId = $validated['outlet_id'] ?? null;
         // 1. Fetch Data
         $data = $this->getReportData($validated['type'], $user->tenant_id, $dateFrom, $dateTo, $outletId);
 
