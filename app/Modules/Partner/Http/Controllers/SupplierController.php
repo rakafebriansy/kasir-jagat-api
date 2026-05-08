@@ -150,6 +150,29 @@ class SupplierController extends Controller
             return response()->json(['message' => 'Data pemasok tidak ditemukan.'], 404);
         }
 
+        // 1. Check for active payables (Hutang)
+        $hasActivePayables = \Illuminate\Support\Facades\DB::table('account_payables')
+            ->where('supplier_id', $id)
+            ->where('amount_due', '>', 0)
+            ->exists();
+
+        if ($hasActivePayables) {
+            return response()->json([
+                'message' => 'Pemasok tidak dapat dihapus karena masih memiliki hutang yang belum lunas.'
+            ], 422);
+        }
+
+        // 2. Check for ANY history (even if paid) to maintain audit trail
+        $hasHistory = \Illuminate\Support\Facades\DB::table('stock_inbounds')
+            ->where('supplier_id', $id)
+            ->exists();
+
+        if ($hasHistory) {
+            return response()->json([
+                'message' => 'Pemasok tidak dapat dihapus karena memiliki riwayat transaksi (Stok Masuk).'
+            ], 422);
+        }
+
         try {
             $supplier->delete();
             

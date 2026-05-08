@@ -167,6 +167,29 @@ class CustomerController extends Controller
             return response()->json(['message' => 'Data pelanggan tidak ditemukan.'], 404);
         }
 
+        // 1. Check for active receivables (Piutang)
+        $hasActiveReceivables = \Illuminate\Support\Facades\DB::table('account_receivables')
+            ->where('customer_id', $id)
+            ->where('amount_due', '>', 0)
+            ->exists();
+
+        if ($hasActiveReceivables) {
+            return response()->json([
+                'message' => 'Pelanggan tidak dapat dihapus karena masih memiliki piutang yang belum lunas.'
+            ], 422);
+        }
+
+        // 2. Check for ANY history (even if paid) to maintain audit trail
+        $hasHistory = \Illuminate\Support\Facades\DB::table('sales_orders')
+            ->where('customer_id', $id)
+            ->exists();
+
+        if ($hasHistory) {
+            return response()->json([
+                'message' => 'Pelanggan tidak dapat dihapus karena memiliki riwayat transaksi (Pesanan Penjualan).'
+            ], 422);
+        }
+
         try {
             $customer->delete();
             
