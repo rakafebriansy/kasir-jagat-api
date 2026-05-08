@@ -21,11 +21,13 @@ class StockHistory extends Model
         'quantity_change',
         'reference_type',
         'reference_id',
+        'cost_price',
         'date',
     ];
 
     protected $casts = [
         'quantity_change' => 'float',
+        'cost_price' => 'float',
     ];
 
     public function tenant()

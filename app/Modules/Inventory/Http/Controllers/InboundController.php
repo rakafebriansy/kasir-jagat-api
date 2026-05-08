@@ -126,6 +126,7 @@ class InboundController extends Controller
                     'quantity_change' => $itemData['quantity'],
                     'reference_type' => 'inbound',
                     'reference_id' => $inbound->id,
+                    'cost_price' => $itemData['cost_price'] ?? null,
                     'date' => $validated['inbound_date'],
                 ]);
             }

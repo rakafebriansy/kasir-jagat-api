@@ -15,6 +15,7 @@ return new class extends Migration
             $table->foreignUuid('item_id')->constrained('items')->cascadeOnDelete();
             $table->foreignUuid('item_variant_id')->nullable()->constrained('item_variants')->nullOnDelete();
             $table->decimal('quantity_change', 15, 2);
+            $table->decimal('cost_price', 15, 2)->nullable()->after('quantity_change');
             $table->string('reference_type'); // 'inbound', 'adjustment', 'sale', etc.
             $table->uuid('reference_id');
             $table->timestamp('date');

@@ -12,7 +12,7 @@ return new class extends Migration
             $table->uuid('id')->primary();
             $table->foreignUuid('tenant_id')->constrained('tenants')->cascadeOnDelete();
             $table->foreignUuid('outlet_id')->constrained('outlets')->restrictOnDelete();
-            $table->date('adjustment_date');
+            $table->timestamp('adjustment_date');
             $table->string('reason')->nullable();
             $table->text('notes')->nullable();
             $table->decimal('subtotal', 15, 2)->default(0);

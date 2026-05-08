@@ -120,6 +120,7 @@ class StockAdjustmentController extends Controller
                         'quantity_change' => $variance,
                         'reference_type' => 'adjustment',
                         'reference_id' => $adjustment->id,
+                        'cost_price' => $costPrice,
                         'date' => $validated['adjustment_date'],
                     ]);
                 }

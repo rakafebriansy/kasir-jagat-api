@@ -209,6 +209,7 @@ class StockController extends Controller
                 'stock_histories.quantity_change',
                 'stock_histories.reference_type',
                 'stock_histories.reference_id',
+                'stock_histories.cost_price',
                 'outlets.name as outlet_name'
             ])
             ->orderBy('stock_histories.date', 'desc');
@@ -277,6 +278,7 @@ class StockController extends Controller
                 'stock_histories.quantity_change',
                 'stock_histories.reference_type',
                 'stock_histories.reference_id',
+                'stock_histories.cost_price',
                 'outlets.name as outlet_name'
             ])
             ->orderBy('stock_histories.date', 'desc')
