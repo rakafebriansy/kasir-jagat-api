@@ -25,7 +25,7 @@ class ReportService
             'total_amount' => $totalAmount,
             'amount_due' => $totalAmount - $amountPaid,
             'status' => $amountPaid > 0 ? 'partial' : 'unpaid',
-            'due_date' => now()->addDays(30), // Default 30 days
+            'due_date' => \Carbon\Carbon::parse($inbound->inbound_date)->addDays(30), // 30 days from transaction date
         ]);
     }
 
