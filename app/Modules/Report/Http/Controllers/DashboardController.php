@@ -110,8 +110,7 @@ class DashboardController extends Controller
             ->where('account_receivables.status', '!=', 'paid');
 
         if ($outletId && $outletId !== 'null' && $outletId !== 'undefined') {
-            $receivableQuery->join('sales_orders', 'account_receivables.source_id', '=', 'sales_orders.id')
-                ->where('sales_orders.outlet_id', $outletId);
+            $receivableQuery->where('account_receivables.outlet_id', $outletId);
         }
         $receivableTotal = $receivableQuery->sum('account_receivables.amount_due');
 
@@ -120,8 +119,7 @@ class DashboardController extends Controller
             ->where('account_payables.status', '!=', 'paid');
 
         if ($outletId && $outletId !== 'null' && $outletId !== 'undefined') {
-            $payableQuery->join('stock_inbounds', 'account_payables.source_id', '=', 'stock_inbounds.id')
-                ->where('stock_inbounds.outlet_id', $outletId);
+            $payableQuery->where('account_payables.outlet_id', $outletId);
         }
         $payableTotal = $payableQuery->sum('account_payables.amount_due');
 
