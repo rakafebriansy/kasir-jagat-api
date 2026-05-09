@@ -11,11 +11,11 @@ Route::name('api.sales.')->prefix('sales')->middleware(['auth:sanctum'])->group(
     Route::get('pricelists', [PricelistController::class, 'index']);
     Route::get('pricelists/{id}', [PricelistController::class, 'show']);
     Route::get('pricelists/{id}/prices', [PricelistController::class, 'getItemPrices']);
-    Route::post('pricelists', [PricelistController::class, 'store'])->middleware('role:owner');
-    Route::put('pricelists/{id}', [PricelistController::class, 'update'])->middleware('role:owner');
-    Route::delete('pricelists/{id}', [PricelistController::class, 'destroy'])->middleware('role:owner');
-    Route::post('pricelists/{id}/items', [PricelistController::class, 'syncItems'])->middleware('role:owner');
-    Route::post('pricelists/{id}/customers', [PricelistController::class, 'syncCustomers'])->middleware('role:owner');
+    Route::post('pricelists', [PricelistController::class, 'store'])->middleware('permission:master_data,create');
+    Route::put('pricelists/{id}', [PricelistController::class, 'update'])->middleware('permission:master_data,update');
+    Route::delete('pricelists/{id}', [PricelistController::class, 'destroy'])->middleware('permission:master_data,delete');
+    Route::post('pricelists/{id}/items', [PricelistController::class, 'syncItems'])->middleware('permission:master_data,update');
+    Route::post('pricelists/{id}/customers', [PricelistController::class, 'syncCustomers'])->middleware('permission:master_data,update');
 
     // Sales Order Management
     Route::get('orders', [SalesOrderController::class, 'index']);

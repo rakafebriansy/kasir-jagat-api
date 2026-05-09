@@ -14,12 +14,14 @@ Route::name('api.report.')->prefix('report')->middleware(['auth:sanctum'])->grou
     Route::middleware('role:owner')->group(function () {
         // A/R & A/P Management
         Route::get('receivables', [PayableReceivableController::class, 'indexReceivables']);
+        Route::get('receivables/{id}', [PayableReceivableController::class, 'showReceivable']);
         Route::post('receivables', [PayableReceivableController::class, 'storeReceivable']);
         Route::put('receivables/{id}', [PayableReceivableController::class, 'updateReceivable']);
         Route::delete('receivables/{id}', [PayableReceivableController::class, 'destroyReceivable']);
         Route::post('receivables/{id}/pay', [PayableReceivableController::class, 'payReceivable']);
 
         Route::get('payables', [PayableReceivableController::class, 'indexPayables']);
+        Route::get('payables/{id}', [PayableReceivableController::class, 'showPayable']);
         Route::post('payables', [PayableReceivableController::class, 'storePayable']);
         Route::put('payables/{id}', [PayableReceivableController::class, 'updatePayable']);
         Route::delete('payables/{id}', [PayableReceivableController::class, 'destroyPayable']);

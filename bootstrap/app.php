@@ -14,6 +14,7 @@ return Application::configure(basePath: dirname(__DIR__))
     ->withMiddleware(function (Middleware $middleware) {
         $middleware->alias([
             'role' => \App\Modules\Core\Http\Middleware\RoleMiddleware::class,
+            'permission' => \App\Modules\Core\Http\Middleware\PermissionMiddleware::class,
         ]);
 
         $middleware->redirectTo(fn ($request) => null);

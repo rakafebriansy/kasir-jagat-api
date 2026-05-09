@@ -222,6 +222,29 @@ class PayableReceivableController extends Controller
     }
 
     /**
+     * @OA\Get(
+     *     path="/api/report/receivables/{id}",
+     *     summary="Get receivable detail with payments",
+     *     tags={"Report - A/R & A/P"},
+     *     security={{"bearerAuth": {}}},
+     *     @OA\Parameter(name="id", in="path", required=true, @OA\Schema(type="string", format="uuid")),
+     *     @OA\Response(response="200", description="Successful")
+     * )
+     */
+    public function showReceivable($id)
+    {
+        $tenantId = auth()->user()->tenant_id;
+        $receivable = AccountReceivable::with(['customer', 'payments' => function($q) {
+            $q->orderBy('created_at', 'desc');
+        }])->where('tenant_id', $tenantId)->findOrFail($id);
+        
+        return response()->json([
+            'success' => true,
+            'data' => $receivable
+        ]);
+    }
+
+    /**
      * @OA\Post(
      *     path="/api/report/receivables/{id}/pay",
      *     summary="Register a payment for a customer credit",
@@ -506,6 +529,29 @@ class PayableReceivableController extends Controller
             Log::error('DestroyReceivable Error: ' . $e->getMessage());
             return response()->json(['message' => 'Gagal menghapus piutang.'], 500);
         }
+    }
+
+    /**
+     * @OA\Get(
+     *     path="/api/report/payables/{id}",
+     *     summary="Get payable detail with payments",
+     *     tags={"Report - A/R & A/P"},
+     *     security={{"bearerAuth": {}}},
+     *     @OA\Parameter(name="id", in="path", required=true, @OA\Schema(type="string", format="uuid")),
+     *     @OA\Response(response="200", description="Successful")
+     * )
+     */
+    public function showPayable($id)
+    {
+        $tenantId = auth()->user()->tenant_id;
+        $payable = AccountPayable::with(['supplier', 'payments' => function($q) {
+            $q->orderBy('created_at', 'desc');
+        }])->where('tenant_id', $tenantId)->findOrFail($id);
+        
+        return response()->json([
+            'success' => true,
+            'data' => $payable
+        ]);
     }
 
     /**
