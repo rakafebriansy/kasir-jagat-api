@@ -15,6 +15,8 @@ class StockInboundLine extends Model
         'stock_inbound_id',
         'item_id',
         'item_variant_id',
+        'item_name',
+        'variant_name',
         'quantity',
         'cost_price',
     ];

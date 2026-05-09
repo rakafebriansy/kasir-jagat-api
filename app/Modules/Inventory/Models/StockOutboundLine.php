@@ -15,6 +15,8 @@ class StockOutboundLine extends Model
         'stock_outbound_id',
         'item_id',
         'item_variant_id',
+        'item_name',
+        'variant_name',
         'quantity',
         'price_unit',
     ];

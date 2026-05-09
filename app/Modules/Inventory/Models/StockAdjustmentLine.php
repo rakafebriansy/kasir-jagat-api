@@ -15,6 +15,8 @@ class StockAdjustmentLine extends Model
         'stock_adjustment_id',
         'item_id',
         'item_variant_id',
+        'item_name',
+        'variant_name',
         'prev_quantity',
         'checked_quantity',
         'variance',

@@ -82,7 +82,6 @@ class DashboardController extends Controller
         // 3. Best Selling Items
         $bestSellersQuery = DB::table('sales_order_lines')
             ->join('sales_orders', 'sales_order_lines.sales_order_id', '=', 'sales_orders.id')
-            ->join('items', 'sales_order_lines.item_id', '=', 'items.id')
             ->where('sales_orders.tenant_id', $tenantId)
             ->where('sales_orders.order_status', '!=', 'cancelled');
 
@@ -98,8 +97,8 @@ class DashboardController extends Controller
             $bestSellersQuery->where('sales_orders.created_at', '<=', $end);
         }
 
-        $bestSellers = $bestSellersQuery->select('items.name', DB::raw('SUM(sales_order_lines.quantity) as total_qty'))
-            ->groupBy('items.id', 'items.name')
+        $bestSellers = $bestSellersQuery->select('sales_order_lines.item_name as name', DB::raw('SUM(sales_order_lines.quantity) as total_qty'))
+            ->groupBy('sales_order_lines.item_id', 'sales_order_lines.item_name')
             ->orderBy('total_qty', 'desc')
             ->limit(5)
             ->get();

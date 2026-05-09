@@ -147,6 +147,7 @@ class ExportReportController extends Controller
         if ($type === 'sales_summary') {
             $query = SalesOrder::with('customer')
                 ->where('tenant_id', $tenantId)
+                ->where('order_status', '!=', 'cancelled')
                 ->whereDate('created_at', '>=', $dateFrom)
                 ->whereDate('created_at', '<=', $dateTo);
 

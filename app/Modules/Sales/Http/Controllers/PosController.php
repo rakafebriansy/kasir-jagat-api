@@ -223,7 +223,7 @@ class PosController extends Controller
 
             return response()->json([
                 'message' => 'Transaksi POS berhasil diselesaikan.',
-                'data' => $order->load(['lines.item', 'lines.variant', 'payments', 'outlet', 'user'])
+                'data' => $order->load(['lines', 'payments', 'outlet', 'user'])
             ], 201);
 
         } catch (\Exception $e) {

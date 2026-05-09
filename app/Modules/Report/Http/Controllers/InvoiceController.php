@@ -44,12 +44,10 @@ class InvoiceController extends Controller
         }
 
         $items = DB::table('sales_order_lines')
-            ->join('items', 'sales_order_lines.item_id', '=', 'items.id')
-            ->leftJoin('item_variants', 'sales_order_lines.item_variant_id', '=', 'item_variants.id')
             ->where('sales_order_lines.sales_order_id', $id)
             ->select([
-                'items.name',
-                'item_variants.name as variant_name',
+                'sales_order_lines.item_name as name',
+                'sales_order_lines.variant_name',
                 'sales_order_lines.quantity',
                 'sales_order_lines.price_unit',
                 'sales_order_lines.discount_amount',

@@ -78,6 +78,11 @@ class StockAdjustmentController extends Controller
                 // Ensure item_variant_id is resolved to default variant if null
                 $variantId = $itemData['item_variant_id'];
 
+                $itemModel = \App\Modules\MasterData\Models\Item::find($itemData['item_id']);
+                $variantModel = $variantId ? \App\Modules\MasterData\Models\ItemVariant::find($variantId) : null;
+                $itemName = $itemModel->name ?? 'Item';
+                $variantName = $variantModel->name ?? null;
+
                 // Find current stock
                 $stock = Stock::firstOrNew([
                     'tenant_id' => $tenantId,
@@ -97,6 +102,8 @@ class StockAdjustmentController extends Controller
                     'stock_adjustment_id' => $adjustment->id,
                     'item_id' => $itemData['item_id'],
                     'item_variant_id' => $variantId,
+                    'item_name' => $itemName,
+                    'variant_name' => $variantName,
                     'prev_quantity' => $prevQuantity,
                     'checked_quantity' => $checkedQuantity,
                     'variance' => $variance,
@@ -117,6 +124,8 @@ class StockAdjustmentController extends Controller
                         'outlet_id' => $validated['outlet_id'],
                         'item_id' => $itemData['item_id'],
                         'item_variant_id' => $variantId,
+                        'item_name' => $itemName,
+                        'variant_name' => $variantName,
                         'quantity_change' => $variance,
                         'reference_type' => 'adjustment',
                         'reference_id' => $adjustment->id,

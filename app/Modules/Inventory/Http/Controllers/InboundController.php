@@ -97,11 +97,18 @@ class InboundController extends Controller
                 // Ensure item_variant_id is resolved to default variant if null
                 $variantId = $itemData['item_variant_id'];
 
+                $itemModel = \App\Modules\MasterData\Models\Item::find($itemData['item_id']);
+                $variantModel = $variantId ? \App\Modules\MasterData\Models\ItemVariant::find($variantId) : null;
+                $itemName = $itemModel->name ?? 'Item';
+                $variantName = $variantModel->name ?? null;
+
                 // 2. Create Inbound Line
                 StockInboundLine::create([
                     'stock_inbound_id' => $inbound->id,
                     'item_id' => $itemData['item_id'],
                     'item_variant_id' => $variantId,
+                    'item_name' => $itemName,
+                    'variant_name' => $variantName,
                     'quantity' => $itemData['quantity'],
                     'cost_price' => $itemData['cost_price'] ?? null,
                 ]);
@@ -123,6 +130,8 @@ class InboundController extends Controller
                     'outlet_id' => $validated['outlet_id'],
                     'item_id' => $itemData['item_id'],
                     'item_variant_id' => $variantId,
+                    'item_name' => $itemName,
+                    'variant_name' => $variantName,
                     'quantity_change' => $itemData['quantity'],
                     'reference_type' => 'inbound',
                     'reference_id' => $inbound->id,

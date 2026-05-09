@@ -18,6 +18,8 @@ class StockHistory extends Model
         'outlet_id',
         'item_id',
         'item_variant_id',
+        'item_name',
+        'variant_name',
         'quantity_change',
         'reference_type',
         'reference_id',

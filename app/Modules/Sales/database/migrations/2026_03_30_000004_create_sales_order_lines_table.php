@@ -11,8 +11,8 @@ return new class extends Migration
         Schema::create('sales_order_lines', function (Blueprint $table) {
             $table->uuid('id')->primary();
             $table->foreignUuid('sales_order_id')->constrained('sales_orders')->cascadeOnDelete();
-            $table->foreignUuid('item_id')->constrained('items')->cascadeOnDelete();
-            $table->foreignUuid('item_variant_id')->nullable()->constrained('item_variants')->nullOnDelete();
+            $table->uuid('item_id')->index(); // Removed foreign key constraint to preserve history
+            $table->uuid('item_variant_id')->nullable()->index(); // Removed foreign key constraint
             $table->string('item_name')->nullable();
             $table->string('variant_name')->nullable();
             $table->decimal('quantity', 15, 2);
