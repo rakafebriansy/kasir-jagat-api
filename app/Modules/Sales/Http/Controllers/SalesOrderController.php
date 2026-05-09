@@ -32,7 +32,7 @@ class SalesOrderController extends Controller
         $outletId = $request->query('outlet_id');
         $limit = $request->query('limit') ?? $request->query('per_page') ?? 20;
 
-        $query = SalesOrder::with(['lines.item', 'lines.variant', 'customer', 'user', 'outlet', 'receivable'])
+        $query = SalesOrder::with(['lines.item', 'lines.variant', 'customer', 'user', 'outlet', 'receivable', 'payments'])
             ->where('tenant_id', $tenantId);
 
         // Filter by role-based access
@@ -329,7 +329,7 @@ class SalesOrderController extends Controller
 
             return response()->json([
                 'message' => 'Pesanan berhasil dibuat.',
-                'data' => $order->load(['lines', 'outlet'])
+                'data' => $order->load(['lines.item', 'lines.variant', 'payments', 'outlet', 'user'])
             ], 201);
 
         } catch (\Exception $e) {
