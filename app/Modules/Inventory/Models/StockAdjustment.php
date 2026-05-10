@@ -5,7 +5,7 @@ namespace App\Modules\Inventory\Models;
 use App\Modules\Core\Models\Tenant;
 use App\Modules\Core\Models\Outlet;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
-use Illuminate\Database\Eloquent\Model;
+use App\Models\BaseModel as Model;
 
 class StockAdjustment extends Model
 {

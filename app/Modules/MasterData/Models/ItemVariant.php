@@ -3,7 +3,7 @@
 namespace App\Modules\MasterData\Models;
 
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
-use Illuminate\Database\Eloquent\Model;
+use App\Models\BaseModel as Model;
 
 class ItemVariant extends Model
 {

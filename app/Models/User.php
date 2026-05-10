@@ -73,4 +73,17 @@ class User extends Authenticatable
     public function accessibleOutlets() { 
         return $this->belongsToMany(Outlet::class, 'outlet_users'); 
     }
+
+    /**
+     * Prepare a date for array / JSON serialization.
+     * We override this to return the server's local time (Asia/Jakarta)
+     * without the 'Z' timezone suffix.
+     *
+     * @param  \DateTimeInterface  $date
+     * @return string
+     */
+    protected function serializeDate(\DateTimeInterface $date)
+    {
+        return $date->format('Y-m-d H:i:s');
+    }
 }

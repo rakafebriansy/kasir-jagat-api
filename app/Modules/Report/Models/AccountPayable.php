@@ -5,8 +5,9 @@ namespace App\Modules\Report\Models;
 use App\Modules\Core\Models\Tenant;
 use App\Modules\Inventory\Models\StockInbound;
 use App\Modules\Partner\Models\Supplier;
+use App\Modules\Core\Models\Outlet;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
-use Illuminate\Database\Eloquent\Model;
+use App\Models\BaseModel as Model;
 
 /**
  * @OA\Schema(
@@ -68,5 +69,10 @@ class AccountPayable extends Model
     public function payments()
     {
         return $this->hasMany(ReportPayment::class, 'payable_id');
+    }
+
+    public function outlet()
+    {
+        return $this->belongsTo(Outlet::class);
     }
 }

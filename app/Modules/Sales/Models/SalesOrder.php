@@ -7,7 +7,7 @@ use App\Modules\Core\Models\Outlet;
 use App\Modules\Core\Models\Tenant;
 use App\Modules\Partner\Models\Customer;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
-use Illuminate\Database\Eloquent\Model;
+use App\Models\BaseModel as Model;
 
 /**
  * @OA\Schema(

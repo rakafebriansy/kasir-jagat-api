@@ -5,7 +5,7 @@ namespace App\Modules\Inventory\Models;
 use App\Modules\MasterData\Models\Item;
 use App\Modules\MasterData\Models\ItemVariant;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
-use Illuminate\Database\Eloquent\Model;
+use App\Models\BaseModel as Model;
 
 class StockInboundLine extends Model
 {

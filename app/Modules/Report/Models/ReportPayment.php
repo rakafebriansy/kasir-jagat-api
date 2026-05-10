@@ -4,7 +4,7 @@ namespace App\Modules\Report\Models;
 
 use App\Modules\Core\Models\Tenant;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
-use Illuminate\Database\Eloquent\Model;
+use App\Models\BaseModel as Model;
 
 /**
  * @OA\Schema(

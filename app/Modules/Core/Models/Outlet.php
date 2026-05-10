@@ -7,7 +7,7 @@ use App\Modules\Inventory\Models\StockAdjustment;
 use App\Modules\Inventory\Models\StockInbound;
 use App\Modules\Sales\Models\SalesOrder;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
-use Illuminate\Database\Eloquent\Model;
+use App\Models\BaseModel as Model;
 use OpenApi\Annotations as OA;
 
 /**
