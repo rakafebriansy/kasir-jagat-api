@@ -69,6 +69,36 @@ class StockController extends Controller
         // 3. Map items to include their stock levels
         $results = [];
         foreach ($items as $item) {
+            // Always check for and include base stock (Produk Utama)
+            $baseKey = $item->id . '_base';
+            $baseStocks = $stocks->has($baseKey) ? $stocks->get($baseKey) : collect([]);
+
+            // Show Produk Utama if there's base stock OR if the item has no variants at all
+            if ($baseStocks->isNotEmpty() || $item->variants->isEmpty()) {
+                $finalOutletId = $outletId;
+                if (!$finalOutletId && $baseStocks->isNotEmpty()) {
+                    $finalOutletId = $baseStocks->first()->outlet_id;
+                }
+
+                $finalQuantity = (float) $baseStocks->sum('quantity');
+
+                $results[] = [
+                    'id' => $baseStocks->isNotEmpty() ? $baseStocks->first()->id : null,
+                    'outlet_id' => $finalOutletId,
+                    'item_id' => $item->id,
+                    'item_name' => $item->name,
+                    'category_id' => $item->category_id,
+                    'item_variant_id' => null, // This is Produk Utama
+                    'variant_name' => null,
+                    'item_sku' => $item->sku,
+                    'rack_location' => $item->rack_location,
+                    'selling_price' => $item->selling_price, // Normal selling price
+                    'cost_price' => $item->cost_price,
+                    'quantity' => $finalQuantity
+                ];
+            }
+
+            // Also include variants if they exist
             if ($item->variants->isNotEmpty()) {
                 foreach ($item->variants as $variant) {
                     $key = $item->id . '_' . $variant->id;
@@ -86,7 +116,7 @@ class StockController extends Controller
 
                     $finalQuantity = (float) $relevantStocks->sum('quantity');
 
-                    $res = [
+                    $results[] = [
                         'id' => $relevantStocks->isNotEmpty() ? $relevantStocks->first()->id : null,
                         'outlet_id' => $finalOutletId,
                         'item_id' => $item->id,
@@ -100,34 +130,7 @@ class StockController extends Controller
                         'cost_price' => $variant->cost_price ?? $item->cost_price,
                         'quantity' => $finalQuantity
                     ];
-                    $results[] = $res;
                 }
-            } else {
-                $key = $item->id . '_base';
-                $relevantStocks = $stocks->has($key) ? $stocks->get($key) : collect([]);
-
-                $finalOutletId = $outletId;
-                if (!$finalOutletId && $relevantStocks->isNotEmpty()) {
-                    $finalOutletId = $relevantStocks->first()->outlet_id;
-                }
-
-                $finalQuantity = (float) $relevantStocks->sum('quantity');
-
-                $res = [
-                    'id' => $relevantStocks->isNotEmpty() ? $relevantStocks->first()->id : null,
-                    'outlet_id' => $finalOutletId,
-                    'item_id' => $item->id,
-                    'item_name' => $item->name,
-                    'category_id' => $item->category_id,
-                    'item_variant_id' => null,
-                    'variant_name' => null,
-                    'item_sku' => $item->sku,
-                    'rack_location' => $item->rack_location,
-                    'selling_price' => $item->selling_price,
-                    'cost_price' => $item->cost_price,
-                    'quantity' => $finalQuantity
-                ];
-                $results[] = $res;
             }
         }
 

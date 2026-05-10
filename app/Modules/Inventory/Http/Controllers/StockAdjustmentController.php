@@ -57,7 +57,7 @@ class StockAdjustmentController extends Controller
             'tax_percentage' => 'nullable|numeric|min:0|max:100',
             'items' => 'required|array|min:1',
             'items.*.item_id' => 'required|uuid|exists:items,id',
-            'items.*.item_variant_id' => 'required|uuid|exists:item_variants,id',
+            'items.*.item_variant_id' => 'nullable|uuid|exists:item_variants,id',
             'items.*.checked_quantity' => 'required|numeric|min:0',
             'items.*.cost_price' => 'nullable|numeric|min:0',
         ]);
