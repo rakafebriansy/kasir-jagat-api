@@ -64,8 +64,9 @@ class PosController extends Controller
             'items.*.item_id' => 'required|uuid|exists:items,id',
             'items.*.item_variant_id' => 'nullable|uuid|exists:item_variants,id',
             'items.*.quantity' => 'required|numeric|gt:0',
+            'discount_amount' => 'nullable|numeric|min:0',
             'items.*.price_unit' => 'required|numeric|min:0',
-            'items.*.discount' => 'nullable|numeric|min:0'
+            'items.*.discount_amount' => 'nullable|numeric|min:0'
         ]);
 
         if ($user->role === 'employee') {
@@ -87,7 +88,7 @@ class PosController extends Controller
                 $variantId = $itemData['item_variant_id'] ?? null;
                 $qty = $itemData['quantity'];
                 $priceUnit = $itemData['price_unit'];
-                $discount = $itemData['discount'] ?? 0;
+                $discount = $itemData['discount_amount'] ?? 0;
 
                 // Lock and validate stock with tenant isolation
                 $stock = Stock::where([
@@ -104,6 +105,7 @@ class PosController extends Controller
                 // Lock the item to safely read cost_price (prevent race condition on cost update)
                 $itemModel = \App\Modules\MasterData\Models\Item::where('id', $itemId)->lockForUpdate()->first();
                 $costPrice = $itemModel->cost_price ?? 0;
+                $variantModel = $variantId ? \App\Modules\MasterData\Models\ItemVariant::where('id', $variantId)->first() : null;
 
                 // Calculate totals
                 $itemSubtotal = ($priceUnit * $qty) - $discount;
@@ -116,11 +118,13 @@ class PosController extends Controller
                 $processedItems[] = [
                     'item_id' => $itemId,
                     'item_variant_id' => $variantId,
+                    'item_name' => $itemModel->name ?? 'Item',
+                    'variant_name' => $variantModel->name ?? null,
                     'quantity' => $qty,
                     'price_unit' => $priceUnit,
                     'cost_price' => $costPrice,
                     'total_price' => $itemSubtotal,
-                    'discount' => $discount
+                    'discount_amount' => $discount
                 ];
             }
 
@@ -131,7 +135,7 @@ class PosController extends Controller
                 }
             }
 
-            $totalAmount = $subtotal + $totalAdditionalCharges;
+            $totalAmount = $subtotal - ($validated['discount_amount'] ?? 0) + $totalAdditionalCharges;
 
             // Determine cash and change
             $cashAmount = $validated['cash_amount'] ?? ($validated['payment_method'] === 'cash' ? $validated['amount_paid'] : null);
@@ -149,7 +153,7 @@ class PosController extends Controller
                 'user_id' => $user->id,
                 'order_number' => 'POS/' . date('Ymd') . '/' . strtoupper(bin2hex(random_bytes(3))),
                 'subtotal' => $subtotal,
-                'discount_amount' => 0,
+                'discount_amount' => $validated['discount_amount'] ?? 0,
                 'additional_charges' => $validated['additional_charges'] ?? null,
                 'total_amount' => $totalAmount,
                 'cash_amount' => $cashAmount,
