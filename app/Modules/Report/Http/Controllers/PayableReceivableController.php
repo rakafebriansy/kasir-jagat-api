@@ -234,7 +234,7 @@ class PayableReceivableController extends Controller
     public function showReceivable($id)
     {
         $tenantId = auth()->user()->tenant_id;
-        $receivable = AccountReceivable::with(['customer', 'payments' => function($q) {
+        $receivable = AccountReceivable::with(['customer', 'outlet', 'payments' => function($q) {
             $q->orderBy('created_at', 'desc');
         }])->where('tenant_id', $tenantId)->findOrFail($id);
         
@@ -544,7 +544,7 @@ class PayableReceivableController extends Controller
     public function showPayable($id)
     {
         $tenantId = auth()->user()->tenant_id;
-        $payable = AccountPayable::with(['supplier', 'payments' => function($q) {
+        $payable = AccountPayable::with(['supplier', 'outlet', 'payments' => function($q) {
             $q->orderBy('created_at', 'desc');
         }])->where('tenant_id', $tenantId)->findOrFail($id);
         

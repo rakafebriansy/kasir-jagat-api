@@ -333,7 +333,7 @@ class SalesOrderController extends Controller
 
             return response()->json([
                 'message' => 'Pesanan berhasil dibuat.',
-                'data' => $order->load(['lines', 'payments', 'outlet', 'user'])
+                'data' => $order->load(['lines', 'payments', 'outlet', 'user', 'customer'])
             ], 201);
 
         } catch (\Exception $e) {
