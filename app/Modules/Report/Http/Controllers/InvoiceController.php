@@ -25,71 +25,18 @@ class InvoiceController extends Controller
     {
         $tenantId = auth()->user()->tenant_id;
 
-        // Use DB table for performance as per fundamental.json
-        $order = DB::table('sales_orders')
-            ->join('outlets', 'sales_orders.outlet_id', '=', 'outlets.id')
-            ->leftJoin('customers', 'sales_orders.customer_id', '=', 'customers.id')
-            ->where('sales_orders.id', $id)
-            ->where('sales_orders.tenant_id', $tenantId)
-            ->select([
-                'sales_orders.*',
-                'outlets.name as outlet_name',
-                'outlets.address as outlet_address',
-                'customers.name as customer_name'
-            ])
+        $order = SalesOrder::with(['lines', 'customer', 'user', 'outlet', 'payments'])
+            ->where('id', $id)
+            ->where('tenant_id', $tenantId)
             ->first();
 
         if (!$order) {
             return response()->json(['message' => 'Invoice tidak ditemukan.'], 404);
         }
 
-        $items = DB::table('sales_order_lines')
-            ->where('sales_order_lines.sales_order_id', $id)
-            ->select([
-                'sales_order_lines.item_name as name',
-                'sales_order_lines.variant_name',
-                'sales_order_lines.quantity',
-                'sales_order_lines.price_unit',
-                'sales_order_lines.discount_amount',
-                'sales_order_lines.total_price'
-            ])
-            ->get();
-
-        $payments = DB::table('payments')
-            ->where('sales_order_id', $id)
-            ->select(['payment_method', 'amount', 'payment_date'])
-            ->get();
-
         return response()->json([
             'message' => 'Data cetak struk berhasil dimuat.',
-            'data' => [
-                'header' => [
-                    'outlet_name' => $order->outlet_name,
-                    'outlet_address' => $order->outlet_address,
-                    'order_number' => $order->order_number,
-                    'date' => $order->created_at,
-                    'customer' => $order->customer_name ?? 'Umum',
-                    'additional_charges' => json_decode($order->additional_charges ?? '[]'),
-                ],
-                'items' => $items->map(function($item) {
-                    return [
-                        'display_name' => $item->name . ($item->variant_name ? " ({$item->variant_name})" : ""),
-                        'qty' => $item->quantity,
-                        'price' => (float)$item->price_unit,
-                        'discount' => (float)$item->discount_amount,
-                        'subtotal' => (float)$item->total_price,
-                    ];
-                }),
-                'totals' => [
-                    'subtotal' => (float)$order->subtotal,
-                    'discount' => (float)$order->discount_amount,
-                    'grand_total' => (float)$order->total_amount,
-                    'cash_amount' => (float)($order->cash_amount ?? 0),
-                    'change_amount' => (float)($order->change_amount ?? 0),
-                ],
-                'payments' => $payments,
-                'footer' => 'Terima kasih atas kunjungan Anda!'
-            ]
+            'data' => $order
         ]);
     }
 }
