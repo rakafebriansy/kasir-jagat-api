@@ -34,11 +34,11 @@ class DashboardController extends Controller
         }
 
         if ($dateFrom) {
-            $start = \Carbon\Carbon::parse($dateFrom, 'Asia/Jakarta')->startOfDay()->setTimezone('UTC');
+            $start = \Carbon\Carbon::parse($dateFrom, 'Asia/Jakarta')->startOfDay();
             $baseQuery->where('created_at', '>=', $start);
         }
         if ($dateTo) {
-            $end = \Carbon\Carbon::parse($dateTo, 'Asia/Jakarta')->endOfDay()->setTimezone('UTC');
+            $end = \Carbon\Carbon::parse($dateTo, 'Asia/Jakarta')->endOfDay();
             $baseQuery->where('created_at', '<=', $end);
         }
 
@@ -65,11 +65,11 @@ class DashboardController extends Controller
             $profitQuery->where('sales_orders.outlet_id', $outletId);
         }
         if ($dateFrom) {
-            $start = \Carbon\Carbon::parse($dateFrom, 'Asia/Jakarta')->startOfDay()->setTimezone('UTC');
+            $start = \Carbon\Carbon::parse($dateFrom, 'Asia/Jakarta')->startOfDay();
             $profitQuery->where('sales_orders.created_at', '>=', $start);
         }
         if ($dateTo) {
-            $end = \Carbon\Carbon::parse($dateTo, 'Asia/Jakarta')->endOfDay()->setTimezone('UTC');
+            $end = \Carbon\Carbon::parse($dateTo, 'Asia/Jakarta')->endOfDay();
             $profitQuery->where('sales_orders.created_at', '<=', $end);
         }
 
@@ -89,11 +89,11 @@ class DashboardController extends Controller
             $bestSellersQuery->where('sales_orders.outlet_id', $outletId);
         }
         if ($dateFrom) {
-            $start = \Carbon\Carbon::parse($dateFrom, 'Asia/Jakarta')->startOfDay()->setTimezone('UTC');
+            $start = \Carbon\Carbon::parse($dateFrom, 'Asia/Jakarta')->startOfDay();
             $bestSellersQuery->where('sales_orders.created_at', '>=', $start);
         }
         if ($dateTo) {
-            $end = \Carbon\Carbon::parse($dateTo, 'Asia/Jakarta')->endOfDay()->setTimezone('UTC');
+            $end = \Carbon\Carbon::parse($dateTo, 'Asia/Jakarta')->endOfDay();
             $bestSellersQuery->where('sales_orders.created_at', '<=', $end);
         }
 
