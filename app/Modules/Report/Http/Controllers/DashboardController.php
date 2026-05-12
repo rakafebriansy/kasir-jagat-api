@@ -163,8 +163,9 @@ class DashboardController extends Controller
         // Group expression sesuai granularity (PostgreSQL version)
         $groupExpr = match ($granularity) {
             'daily' => "created_at::date",
+            'weekly' => "TO_CHAR(created_at, 'IYYY-IW')", // ISO Year and Week (e.g., "2026-19")
             'monthly' => "TO_CHAR(created_at, 'YYYY-MM')",
-            'yearly', 'all_time' => "TO_CHAR(created_at, 'YYYY')",
+            'yearly' => "TO_CHAR(created_at, 'YYYY')",
             default => "created_at::date",
         };
 
@@ -177,11 +178,51 @@ class DashboardController extends Controller
             ])
             ->groupBy('label')->orderBy('label', 'desc')->get();
 
-        $chart = $details->sortBy('label')->values()->map(fn($d) => [
+        $chartRaw = $details->sortBy('label')->values()->map(fn($d) => [
             'label' => $d->label, 
             'total_amount' => (float) $d->total_amount, 
             'gross_profit' => (float) $d->gross_profit,
         ]);
+
+        $chartData = [];
+        if ($startDate && $endDate && $granularity !== 'all_time') {
+            $start = \Carbon\Carbon::parse($startDate, 'Asia/Jakarta')->startOfDay();
+            $end = \Carbon\Carbon::parse($endDate, 'Asia/Jakarta')->endOfDay();
+            
+            $curr = $start->copy();
+            $addedLabels = []; // to prevent duplicates in weekly if months don't align perfectly
+
+            while ($curr->lte($end)) {
+                if ($granularity === 'daily') {
+                    $label = $curr->format('Y-m-d');
+                    $curr->addDay();
+                } elseif ($granularity === 'weekly') {
+                    $label = $curr->format('o-W'); // ISO year-week (2026-19)
+                    $curr->addWeek();
+                } elseif ($granularity === 'monthly') {
+                    $label = $curr->format('Y-m');
+                    $curr->addMonth();
+                } elseif ($granularity === 'yearly') {
+                    $label = $curr->format('Y');
+                    $curr->addYear();
+                } else {
+                    $label = $curr->format('Y-m-d');
+                    $curr->addDay();
+                }
+
+                if (!in_array($label, $addedLabels)) {
+                    $found = $chartRaw->firstWhere('label', $label);
+                    $chartData[] = $found ?: [
+                        'label' => $label,
+                        'total_amount' => 0.0,
+                        'gross_profit' => 0.0
+                    ];
+                    $addedLabels[] = $label;
+                }
+            }
+        } else {
+            $chartData = $chartRaw->values()->toArray();
+        }
 
         $detailsMapped = $details->map(function ($d) use ($granularity, $tenantId, $outletId) {
             $result = [
@@ -244,7 +285,7 @@ class DashboardController extends Controller
                     'total_amount' => (float) $summary->total_amount,
                     'gross_profit' => (float) $summary->gross_profit,
                 ],
-                'chart' => $chart->values(),
+                'chart' => $chartData,
                 'details' => $detailsMapped->values(),
                 'best_sellers' => $bestSellers,
             ]
