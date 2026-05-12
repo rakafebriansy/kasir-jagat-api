@@ -198,7 +198,16 @@ class DashboardController extends Controller
                     ->select('id', 'order_number', 'created_at', 'total_amount', 'gross_profit')
                     ->orderBy('created_at', 'desc');
                 if ($outletId) $txQuery->where('outlet_id', $outletId);
-                $result['transactions'] = $txQuery->get();
+                
+                $result['transactions'] = $txQuery->get()->map(function($tx) {
+                    return [
+                        'id' => $tx->id,
+                        'order_number' => $tx->order_number,
+                        'created_at' => $tx->created_at,
+                        'total_amount' => (float) $tx->total_amount,
+                        'gross_profit' => (float) $tx->gross_profit,
+                    ];
+                });
             }
             return $result;
         });
@@ -219,7 +228,12 @@ class DashboardController extends Controller
             ->groupBy('item_name')
             ->orderBy('total_qty', 'desc')
             ->limit(5)
-            ->get();
+            ->get()->map(function($item) {
+                return [
+                    'item_name' => $item->item_name,
+                    'total_qty' => (float) $item->total_qty,
+                ];
+            });
 
         return response()->json([
             'message' => 'Laporan penjualan berhasil dimuat.',
