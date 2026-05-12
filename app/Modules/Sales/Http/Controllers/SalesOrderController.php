@@ -194,6 +194,7 @@ class SalesOrderController extends Controller
 
             $subtotal = 0;
             $totalAdditionalCharges = 0;
+            $totalCost = 0;
             $preparedLines = [];
 
             if (!empty($validated['additional_charges'])) {
@@ -242,10 +243,11 @@ class SalesOrderController extends Controller
                     'variant_name' => $variantModel->name ?? null,
                     'quantity' => $quantity,
                     'price_unit' => $priceUnit,
-                    'cost_price' => $variantModel->cost_price ?? $itemModel->cost_price ?? 0,
+                    'cost_price' => $costPrice = ($variantModel->cost_price ?? $itemModel->cost_price ?? 0),
                     'discount_amount' => $discountAmount,
                     'total_price' => $lineTotal,
                 ];
+                $totalCost += $costPrice * $quantity;
             }
 
             // Save deducted stocks
@@ -278,6 +280,7 @@ class SalesOrderController extends Controller
                 'source' => 'b2b',
                 'payment_method' => $validated['payment_method'] ?? 'cash',
                 'notes' => $validated['notes'] ?? null,
+                'gross_profit' => $subtotal - $totalCost - ($validated['discount_amount'] ?? 0),
             ]);
 
             // Record initial payment if any

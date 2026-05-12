@@ -36,7 +36,7 @@ class SalesSeeder extends Seeder
             'is_active' => true
         ]);
 
-        $variants = ItemVariant::whereHas('item', function($q) use ($tenant) {
+        $variants = ItemVariant::with('item')->whereHas('item', function($q) use ($tenant) {
             $q->where('tenant_id', $tenant->id);
         })->get();
 
@@ -70,19 +70,25 @@ class SalesSeeder extends Seeder
                 'total_amount' => 0,
                 'payment_status' => $isPaid ? 'paid' : 'unpaid',
                 'order_status' => 'confirmed',
-                'source' => $method === 'tempo' ? 'b2b' : 'pos'
+                'source' => $method === 'tempo' ? 'b2b' : 'pos',
+                'gross_profit' => 0,
             ]);
 
+            $totalCost = 0;
             foreach ($randomVariants as $variant) {
                 $qty = rand(1, 5);
                 $price = $variant->selling_price;
+                $cost = $variant->cost_price ?? $variant->item->cost_price ?? 0;
                 $lineTotal = $qty * $price;
                 $subtotal += $lineTotal;
+                $totalCost += $qty * $cost;
 
                 SalesOrderLine::create([
                     'sales_order_id' => $order->id,
                     'item_id' => $variant->item_id,
                     'item_variant_id' => $variant->id,
+                    'item_name' => $variant->item->name,
+                    'variant_name' => $variant->name,
                     'quantity' => $qty,
                     'price_unit' => $price,
                     'total_price' => $lineTotal
@@ -100,6 +106,8 @@ class SalesSeeder extends Seeder
                     'outlet_id' => $outlet->id,
                     'item_id' => $variant->item_id,
                     'item_variant_id' => $variant->id,
+                    'item_name' => $variant->item->name,
+                    'variant_name' => $variant->name,
                     'quantity_change' => -$qty,
                     'reference_type' => 'sales',
                     'reference_id' => $order->id,
@@ -110,6 +118,7 @@ class SalesSeeder extends Seeder
             $order->update([
                 'subtotal' => $subtotal,
                 'total_amount' => $subtotal,
+                'gross_profit' => $subtotal - $totalCost,
             ]);
 
             if ($method === 'cash') {

@@ -62,6 +62,7 @@ class SalesOrder extends Model
         'source',
         'payment_method',
         'notes',
+        'gross_profit',
     ];
 
     protected $casts = [
@@ -71,6 +72,7 @@ class SalesOrder extends Model
         'total_amount' => 'float',
         'cash_amount' => 'float',
         'change_amount' => 'float',
+        'gross_profit' => 'float',
     ];
 
     public function tenant()

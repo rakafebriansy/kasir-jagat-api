@@ -145,6 +145,8 @@ class PosController extends Controller
                 ? ($validated['amount_paid'] > 0 ? 'partial' : 'unpaid') 
                 : 'paid';
 
+            $grossProfit = $subtotal - $totalCost - ($validated['discount_amount'] ?? 0);
+
             // Create Sales Order
             $order = SalesOrder::create([
                 'tenant_id' => $tenantId,
@@ -162,6 +164,7 @@ class PosController extends Controller
                 'order_status' => 'confirmed',
                 'source' => 'pos',
                 'payment_method' => $validated['payment_method'],
+                'gross_profit' => $grossProfit,
             ]);
 
             // Create Receivable if not fully paid and customer is identified

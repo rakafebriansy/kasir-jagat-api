@@ -29,6 +29,7 @@ Route::name('api.report.')->prefix('report')->middleware(['auth:sanctum'])->grou
 
         // Dashboard
         Route::get('dashboard/summary', [DashboardController::class, 'summary']);
+        Route::get('dashboard/sales-report', [DashboardController::class, 'salesReport']);
 
         // Exports
         Route::post('exports/request', [ExportReportController::class, 'requestExport']);
