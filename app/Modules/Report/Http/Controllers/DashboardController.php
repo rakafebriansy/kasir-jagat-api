@@ -195,15 +195,15 @@ class DashboardController extends Controller
             while ($curr->lte($end)) {
                 if ($granularity === 'daily') {
                     $label = $curr->format('Y-m-d');
-                    $displayLabel = $curr->format('d/m');
+                    $displayLabel = $curr->format('m-d');
                     $curr->addDay();
                 } elseif ($granularity === 'weekly') {
                     $label = $curr->format('o-W'); 
-                    $displayLabel = 'Wk ' . $curr->weekOfMonth;
+                    $displayLabel = 'Minggu ' . $curr->weekOfMonth;
                     $curr->addWeek();
                 } elseif ($granularity === 'monthly') {
                     $label = $curr->format('Y-m');
-                    $displayLabel = $curr->format('M y');
+                    $displayLabel = $curr->format('m-y');
                     $curr->addMonth();
                 } elseif ($granularity === 'yearly') {
                     $label = $curr->format('Y');
@@ -211,7 +211,7 @@ class DashboardController extends Controller
                     $curr->addYear();
                 } else {
                     $label = $curr->format('Y-m-d');
-                    $displayLabel = $curr->format('d/m');
+                    $displayLabel = $curr->format('m-d');
                     $curr->addDay();
                 }
 
