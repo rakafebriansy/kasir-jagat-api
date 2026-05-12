@@ -195,27 +195,32 @@ class DashboardController extends Controller
             while ($curr->lte($end)) {
                 if ($granularity === 'daily') {
                     $label = $curr->format('Y-m-d');
+                    $displayLabel = $curr->format('d/m');
                     $curr->addDay();
                 } elseif ($granularity === 'weekly') {
-                    $label = $curr->format('o-W'); // ISO year-week (2026-19)
+                    $label = $curr->format('o-W'); 
+                    $displayLabel = 'Wk ' . $curr->weekOfMonth;
                     $curr->addWeek();
                 } elseif ($granularity === 'monthly') {
                     $label = $curr->format('Y-m');
+                    $displayLabel = $curr->format('M y');
                     $curr->addMonth();
                 } elseif ($granularity === 'yearly') {
                     $label = $curr->format('Y');
+                    $displayLabel = $label;
                     $curr->addYear();
                 } else {
                     $label = $curr->format('Y-m-d');
+                    $displayLabel = $curr->format('d/m');
                     $curr->addDay();
                 }
 
                 if (!in_array($label, $addedLabels)) {
                     $found = $chartRaw->firstWhere('label', $label);
-                    $chartData[] = $found ?: [
-                        'label' => $label,
-                        'total_amount' => 0.0,
-                        'gross_profit' => 0.0
+                    $chartData[] = [
+                        'label' => $displayLabel, // Use displayLabel for chart
+                        'total_amount' => $found ? (float)$found['total_amount'] : 0.0,
+                        'gross_profit' => $found ? (float)$found['gross_profit'] : 0.0,
                     ];
                     $addedLabels[] = $label;
                 }
