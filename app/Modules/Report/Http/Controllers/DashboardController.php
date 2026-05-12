@@ -154,10 +154,10 @@ class DashboardController extends Controller
 
         // Summary
         $summary = (clone $baseQuery)->select([
-            DB::raw("SUM(CASE WHEN order_status != 'cancelled' THEN 1 ELSE 0 END) as successful_transactions"),
-            DB::raw("SUM(CASE WHEN order_status = 'cancelled' THEN 1 ELSE 0 END) as cancelled_transactions"),
-            DB::raw("SUM(CASE WHEN order_status != 'cancelled' THEN total_amount ELSE 0 END) as total_revenue"),
-            DB::raw("SUM(CASE WHEN order_status != 'cancelled' THEN gross_profit ELSE 0 END) as total_profit"),
+            DB::raw("COALESCE(SUM(CASE WHEN order_status != 'cancelled' THEN 1 ELSE 0 END), 0) as successful_transactions"),
+            DB::raw("COALESCE(SUM(CASE WHEN order_status = 'cancelled' THEN 1 ELSE 0 END), 0) as cancelled_transactions"),
+            DB::raw("COALESCE(SUM(CASE WHEN order_status != 'cancelled' THEN total_amount ELSE 0 END), 0) as total_amount"),
+            DB::raw("COALESCE(SUM(CASE WHEN order_status != 'cancelled' THEN gross_profit ELSE 0 END), 0) as gross_profit"),
         ])->first();
 
         // Group expression sesuai granularity (PostgreSQL version)
@@ -172,21 +172,23 @@ class DashboardController extends Controller
             ->select([
                 DB::raw("$groupExpr as label"),
                 DB::raw("COUNT(*) as transaction_count"),
-                DB::raw("SUM(total_amount) as total_revenue"),
-                DB::raw("SUM(gross_profit) as total_profit"),
+                DB::raw("COALESCE(SUM(total_amount), 0) as total_amount"),
+                DB::raw("COALESCE(SUM(gross_profit), 0) as gross_profit"),
             ])
             ->groupBy('label')->orderBy('label', 'desc')->get();
 
         $chart = $details->sortBy('label')->values()->map(fn($d) => [
-            'label' => $d->label, 'revenue' => (float) $d->total_revenue, 'profit' => (float) $d->total_profit,
+            'label' => $d->label, 
+            'total_amount' => (float) $d->total_amount, 
+            'gross_profit' => (float) $d->gross_profit,
         ]);
 
         $detailsMapped = $details->map(function ($d) use ($granularity, $tenantId, $outletId) {
             $result = [
                 'label' => $d->label,
                 'transaction_count' => (int) $d->transaction_count,
-                'total_revenue' => (float) $d->total_revenue,
-                'total_profit' => (float) $d->total_profit,
+                'total_amount' => (float) $d->total_amount,
+                'gross_profit' => (float) $d->gross_profit,
                 'transactions' => null,
             ];
             if ($granularity === 'daily') {
@@ -201,17 +203,36 @@ class DashboardController extends Controller
             return $result;
         });
 
+        // Best Sellers
+        $bestSellers = DB::table('sales_order_lines')
+            ->join('sales_orders', 'sales_orders.id', '=', 'sales_order_lines.sales_order_id')
+            ->where('sales_orders.tenant_id', $tenantId)
+            ->where('sales_orders.order_status', '!=', 'cancelled');
+        if ($outletId) $bestSellers->where('sales_orders.outlet_id', $outletId);
+        if ($startDate) $bestSellers->where('sales_orders.created_at', '>=', \Carbon\Carbon::parse($startDate, 'Asia/Jakarta')->startOfDay());
+        if ($endDate) $bestSellers->where('sales_orders.created_at', '<=', \Carbon\Carbon::parse($endDate, 'Asia/Jakarta')->endOfDay());
+
+        $bestSellers = $bestSellers->select(
+                DB::raw("COALESCE(item_name, 'Unknown Item') as item_name"), 
+                DB::raw('SUM(quantity) as total_qty')
+            )
+            ->groupBy('item_name')
+            ->orderBy('total_qty', 'desc')
+            ->limit(5)
+            ->get();
+
         return response()->json([
             'message' => 'Laporan penjualan berhasil dimuat.',
             'data' => [
                 'summary' => [
-                    'successful_transactions' => (int) ($summary->successful_transactions ?? 0),
-                    'cancelled_transactions' => (int) ($summary->cancelled_transactions ?? 0),
-                    'total_revenue' => (float) ($summary->total_revenue ?? 0),
-                    'total_profit' => (float) ($summary->total_profit ?? 0),
+                    'successful_transactions' => (int) $summary->successful_transactions,
+                    'cancelled_transactions' => (int) $summary->cancelled_transactions,
+                    'total_amount' => (float) $summary->total_amount,
+                    'gross_profit' => (float) $summary->gross_profit,
                 ],
                 'chart' => $chart->values(),
                 'details' => $detailsMapped->values(),
+                'best_sellers' => $bestSellers,
             ]
         ]);
     }
