@@ -36,22 +36,31 @@ class SalesSeeder extends Seeder
             'is_active' => true
         ]);
 
-        $variants = ItemVariant::with('item')->whereHas('item', function($q) use ($tenant) {
-            $q->where('tenant_id', $tenant->id);
-        })->get();
+        $items = Item::with('variants')->where('tenant_id', $tenant->id)->get();
 
-        foreach ($variants as $variant) {
-            PricelistItem::create([
-                'pricelist_id' => $pricelist->id,
-                'item_id' => $variant->item_id,
-                'item_variant_id' => $variant->id,
-                'price' => $variant->selling_price * 0.9 // 10% discount for VIP
-            ]);
+        foreach ($items as $item) {
+            if ($item->variants->isNotEmpty()) {
+                foreach ($item->variants as $variant) {
+                    PricelistItem::create([
+                        'pricelist_id' => $pricelist->id,
+                        'item_id' => $item->id,
+                        'item_variant_id' => $variant->id,
+                        'price' => $variant->selling_price * 0.9 // 10% discount for VIP
+                    ]);
+                }
+            } else {
+                PricelistItem::create([
+                    'pricelist_id' => $pricelist->id,
+                    'item_id' => $item->id,
+                    'item_variant_id' => null,
+                    'price' => $item->selling_price * 0.9 // 10% discount for VIP
+                ]);
+            }
         }
 
         // 2. Seed 30 Transactions with varied payment methods
         for ($i = 1; $i <= 30; $i++) {
-            $randomVariants = $variants->random(rand(1, 3));
+            $randomItems = $items->random(rand(1, 3));
             $subtotal = 0;
             
             // Variasi metode pembayaran
@@ -76,20 +85,22 @@ class SalesSeeder extends Seeder
             ]);
 
             $totalCost = 0;
-            foreach ($randomVariants as $variant) {
+            foreach ($randomItems as $item) {
+                $variant = $item->variants->isNotEmpty() ? $item->variants->random() : null;
+                
                 $qty = rand(1, 5);
-                $price = $variant->selling_price;
-                $cost = $variant->cost_price ?? $variant->item->cost_price ?? 0;
+                $price = $variant ? $variant->selling_price : $item->selling_price;
+                $cost = $variant ? ($variant->cost_price ?? $item->cost_price ?? 0) : ($item->cost_price ?? 0);
                 $lineTotal = $qty * $price;
                 $subtotal += $lineTotal;
                 $totalCost += $qty * $cost;
 
                 SalesOrderLine::create([
                     'sales_order_id' => $order->id,
-                    'item_id' => $variant->item_id,
-                    'item_variant_id' => $variant->id,
-                    'item_name' => $variant->item->name,
-                    'variant_name' => $variant->name,
+                    'item_id' => $item->id,
+                    'item_variant_id' => $variant ? $variant->id : null,
+                    'item_name' => $item->name,
+                    'variant_name' => $variant ? $variant->name : null,
                     'quantity' => $qty,
                     'price_unit' => $price,
                     'cost_price' => $cost,
@@ -99,17 +110,17 @@ class SalesSeeder extends Seeder
                 // Update stock loosely in seeder
                 Stock::where([
                     'outlet_id' => $outlet->id,
-                    'item_id' => $variant->item_id,
-                    'item_variant_id' => $variant->id
+                    'item_id' => $item->id,
+                    'item_variant_id' => $variant ? $variant->id : null
                 ])->decrement('quantity', $qty);
 
                 \App\Modules\Inventory\Models\StockHistory::create([
                     'tenant_id' => $tenant->id,
                     'outlet_id' => $outlet->id,
-                    'item_id' => $variant->item_id,
-                    'item_variant_id' => $variant->id,
-                    'item_name' => $variant->item->name ?? 'Item',
-                    'variant_name' => $variant->name,
+                    'item_id' => $item->id,
+                    'item_variant_id' => $variant ? $variant->id : null,
+                    'item_name' => $item->name,
+                    'variant_name' => $variant ? $variant->name : null,
                     'quantity_change' => -$qty,
                     'reference_type' => 'sales',
                     'reference_id' => $order->id,
