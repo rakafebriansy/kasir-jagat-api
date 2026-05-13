@@ -98,6 +98,8 @@ class ReportAndHistorySeeder extends Seeder
                         'sales_order_id' => $order->id,
                         'item_id' => $variant->item_id,
                         'item_variant_id' => $variant->id,
+                        'item_name' => $variant->item->name ?? 'Item',
+                        'variant_name' => $variant->name,
                         'quantity' => $qty,
                         'price_unit' => $price,
                         'cost_price' => $variant->cost_price,
