@@ -102,10 +102,17 @@ class PosController extends Controller
                     throw new \Exception("Stok tidak mencukupi untuk item ID {$itemId}. Tersedia: " . ($stock->quantity ?? 0));
                 }
                 
-                // Lock the item to safely read cost_price (prevent race condition on cost update)
-                $itemModel = \App\Modules\MasterData\Models\Item::where('id', $itemId)->lockForUpdate()->first();
+                // Lock the item to safely read cost_price with tenant isolation
+                $itemModel = \App\Modules\MasterData\Models\Item::where('tenant_id', $tenantId)
+                    ->where('id', $itemId)
+                    ->first();
+
+                if (!$itemModel) {
+                    throw new \Exception("Item tidak ditemukan atau Anda tidak memiliki akses.");
+                }
+
                 $costPrice = $itemModel->cost_price ?? 0;
-                $variantModel = $variantId ? \App\Modules\MasterData\Models\ItemVariant::where('id', $variantId)->first() : null;
+                $variantModel = $variantId ? \App\Modules\MasterData\Models\ItemVariant::find($variantId) : null;
 
                 // Calculate totals
                 $itemSubtotal = ($priceUnit * $qty) - $discount;

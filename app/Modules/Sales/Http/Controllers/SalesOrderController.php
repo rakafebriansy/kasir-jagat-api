@@ -168,9 +168,17 @@ class SalesOrderController extends Controller
             $itemIds = collect($validated['items'])->pluck('item_id')->unique()->toArray();
             $variantIds = collect($validated['items'])->pluck('item_variant_id')->filter()->unique()->toArray();
 
-            // Pre-fetch related models to solve N+1
-            $itemsMaster = \App\Modules\MasterData\Models\Item::whereIn('id', $itemIds)->get()->keyBy('id');
-            $variantsMaster = !empty($variantIds) ? \App\Modules\MasterData\Models\ItemVariant::whereIn('id', $variantIds)->get()->keyBy('id') : collect();
+            // Pre-fetch related models to solve N+1 with tenant isolation
+            $itemsMaster = \App\Modules\MasterData\Models\Item::where('tenant_id', $tenantId)
+                ->whereIn('id', $itemIds)
+                ->get()
+                ->keyBy(fn($item) => (string)$item->id);
+
+            $variantsMaster = !empty($variantIds) 
+                ? \App\Modules\MasterData\Models\ItemVariant::whereIn('id', $variantIds)
+                    ->get()
+                    ->keyBy(fn($v) => (string)$v->id) 
+                : collect();
 
             $pricelistItems = collect();
             if (!empty($validated['pricelist_id'])) {
@@ -178,7 +186,7 @@ class SalesOrderController extends Controller
                     ->whereIn('item_id', $itemIds)
                     ->get()
                     ->keyBy(function($item) {
-                        return $item->item_id . '_' . ($item->item_variant_id ?? 'null');
+                        return (string)$item->item_id . '_' . ($item->item_variant_id ?? 'null');
                     });
             }
 

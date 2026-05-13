@@ -71,6 +71,7 @@ class SalesSeeder extends Seeder
                 'payment_status' => $isPaid ? 'paid' : 'unpaid',
                 'order_status' => 'confirmed',
                 'source' => $method === 'tempo' ? 'b2b' : 'pos',
+                'payment_method' => $method,
                 'gross_profit' => 0,
             ]);
 
@@ -91,6 +92,7 @@ class SalesSeeder extends Seeder
                     'variant_name' => $variant->name,
                     'quantity' => $qty,
                     'price_unit' => $price,
+                    'cost_price' => $cost,
                     'total_price' => $lineTotal
                 ]);
 
@@ -106,11 +108,12 @@ class SalesSeeder extends Seeder
                     'outlet_id' => $outlet->id,
                     'item_id' => $variant->item_id,
                     'item_variant_id' => $variant->id,
-                    'item_name' => $variant->item->name,
+                    'item_name' => $variant->item->name ?? 'Item',
                     'variant_name' => $variant->name,
                     'quantity_change' => -$qty,
                     'reference_type' => 'sales',
                     'reference_id' => $order->id,
+                    'cost_price' => $cost,
                     'date' => $order->created_at,
                 ]);
             }
