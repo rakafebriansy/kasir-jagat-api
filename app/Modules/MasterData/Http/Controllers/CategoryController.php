@@ -181,7 +181,7 @@ class CategoryController extends Controller
             $category->delete();
             return response()->json(['message' => 'Kategori berhasil dihapus.']);
         } catch (\Illuminate\Database\QueryException $e) {
-            $isForeignKeyViolation = $e->getCode() == '23503' || (isset($e->errorInfo[1]) && $e->errorInfo[1] == 1451);
+            $isForeignKeyViolation = in_array($e->getCode(), ['23503', '23001']) || (isset($e->errorInfo[1]) && $e->errorInfo[1] == 1451);
             
             if ($isForeignKeyViolation) {
                 return response()->json([

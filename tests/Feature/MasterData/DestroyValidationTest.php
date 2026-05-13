@@ -65,7 +65,6 @@ class DestroyValidationTest extends TestCase
         ]);
 
         $response = $this->deleteJson("/api/master-data/uoms/{$uom->id}");
-
         $response->assertStatus(422)
             ->assertJson([
                 'message' => 'Satuan ini tidak bisa dihapus karena masih digunakan oleh satu atau beberapa produk.'
