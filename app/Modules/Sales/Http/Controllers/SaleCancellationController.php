@@ -257,13 +257,23 @@ class SaleCancellationController extends Controller
             ->where('source_id', $order->id)
             ->delete();
 
-        // 3. Revert stocks
+        // 3. Revert Outbounds
+        $outbounds = \App\Modules\Inventory\Models\StockOutbound::where('tenant_id', $order->tenant_id)
+            ->where('reference_number', $order->order_number)
+            ->get();
+        foreach ($outbounds as $outbound) {
+            \App\Modules\Inventory\Models\StockOutboundLine::where('stock_outbound_id', $outbound->id)->delete();
+            $outbound->delete();
+        }
+
+        // 4. Revert stocks with tenant isolation and locking
         foreach ($order->lines as $line) {
             $stock = Stock::where([
+                'tenant_id' => $order->tenant_id,
                 'outlet_id' => $order->outlet_id,
                 'item_id' => $line->item_id,
                 'item_variant_id' => $line->item_variant_id
-            ])->first();
+            ])->lockForUpdate()->first();
 
             if ($stock) {
                 $stock->increment('quantity', $line->quantity);
@@ -281,21 +291,5 @@ class SaleCancellationController extends Controller
                 'date' => now()
             ]);
         }
-
-        // 1. Revert Outbounds
-        $outbounds = \App\Modules\Inventory\Models\StockOutbound::where('reference_number', $order->order_number)->get();
-        foreach ($outbounds as $outbound) {
-            \App\Modules\Inventory\Models\StockOutboundLine::where('stock_outbound_id', $outbound->id)->delete();
-            $outbound->delete();
-        }
-
-        // 2. Revert Payments
-        \App\Modules\Sales\Models\Payment::where('sales_order_id', $order->id)->delete();
-
-        // 3. Revert Receivables
-        \Illuminate\Support\Facades\DB::table('account_receivables')
-            ->where('source_type', 'sale')
-            ->where('source_id', $order->id)
-            ->delete();
     }
 }

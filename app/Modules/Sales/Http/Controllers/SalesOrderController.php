@@ -176,6 +176,9 @@ class SalesOrderController extends Controller
 
             $variantsMaster = !empty($variantIds) 
                 ? \App\Modules\MasterData\Models\ItemVariant::whereIn('id', $variantIds)
+                    ->whereHas('item', function($q) use ($tenantId) {
+                        $q->where('tenant_id', $tenantId);
+                    })
                     ->get()
                     ->keyBy(fn($v) => (string)$v->id) 
                 : collect();
@@ -274,7 +277,7 @@ class SalesOrderController extends Controller
                 'customer_id' => $validated['customer_id'] ?? null,
                 'pricelist_id' => $validated['pricelist_id'] ?? null,
                 'user_id' => $user->id,
-                'order_number' => 'SO/' . date('Ymd') . '/' . strtoupper(bin2hex(random_bytes(3))),
+                'order_number' => 'SO/' . date('Ymd') . '/' . strtoupper(bin2hex(random_bytes(4))),
                 'subtotal' => $subtotal,
                 'discount_amount' => $validated['discount_amount'] ?? 0,
                 'additional_charges' => $validated['additional_charges'] ?? null,

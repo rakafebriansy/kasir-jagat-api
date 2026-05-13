@@ -112,7 +112,9 @@ class PosController extends Controller
                 }
 
                 $costPrice = $itemModel->cost_price ?? 0;
-                $variantModel = $variantId ? \App\Modules\MasterData\Models\ItemVariant::find($variantId) : null;
+                $variantModel = $variantId 
+                    ? \App\Modules\MasterData\Models\ItemVariant::where('item_id', $itemId)->find($variantId) 
+                    : null;
 
                 // Calculate totals
                 $itemSubtotal = ($priceUnit * $qty) - $discount;
@@ -160,7 +162,7 @@ class PosController extends Controller
                 'outlet_id' => $validated['outlet_id'],
                 'customer_id' => $validated['customer_id'] ?? null,
                 'user_id' => $user->id,
-                'order_number' => 'POS/' . date('Ymd') . '/' . strtoupper(bin2hex(random_bytes(3))),
+                'order_number' => 'POS/' . date('Ymd') . '/' . strtoupper(bin2hex(random_bytes(4))),
                 'subtotal' => $subtotal,
                 'discount_amount' => $validated['discount_amount'] ?? 0,
                 'additional_charges' => $validated['additional_charges'] ?? null,

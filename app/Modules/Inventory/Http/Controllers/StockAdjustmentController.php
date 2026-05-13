@@ -78,8 +78,17 @@ class StockAdjustmentController extends Controller
                 // Ensure item_variant_id is resolved to default variant if null
                 $variantId = $itemData['item_variant_id'];
 
-                $itemModel = \App\Modules\MasterData\Models\Item::find($itemData['item_id']);
-                $variantModel = $variantId ? \App\Modules\MasterData\Models\ItemVariant::find($variantId) : null;
+                $itemModel = \App\Modules\MasterData\Models\Item::where('tenant_id', $tenantId)
+                    ->find($itemData['item_id']);
+                
+                if (!$itemModel) {
+                    throw new \Exception("Item tidak ditemukan atau Anda tidak memiliki akses.");
+                }
+
+                $variantModel = $variantId 
+                    ? \App\Modules\MasterData\Models\ItemVariant::where('item_id', $itemData['item_id'])->find($variantId) 
+                    : null;
+                
                 $itemName = $itemModel->name ?? 'Item';
                 $variantName = $variantModel->name ?? null;
 

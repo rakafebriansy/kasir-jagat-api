@@ -282,6 +282,12 @@ class PayableReceivableController extends Controller
             'notes' => 'nullable|string'
         ]);
 
+        if ($validated['amount'] > $receivable->amount_due) {
+            return response()->json([
+                'message' => 'Jumlah pembayaran melebihi sisa piutang (Rp ' . number_format($receivable->amount_due, 0, ',', '.') . ').'
+            ], 422);
+        }
+
         try {
             DB::beginTransaction();
 
@@ -360,6 +366,12 @@ class PayableReceivableController extends Controller
             'payment_method' => 'required|string',
             'notes' => 'nullable|string'
         ]);
+
+        if ($validated['amount'] > $payable->amount_due) {
+            return response()->json([
+                'message' => 'Jumlah pembayaran melebihi sisa hutang (Rp ' . number_format($payable->amount_due, 0, ',', '.') . ').'
+            ], 422);
+        }
 
         try {
             DB::beginTransaction();

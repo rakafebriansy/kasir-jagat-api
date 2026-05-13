@@ -198,7 +198,7 @@ class DashboardController extends Controller
                     $displayLabel = $curr->format('m-d');
                     $curr->addDay();
                 } elseif ($granularity === 'weekly') {
-                    $label = $curr->format('o-W'); 
+                    $label = $curr->format('o') . '-' . str_pad($curr->isoWeek(), 2, '0', STR_PAD_LEFT); 
                     $displayLabel = 'Minggu ' . $curr->weekOfMonth;
                     $curr->addWeek();
                 } elseif ($granularity === 'monthly') {
