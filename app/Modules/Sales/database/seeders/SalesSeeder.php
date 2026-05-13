@@ -13,6 +13,7 @@ use App\Modules\Sales\Models\SalesOrder;
 use App\Modules\Sales\Models\SalesOrderLine;
 use App\Modules\Sales\Models\Payment;
 use App\Modules\MasterData\Models\ItemVariant;
+use App\Modules\MasterData\Models\Item;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Str;
 
