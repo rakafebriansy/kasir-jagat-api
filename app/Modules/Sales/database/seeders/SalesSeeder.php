@@ -14,6 +14,11 @@ use App\Modules\Sales\Models\SalesOrderLine;
 use App\Modules\Sales\Models\Payment;
 use App\Modules\MasterData\Models\ItemVariant;
 use App\Modules\MasterData\Models\Item;
+use App\Modules\Inventory\Models\StockInbound;
+use App\Modules\Inventory\Models\StockInboundLine;
+use App\Modules\Inventory\Models\StockAdjustment;
+use App\Modules\Inventory\Models\StockAdjustmentLine;
+use App\Modules\Partner\Models\Supplier;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Str;
 
@@ -60,6 +65,41 @@ class SalesSeeder extends Seeder
                     'price' => $item->selling_price * 0.9 // 10% discount for VIP
                 ]);
             }
+        }
+
+        // 1.5. Initialize high stock for Sidoarjo
+        $this->command->info("Initializing base stock (10,000) for all items in Cabang Sidoarjo...");
+        foreach ($items as $item) {
+            if ($item->variants->isNotEmpty()) {
+                foreach ($item->variants as $variant) {
+                    Stock::updateOrCreate([
+                        'tenant_id' => $tenant->id,
+                        'outlet_id' => $outlet->id,
+                        'item_id' => $item->id,
+                        'item_variant_id' => $variant->id,
+                    ], [
+                        'quantity' => 10000
+                    ]);
+                }
+            } else {
+                Stock::updateOrCreate([
+                    'tenant_id' => $tenant->id,
+                    'outlet_id' => $outlet->id,
+                    'item_id' => $item->id,
+                    'item_variant_id' => null,
+                ], [
+                    'quantity' => 10000
+                ]);
+            }
+        }
+
+        $supplier = Supplier::where('tenant_id', $tenant->id)->first();
+        if (!$supplier) {
+            $supplier = Supplier::create([
+                'tenant_id' => $tenant->id,
+                'name' => 'Supplier Utama Sidoarjo',
+                'contact_person' => 'Bpk. Budi'
+            ]);
         }
 
         // 2. Seed 5 Years of Transactions for Cabang Sidoarjo
@@ -215,6 +255,144 @@ class SalesSeeder extends Seeder
                         ]);
                     }
                     $totalSeeded++;
+                }
+
+                // 3. Simulasikan Inbound (Stok Masuk) setiap hari Senin
+                if ($date->dayOfWeek === \Carbon\Carbon::MONDAY) {
+                    $inboundItems = $items->random(rand(2, 5));
+                    $inbound = StockInbound::create([
+                        'tenant_id' => $tenant->id,
+                        'outlet_id' => $outlet->id,
+                        'supplier_id' => $supplier->id,
+                        'reference_number' => 'INB/' . $date->format('Ymd') . '/' . strtoupper(Str::random(4)),
+                        'inbound_date' => $date,
+                        'notes' => 'Restock mingguan otomatis',
+                        'subtotal' => 0,
+                        'total_amount' => 0,
+                        'created_at' => $date,
+                        'updated_at' => $date,
+                    ]);
+
+                    $inboundTotal = 0;
+                    foreach ($inboundItems as $it) {
+                        $v = $it->variants->isNotEmpty() ? $it->variants->random() : null;
+                        $inQty = rand(100, 500);
+                        $inCost = $v ? ($v->cost_price ?? $it->cost_price ?? 0) : ($it->cost_price ?? 0);
+                        
+                        StockInboundLine::create([
+                            'stock_inbound_id' => $inbound->id,
+                            'item_id' => $it->id,
+                            'item_variant_id' => $v ? $v->id : null,
+                            'item_name' => $it->name,
+                            'variant_name' => $v ? $v->name : null,
+                            'quantity' => $inQty,
+                            'cost_price' => $inCost,
+                            'created_at' => $date,
+                            'updated_at' => $date,
+                        ]);
+
+                        $inboundTotal += ($inQty * $inCost);
+
+                        // Update Stock
+                        $st = Stock::where([
+                            'outlet_id' => $outlet->id,
+                            'item_id' => $it->id,
+                            'item_variant_id' => $v ? $v->id : null,
+                        ])->first();
+                        
+                        if ($st) {
+                            $st->increment('quantity', $inQty);
+                        } else {
+                            Stock::create([
+                                'tenant_id' => $tenant->id,
+                                'outlet_id' => $outlet->id,
+                                'item_id' => $it->id,
+                                'item_variant_id' => $v ? $v->id : null,
+                                'quantity' => $inQty,
+                            ]);
+                        }
+
+                        // Stock History
+                        \App\Modules\Inventory\Models\StockHistory::create([
+                            'tenant_id' => $tenant->id,
+                            'outlet_id' => $outlet->id,
+                            'item_id' => $it->id,
+                            'item_variant_id' => $v ? $v->id : null,
+                            'item_name' => $it->name,
+                            'variant_name' => $v ? $v->name : null,
+                            'quantity_change' => $inQty,
+                            'reference_type' => 'inbound',
+                            'reference_id' => $inbound->id,
+                            'cost_price' => $inCost,
+                            'date' => $date,
+                            'created_at' => $date,
+                            'updated_at' => $date,
+                        ]);
+                    }
+                    $inbound->update(['subtotal' => $inboundTotal, 'total_amount' => $inboundTotal]);
+                }
+
+                // 4. Simulasikan Adjustment (Penyesuaian) setiap tanggal 15
+                if ($date->day === 15) {
+                    $adjItems = $items->random(rand(1, 2));
+                    $adj = StockAdjustment::create([
+                        'tenant_id' => $tenant->id,
+                        'outlet_id' => $outlet->id,
+                        'adjustment_date' => $date,
+                        'reason' => 'Stock Opname Bulanan',
+                        'notes' => 'Penyesuaian rutin seeder',
+                        'subtotal' => 0,
+                        'total_amount' => 0,
+                        'created_at' => $date,
+                        'updated_at' => $date,
+                    ]);
+
+                    foreach ($adjItems as $it) {
+                        $v = $it->variants->isNotEmpty() ? $it->variants->random() : null;
+                        $st = Stock::where([
+                            'outlet_id' => $outlet->id,
+                            'item_id' => $it->id,
+                            'item_variant_id' => $v ? $v->id : null,
+                        ])->first();
+                        
+                        if ($st) {
+                            $variance = rand(-5, -1); // Simulasi kehilangan/kerusakan kecil
+                            $prevQty = $st->quantity;
+                            
+                            StockAdjustmentLine::create([
+                                'stock_adjustment_id' => $adj->id,
+                                'item_id' => $it->id,
+                                'item_variant_id' => $v ? $v->id : null,
+                                'item_name' => $it->name,
+                                'variant_name' => $v ? $v->name : null,
+                                'prev_quantity' => $prevQty,
+                                'checked_quantity' => $prevQty + $variance,
+                                'variance' => $variance,
+                                'cost_price' => $v ? ($v->cost_price ?? $it->cost_price ?? 0) : ($it->cost_price ?? 0),
+                                'created_at' => $date,
+                                'updated_at' => $date,
+                            ]);
+
+                            $st->increment('quantity', $variance);
+
+                            // Stock History
+                            \App\Modules\Inventory\Models\StockHistory::create([
+                                'tenant_id' => $tenant->id,
+                                'outlet_id' => $outlet->id,
+                                'item_id' => $it->id,
+                                'item_variant_id' => $v ? $v->id : null,
+                                'item_name' => $it->name,
+                                'variant_name' => $v ? $v->name : null,
+                                'quantity_change' => $variance,
+                                'reference_type' => 'adjustment',
+                                'reference_id' => $adj->id,
+                                'cost_price' => $v ? ($v->cost_price ?? $it->cost_price ?? 0) : ($it->cost_price ?? 0),
+                                'date' => $date,
+                                'created_at' => $date,
+                                'updated_at' => $date,
+                            ]);
+                        }
+                    }
                 }
                 
                 if ($totalSeeded % 500 === 0) {
