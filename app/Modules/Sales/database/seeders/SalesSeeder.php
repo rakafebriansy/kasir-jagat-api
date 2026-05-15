@@ -24,7 +24,10 @@ class SalesSeeder extends Seeder
         $tenant = Tenant::where('name', 'PT Grosir Nusantara')->first();
         if (!$tenant) return;
 
-        $outlet = Outlet::where('tenant_id', $tenant->id)->first();
+        $outlet = Outlet::where('tenant_id', $tenant->id)->where('name', 'Cabang Sidoarjo')->first();
+        if (!$outlet) {
+            $outlet = Outlet::where('tenant_id', $tenant->id)->first();
+        }
         if (!$outlet) return;
 
         $user = User::where('tenant_id', $tenant->id)->first();
@@ -59,115 +62,162 @@ class SalesSeeder extends Seeder
             }
         }
 
-        // 2. Seed 30 Transactions with varied payment methods
-        for ($i = 1; $i <= 30; $i++) {
-            $randomItems = $items->random(rand(1, 3));
-            $subtotal = 0;
-            
-            // Variasi metode pembayaran
-            $method = ['cash', 'cash', 'qris', 'transfer', 'tempo'][rand(0, 4)];
-            $isPaid = $method !== 'tempo';
-            
-            $order = SalesOrder::create([
-                'tenant_id' => $tenant->id,
-                'outlet_id' => $outlet->id,
-                'customer_id' => $customer?->id,
-                'user_id' => $user->id,
-                'order_number' => ($method === 'tempo' ? 'B2B/' : 'POS/') . date('Ymd') . '/' . strtoupper(Str::random(6)),
-                'created_at' => now()->subHours(rand(1, 48)),
-                'subtotal' => 0,
-                'discount_amount' => 0,
-                'total_amount' => 0,
-                'payment_status' => $isPaid ? 'paid' : 'unpaid',
-                'order_status' => 'confirmed',
-                'source' => $method === 'tempo' ? 'b2b' : 'pos',
-                'payment_method' => $method,
-                'gross_profit' => 0,
-            ]);
+        // 2. Seed 5 Years of Transactions for Cabang Sidoarjo
+        $startDate = \Carbon\Carbon::now()->subYears(5);
+        $endDate = \Carbon\Carbon::now();
 
-            $totalCost = 0;
-            foreach ($randomItems as $item) {
-                $variant = $item->variants->isNotEmpty() ? $item->variants->random() : null;
+        $this->command->info("Seeding transactions for Cabang Sidoarjo from " . $startDate->toDateString() . " to " . $endDate->toDateString());
+
+        $totalSeeded = 0;
+        
+        // Disable foreign key checks for speed if needed, but here we'll just use transactions
+        \Illuminate\Support\Facades\DB::beginTransaction();
+
+        try {
+            for ($date = $startDate->copy(); $date->lte($endDate); $date->addDay()) {
+                // Semakin baru tahunnya, semakin banyak transaksinya (pertumbuhan bisnis)
+                $yearsAgo = $date->diffInYears($endDate);
+                $minTx = $yearsAgo > 2 ? 1 : 2;
+                $maxTx = $yearsAgo > 2 ? 3 : 8;
                 
-                $qty = rand(1, 5);
-                $price = $variant ? $variant->selling_price : $item->selling_price;
-                $cost = $variant ? ($variant->cost_price ?? $item->cost_price ?? 0) : ($item->cost_price ?? 0);
-                $lineTotal = $qty * $price;
-                $subtotal += $lineTotal;
-                $totalCost += $qty * $cost;
+                $numTransactions = rand($minTx, $maxTx);
+                
+                for ($j = 0; $j < $numTransactions; $j++) {
+                    $randomItems = $items->random(rand(1, 4));
+                    $subtotal = 0;
+                    
+                    // Variasi metode pembayaran
+                    $method = ['cash', 'cash', 'cash', 'qris', 'qris', 'transfer', 'tempo'][rand(0, 6)];
+                    $isPaid = $method !== 'tempo';
+                    
+                    // Generate random time for the day
+                    $transactionTime = $date->copy()->setHour(rand(8, 21))->setMinute(rand(0, 59));
+                    
+                    $order = SalesOrder::create([
+                        'tenant_id' => $tenant->id,
+                        'outlet_id' => $outlet->id,
+                        'customer_id' => $customer?->id,
+                        'user_id' => $user->id,
+                        'order_number' => ($method === 'tempo' ? 'B2B/' : 'POS/') . $transactionTime->format('Ymd') . '/' . strtoupper(Str::random(6)),
+                        'created_at' => $transactionTime,
+                        'updated_at' => $transactionTime,
+                        'subtotal' => 0,
+                        'discount_amount' => 0,
+                        'total_amount' => 0,
+                        'payment_status' => $isPaid ? 'paid' : 'unpaid',
+                        'order_status' => 'confirmed',
+                        'source' => $method === 'tempo' ? 'b2b' : 'pos',
+                        'payment_method' => $method,
+                        'gross_profit' => 0,
+                    ]);
 
-                SalesOrderLine::create([
-                    'sales_order_id' => $order->id,
-                    'item_id' => $item->id,
-                    'item_variant_id' => $variant ? $variant->id : null,
-                    'item_name' => $item->name,
-                    'variant_name' => $variant ? $variant->name : null,
-                    'quantity' => $qty,
-                    'price_unit' => $price,
-                    'cost_price' => $cost,
-                    'total_price' => $lineTotal
-                ]);
+                    $totalCost = 0;
+                    foreach ($randomItems as $item) {
+                        $variant = $item->variants->isNotEmpty() ? $item->variants->random() : null;
+                        
+                        $qty = rand(1, 10);
+                        $price = $variant ? $variant->selling_price : $item->selling_price;
+                        $cost = $variant ? ($variant->cost_price ?? $item->cost_price ?? 0) : ($item->cost_price ?? 0);
+                        $lineTotal = $qty * $price;
+                        $subtotal += $lineTotal;
+                        $totalCost += $qty * $cost;
 
-                // Update stock loosely in seeder
-                Stock::where([
-                    'outlet_id' => $outlet->id,
-                    'item_id' => $item->id,
-                    'item_variant_id' => $variant ? $variant->id : null
-                ])->decrement('quantity', $qty);
+                        SalesOrderLine::create([
+                            'sales_order_id' => $order->id,
+                            'item_id' => $item->id,
+                            'item_variant_id' => $variant ? $variant->id : null,
+                            'item_name' => $item->name,
+                            'variant_name' => $variant ? $variant->name : null,
+                            'quantity' => $qty,
+                            'price_unit' => $price,
+                            'cost_price' => $cost,
+                            'total_price' => $lineTotal,
+                            'created_at' => $transactionTime,
+                            'updated_at' => $transactionTime,
+                        ]);
 
-                \App\Modules\Inventory\Models\StockHistory::create([
-                    'tenant_id' => $tenant->id,
-                    'outlet_id' => $outlet->id,
-                    'item_id' => $item->id,
-                    'item_variant_id' => $variant ? $variant->id : null,
-                    'item_name' => $item->name,
-                    'variant_name' => $variant ? $variant->name : null,
-                    'quantity_change' => -$qty,
-                    'reference_type' => 'sales',
-                    'reference_id' => $order->id,
-                    'cost_price' => $cost,
-                    'date' => $order->created_at,
-                ]);
+                        // Update stock loosely in seeder
+                        Stock::updateOrCreate([
+                            'outlet_id' => $outlet->id,
+                            'item_id' => $item->id,
+                            'item_variant_id' => $variant ? $variant->id : null,
+                            'tenant_id' => $tenant->id,
+                        ], [
+                            'quantity' => \Illuminate\Support\Facades\DB::raw('quantity - ' . $qty)
+                        ]);
+
+                        \App\Modules\Inventory\Models\StockHistory::create([
+                            'tenant_id' => $tenant->id,
+                            'outlet_id' => $outlet->id,
+                            'item_id' => $item->id,
+                            'item_variant_id' => $variant ? $variant->id : null,
+                            'item_name' => $item->name,
+                            'variant_name' => $variant ? $variant->name : null,
+                            'quantity_change' => -$qty,
+                            'reference_type' => 'sales',
+                            'reference_id' => $order->id,
+                            'cost_price' => $cost,
+                            'date' => $transactionTime,
+                            'created_at' => $transactionTime,
+                            'updated_at' => $transactionTime,
+                        ]);
+                    }
+
+                    $order->update([
+                        'subtotal' => $subtotal,
+                        'total_amount' => $subtotal,
+                        'gross_profit' => $subtotal - $totalCost,
+                    ]);
+
+                    if ($method === 'cash') {
+                        $cashAmount = ceil($subtotal / 50000) * 50000;
+                        if ($cashAmount < $subtotal) $cashAmount += 50000;
+                        $order->update([
+                            'cash_amount' => $cashAmount,
+                            'change_amount' => $cashAmount - $subtotal
+                        ]);
+                    }
+
+                    if ($isPaid) {
+                        Payment::create([
+                            'tenant_id' => $tenant->id,
+                            'sales_order_id' => $order->id,
+                            'payment_method' => $method,
+                            'amount' => $subtotal,
+                            'payment_date' => $transactionTime,
+                            'created_at' => $transactionTime,
+                            'updated_at' => $transactionTime,
+                        ]);
+                    } else {
+                        // Create Receivable for tempo
+                        \App\Modules\Report\Models\AccountReceivable::create([
+                            'tenant_id' => $tenant->id,
+                            'outlet_id' => $outlet->id,
+                            'customer_id' => $customer->id,
+                            'source_type' => 'sales_order',
+                            'source_id' => $order->id,
+                            'reference_number' => $order->order_number,
+                            'total_amount' => $subtotal,
+                            'amount_due' => $subtotal,
+                            'status' => 'unpaid',
+                            'due_date' => $transactionTime->copy()->addDays(30),
+                            'created_at' => $transactionTime,
+                            'updated_at' => $transactionTime,
+                        ]);
+                    }
+                    $totalSeeded++;
+                }
+                
+                if ($totalSeeded % 500 === 0) {
+                    $this->command->info("Seeded $totalSeeded transactions...");
+                }
             }
-
-            $order->update([
-                'subtotal' => $subtotal,
-                'total_amount' => $subtotal,
-                'gross_profit' => $subtotal - $totalCost,
-            ]);
-
-            if ($method === 'cash') {
-                $cashAmount = ceil($subtotal / 50000) * 50000;
-                if ($cashAmount < $subtotal) $cashAmount += 50000;
-                $order->update([
-                    'cash_amount' => $cashAmount,
-                    'change_amount' => $cashAmount - $subtotal
-                ]);
-            }
-
-            if ($isPaid) {
-                Payment::create([
-                    'tenant_id' => $tenant->id,
-                    'sales_order_id' => $order->id,
-                    'payment_method' => $method,
-                    'amount' => $subtotal,
-                    'payment_date' => $order->created_at
-                ]);
-            } else {
-                // Create Receivable for tempo
-                \App\Modules\Report\Models\AccountReceivable::create([
-                    'tenant_id' => $tenant->id,
-                    'outlet_id' => $outlet->id,
-                    'customer_id' => $customer->id,
-                    'source_type' => 'sales_order',
-                    'source_id' => $order->id,
-                    'reference_number' => $order->order_number,
-                    'total_amount' => $subtotal,
-                    'amount_due' => $subtotal,
-                    'status' => 'unpaid',
-                    'due_date' => now()->addDays(30)
-                ]);
-            }
+            \Illuminate\Support\Facades\DB::commit();
+            $this->command->info("Final total: $totalSeeded transactions seeded successfully.");
+        } catch (\Exception $e) {
+            \Illuminate\Support\Facades\DB::rollBack();
+            $this->command->error("Seeding failed: " . $e->getMessage());
+            throw $e;
         }
     }
 }
