@@ -137,14 +137,23 @@ class SalesSeeder extends Seeder
                         ]);
 
                         // Update stock loosely in seeder
-                        Stock::updateOrCreate([
+                        $stock = Stock::where([
                             'outlet_id' => $outlet->id,
                             'item_id' => $item->id,
                             'item_variant_id' => $variant ? $variant->id : null,
-                            'tenant_id' => $tenant->id,
-                        ], [
-                            'quantity' => \Illuminate\Support\Facades\DB::raw('quantity - ' . $qty)
-                        ]);
+                        ])->first();
+
+                        if ($stock) {
+                            $stock->decrement('quantity', $qty);
+                        } else {
+                            Stock::create([
+                                'tenant_id' => $tenant->id,
+                                'outlet_id' => $outlet->id,
+                                'item_id' => $item->id,
+                                'item_variant_id' => $variant ? $variant->id : null,
+                                'quantity' => -$qty,
+                            ]);
+                        }
 
                         \App\Modules\Inventory\Models\StockHistory::create([
                             'tenant_id' => $tenant->id,
