@@ -87,6 +87,24 @@ class BackupController extends Controller
         ]);
 
         $setting = BackupSetting::firstOrNew(['id' => 'default']);
+
+        // Custom validation for Google Drive credentials when target is drive or both
+        if ($request->backup_target === 'drive' || $request->backup_target === 'both') {
+            $hasFolder = !empty($setting->google_drive_folder_id) || !empty($request->google_drive_folder_id);
+            $hasJson = !empty($setting->google_service_account_json) || !empty($request->google_service_account_json);
+
+            if (!$hasFolder || !$hasJson) {
+                $errors = [];
+                if (!$hasFolder) {
+                    $errors['google_drive_folder_id'] = 'ID Folder Google Drive wajib diisi jika memilih target Drive/Keduanya.';
+                }
+                if (!$hasJson) {
+                    $errors['google_service_account_json'] = 'Google Service Account JSON wajib diisi jika memilih target Drive/Keduanya.';
+                }
+                return redirect()->back()->withErrors($errors)->withInput();
+            }
+        }
+
         $setting->backup_target = $request->backup_target;
         $setting->backup_frequency = $request->backup_frequency;
         $setting->backup_day = $request->backup_frequency === 'daily' ? 1 : ($request->backup_day ?? 1);

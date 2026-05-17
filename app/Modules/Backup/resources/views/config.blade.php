@@ -256,6 +256,9 @@
                                     @endif
                                 </label>
                                 <input type="text" name="google_drive_folder_id" placeholder="{{ $setting->has_folder_id ? 'Telah tersimpan. Isi baru untuk mengubah...' : 'Contoh: 1sB8vY_mI5bQ...' }}" value="" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-4 py-3 text-sm text-slate-200 placeholder-slate-650 focus:outline-none focus:border-indigo-500 transition duration-200">
+                                @error('google_drive_folder_id')
+                                    <p class="text-xs text-rose-500 mt-1.5 font-medium">{{ $message }}</p>
+                                @enderror
                                 <p class="text-[10px] text-slate-500 mt-1.5 leading-normal">
                                     Isi dengan ID folder Google Drive tujuan. Jika dikosongkan, backup akan disimpan di root (direktori utama) Google Drive Anda. Biarkan kosong jika tidak ingin mengubah konfigurasi saat ini.
                                 </p>
@@ -269,6 +272,9 @@
                                     @endif
                                 </label>
                                 <textarea name="google_service_account_json" rows="4" placeholder="{{ $setting->has_service_json ? 'JSON telah tersimpan dengan aman.&#10;Tempelkan JSON baru jika ingin mengubah konfigurasi.' : 'Tempel isi file JSON Service Account Anda di sini...&#10;{&#10;  \'type\': \'service_account\',&#10;...&#10;}' }}" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-4 py-3 text-xs font-mono text-slate-200 placeholder-slate-650 focus:outline-none focus:border-indigo-500 transition duration-200"></textarea>
+                                @error('google_service_account_json')
+                                    <p class="text-xs text-rose-500 mt-1.5 font-medium">{{ $message }}</p>
+                                @enderror
                                 <p class="text-[10px] text-slate-500 mt-1.5 leading-normal">
                                     Masukkan kredensial Google Service Account dengan format JSON lengkap. Biarkan kosong jika tidak ingin mengubah konfigurasi saat ini.
                                 </p>
