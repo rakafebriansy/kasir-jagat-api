@@ -90,13 +90,34 @@ class PosController extends Controller
                 $priceUnit = $itemData['price_unit'];
                 $discount = $itemData['discount_amount'] ?? 0;
 
-                // Lock and validate stock with tenant isolation
+                // Resolve Default variant ID for the item (unified stock concept)
+                $defaultVariant = \App\Modules\MasterData\Models\ItemVariant::where('item_id', $itemId)
+                    ->where('name', 'Default')
+                    ->first();
+                $effectiveVariantId = $defaultVariant ? $defaultVariant->id : $variantId;
+
+                // Lock and validate stock with tenant isolation using the Default variant
                 $stock = Stock::where([
                     'tenant_id' => $tenantId,
                     'outlet_id' => $validated['outlet_id'],
                     'item_id' => $itemId,
-                    'item_variant_id' => $variantId
+                    'item_variant_id' => $effectiveVariantId
                 ])->lockForUpdate()->first();
+
+                // Fallback for transition: if stock row for Default variant is missing, check under variant_id = null
+                if (!$stock) {
+                    $stock = Stock::where([
+                        'tenant_id' => $tenantId,
+                        'outlet_id' => $validated['outlet_id'],
+                        'item_id' => $itemId,
+                        'item_variant_id' => null
+                    ])->lockForUpdate()->first();
+                    
+                    if ($stock) {
+                        // Migrate this stock row to the Default variant ID
+                        $stock->update(['item_variant_id' => $effectiveVariantId]);
+                    }
+                }
 
                 if (!$stock || $stock->quantity < $qty) {
                     throw new \Exception("Stok tidak mencukupi untuk item ID {$itemId}. Tersedia: " . ($stock->quantity ?? 0));
@@ -126,9 +147,10 @@ class PosController extends Controller
 
                 $processedItems[] = [
                     'item_id' => $itemId,
-                    'item_variant_id' => $variantId,
+                    'item_variant_id' => $variantId, // Original selected variant ID for sales tracking
+                    'effective_variant_id' => $effectiveVariantId, // Unified stock variant ID
                     'item_name' => $itemModel->name ?? 'Item',
-                    'variant_name' => $variantModel->name ?? null,
+                    'variant_name' => $variantModel?->name ?? null,
                     'quantity' => $qty,
                     'price_unit' => $priceUnit,
                     'cost_price' => $costPrice,
@@ -203,14 +225,23 @@ class PosController extends Controller
             ]);
 
             foreach ($processedItems as $item) {
-                SalesOrderLine::create(array_merge($item, [
+                SalesOrderLine::create([
                     'sales_order_id' => $order->id,
-                ]));
+                    'item_id' => $item['item_id'],
+                    'item_variant_id' => $item['item_variant_id'],
+                    'item_name' => $item['item_name'],
+                    'variant_name' => $item['variant_name'],
+                    'quantity' => $item['quantity'],
+                    'price_unit' => $item['price_unit'],
+                    'cost_price' => $item['cost_price'],
+                    'total_price' => $item['total_price'],
+                    'discount_amount' => $item['discount_amount']
+                ]);
 
                 \App\Modules\Inventory\Models\StockOutboundLine::create([
                     'stock_outbound_id' => $outbound->id,
                     'item_id' => $item['item_id'],
-                    'item_variant_id' => $item['item_variant_id'],
+                    'item_variant_id' => $item['effective_variant_id'],
                     'quantity' => $item['quantity'],
                     'price_unit' => $item['price_unit']
                 ]);
@@ -219,7 +250,7 @@ class PosController extends Controller
                     'tenant_id' => $tenantId,
                     'outlet_id' => $validated['outlet_id'],
                     'item_id' => $item['item_id'],
-                    'item_variant_id' => $item['item_variant_id'],
+                    'item_variant_id' => $item['effective_variant_id'],
                     'quantity_change' => -$item['quantity'],
                     'reference_type' => 'sale',
                     'reference_id' => $order->id,

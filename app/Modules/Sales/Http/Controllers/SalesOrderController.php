@@ -193,16 +193,6 @@ class SalesOrderController extends Controller
                     });
             }
 
-            // Pre-fetch and lock stocks for the requested items
-            $stocks = \App\Modules\Inventory\Models\Stock::where('tenant_id', $tenantId)
-                ->where('outlet_id', $validated['outlet_id'])
-                ->whereIn('item_id', $itemIds)
-                ->lockForUpdate()
-                ->get();
-            $stockMap = $stocks->keyBy(function($stock) {
-                return $stock->item_id . '_' . ($stock->item_variant_id ?? 'null');
-            });
-
             $subtotal = 0;
             $totalAdditionalCharges = 0;
             $totalCost = 0;
@@ -218,7 +208,7 @@ class SalesOrderController extends Controller
             foreach ($validated['items'] as $itemData) {
                 $itemId = $itemData['item_id'];
                 $variantId = $itemData['item_variant_id'] ?? null;
-                $quantity = $itemData['quantity'];
+                $quantity = (float) $itemData['quantity'];
                 $priceUnit = $itemData['price_unit'];
                 $discountAmount = $itemData['discount_amount'] ?? 0;
 
@@ -233,39 +223,59 @@ class SalesOrderController extends Controller
                 $lineTotal = ($quantity * $priceUnit) - $discountAmount;
                 $subtotal += $lineTotal;
 
-                // Validate and update stock
-                $stockKey = $itemId . '_' . ($variantId ?? 'null');
-                $stock = $stockMap->get($stockKey);
+                // Resolve Default variant ID for the item (unified stock concept)
+                $defaultVariant = \App\Modules\MasterData\Models\ItemVariant::where('item_id', $itemId)
+                    ->where('name', 'Default')
+                    ->first();
+                $effectiveVariantId = $defaultVariant ? $defaultVariant->id : $variantId;
 
-                if (!$stock || $stock->quantity < $quantity) {
+                // Lock and validate stock with tenant isolation using the Default variant
+                $stock = \App\Modules\Inventory\Models\Stock::where([
+                    'tenant_id' => $tenantId,
+                    'outlet_id' => $validated['outlet_id'],
+                    'item_id' => $itemId,
+                    'item_variant_id' => $effectiveVariantId
+                ])->lockForUpdate()->first();
+
+                // Fallback for transition: if stock row for Default variant is missing, check under variant_id = null
+                if (!$stock) {
+                    $stock = \App\Modules\Inventory\Models\Stock::where([
+                        'tenant_id' => $tenantId,
+                        'outlet_id' => $validated['outlet_id'],
+                        'item_id' => $itemId,
+                        'item_variant_id' => null
+                    ])->lockForUpdate()->first();
+                    
+                    if ($stock) {
+                        // Migrate this stock row to the Default variant ID
+                        $stock->update(['item_variant_id' => $effectiveVariantId]);
+                    }
+                }
+
+                if (!$stock || (float)$stock->quantity < $quantity) {
                     throw new \Exception("Stok tidak mencukupi untuk item ID {$itemId}. Tersedia: " . ($stock->quantity ?? 0));
                 }
                 
-                // Deduct stock in memory
+                // Deduct and save stock immediately
                 $stock->quantity -= $quantity;
+                $stock->save();
 
                 $itemModel = $itemsMaster->get($itemId);
-                $variantModel = $variantId ? $variantsMaster->get($variantId) : null;
+                $variantModel = $variantId ? ($variantsMaster->get($variantId) ?? \App\Modules\MasterData\Models\ItemVariant::find($variantId)) : null;
 
                 $preparedLines[] = [
                     'item_id' => $itemId,
                     'item_variant_id' => $variantId,
+                    'effective_variant_id' => $effectiveVariantId,
                     'item_name' => $itemModel->name ?? 'Item',
-                    'variant_name' => $variantModel->name ?? null,
+                    'variant_name' => $variantModel?->name ?? null,
                     'quantity' => $quantity,
                     'price_unit' => $priceUnit,
-                    'cost_price' => $costPrice = ($variantModel->cost_price ?? $itemModel->cost_price ?? 0),
+                    'cost_price' => $costPrice = ($variantModel?->cost_price ?? $itemModel->cost_price ?? 0),
                     'discount_amount' => $discountAmount,
                     'total_price' => $lineTotal,
                 ];
                 $totalCost += $costPrice * $quantity;
-            }
-
-            // Save deducted stocks
-            foreach ($stockMap as $stock) {
-                if ($stock->isDirty('quantity')) {
-                    $stock->save();
-                }
             }
 
             $totalAmount = $subtotal - ($validated['discount_amount'] ?? 0) + $totalAdditionalCharges;
@@ -317,14 +327,23 @@ class SalesOrderController extends Controller
 
             // Create lines and histories
             foreach ($preparedLines as $line) {
-                SalesOrderLine::create(array_merge($line, [
+                SalesOrderLine::create([
                     'sales_order_id' => $order->id,
-                ]));
+                    'item_id' => $line['item_id'],
+                    'item_variant_id' => $line['item_variant_id'], // Keep selected variant
+                    'item_name' => $line['item_name'],
+                    'variant_name' => $line['variant_name'],
+                    'quantity' => $line['quantity'],
+                    'price_unit' => $line['price_unit'],
+                    'cost_price' => $line['cost_price'],
+                    'discount_amount' => $line['discount_amount'],
+                    'total_price' => $line['total_price'],
+                ]);
 
                 \App\Modules\Inventory\Models\StockOutboundLine::create([
                     'stock_outbound_id' => $outbound->id,
                     'item_id' => $line['item_id'],
-                    'item_variant_id' => $line['item_variant_id'],
+                    'item_variant_id' => $line['effective_variant_id'], // Use Default variant
                     'item_name' => $line['item_name'],
                     'variant_name' => $line['variant_name'],
                     'quantity' => $line['quantity'],
@@ -335,7 +354,7 @@ class SalesOrderController extends Controller
                     'tenant_id' => $tenantId,
                     'outlet_id' => $validated['outlet_id'],
                     'item_id' => $line['item_id'],
-                    'item_variant_id' => $line['item_variant_id'],
+                    'item_variant_id' => $line['effective_variant_id'], // Use Default variant
                     'item_name' => $line['item_name'],
                     'variant_name' => $line['variant_name'],
                     'quantity_change' => -$line['quantity'],

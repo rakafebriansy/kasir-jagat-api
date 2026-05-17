@@ -78,6 +78,12 @@ class StockAdjustmentController extends Controller
                 // Ensure item_variant_id is resolved to default variant if null
                 $variantId = $itemData['item_variant_id'];
 
+                // Resolve Default variant ID for the item (unified stock concept)
+                $defaultVariant = \App\Modules\MasterData\Models\ItemVariant::where('item_id', $itemData['item_id'])
+                    ->where('name', 'Default')
+                    ->first();
+                $effectiveVariantId = $defaultVariant ? $defaultVariant->id : $variantId;
+
                 $itemModel = \App\Modules\MasterData\Models\Item::where('tenant_id', $tenantId)
                     ->find($itemData['item_id']);
                 
@@ -85,20 +91,35 @@ class StockAdjustmentController extends Controller
                     throw new \Exception("Item tidak ditemukan atau Anda tidak memiliki akses.");
                 }
 
-                $variantModel = $variantId 
-                    ? \App\Modules\MasterData\Models\ItemVariant::where('item_id', $itemData['item_id'])->find($variantId) 
+                $variantModel = $effectiveVariantId 
+                    ? \App\Modules\MasterData\Models\ItemVariant::where('item_id', $itemData['item_id'])->find($effectiveVariantId) 
                     : null;
                 
                 $itemName = $itemModel->name ?? 'Item';
                 $variantName = $variantModel->name ?? null;
 
-                // Find current stock
+                // Find current stock using the Default variant ID
                 $stock = Stock::firstOrNew([
                     'tenant_id' => $tenantId,
                     'outlet_id' => $validated['outlet_id'],
                     'item_id' => $itemData['item_id'],
-                    'item_variant_id' => $variantId,
+                    'item_variant_id' => $effectiveVariantId,
                 ]);
+
+                // Fallback for transition: if a record exists for variant_id = null, migrate/use it
+                if (!$stock->exists) {
+                    $baseStock = Stock::where([
+                        'tenant_id' => $tenantId,
+                        'outlet_id' => $validated['outlet_id'],
+                        'item_id' => $itemData['item_id'],
+                        'item_variant_id' => null
+                    ])->first();
+                    
+                    if ($baseStock) {
+                        $stock = $baseStock;
+                        $stock->item_variant_id = $effectiveVariantId;
+                    }
+                }
 
                 $prevQuantity = $stock->exists ? $stock->quantity : 0;
                 $checkedQuantity = $itemData['checked_quantity'];
@@ -110,7 +131,7 @@ class StockAdjustmentController extends Controller
                 StockAdjustmentLine::create([
                     'stock_adjustment_id' => $adjustment->id,
                     'item_id' => $itemData['item_id'],
-                    'item_variant_id' => $variantId,
+                    'item_variant_id' => $effectiveVariantId,
                     'item_name' => $itemName,
                     'variant_name' => $variantName,
                     'prev_quantity' => $prevQuantity,
@@ -132,7 +153,7 @@ class StockAdjustmentController extends Controller
                         'tenant_id' => $tenantId,
                         'outlet_id' => $validated['outlet_id'],
                         'item_id' => $itemData['item_id'],
-                        'item_variant_id' => $variantId,
+                        'item_variant_id' => $effectiveVariantId,
                         'item_name' => $itemName,
                         'variant_name' => $variantName,
                         'quantity_change' => $variance,

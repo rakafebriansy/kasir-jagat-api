@@ -69,69 +69,44 @@ class StockController extends Controller
         // 3. Map items to include their stock levels
         $results = [];
         foreach ($items as $item) {
-            // Always check for and include base stock (Produk Utama)
-            $baseKey = $item->id . '_base';
-            $baseStocks = $stocks->has($baseKey) ? $stocks->get($baseKey) : collect([]);
+            // Find or resolve the Default variant's ID
+            $defaultVariant = $item->variants->where('name', 'Default')->first();
+            $effectiveVariantId = $defaultVariant ? $defaultVariant->id : null;
 
-            // Show Produk Utama if there's base stock OR if the item has no variants at all
-            if ($baseStocks->isNotEmpty() || $item->variants->isEmpty()) {
-                $finalOutletId = $outletId;
-                if (!$finalOutletId && $baseStocks->isNotEmpty()) {
-                    $finalOutletId = $baseStocks->first()->outlet_id;
-                }
-
-                $finalQuantity = (float) $baseStocks->sum('quantity');
-
-                $results[] = [
-                    'id' => $baseStocks->isNotEmpty() ? $baseStocks->first()->id : null,
-                    'outlet_id' => $finalOutletId,
-                    'item_id' => $item->id,
-                    'item_name' => $item->name,
-                    'category_id' => $item->category_id,
-                    'item_variant_id' => null, // This is Produk Utama
-                    'variant_name' => null,
-                    'item_sku' => $item->sku,
-                    'rack_location' => $item->rack_location,
-                    'selling_price' => $item->selling_price, // Normal selling price
-                    'cost_price' => $item->cost_price,
-                    'quantity' => $finalQuantity
-                ];
+            // Search stock by Default variant ID first
+            $stockRecord = null;
+            if ($effectiveVariantId) {
+                $key = $item->id . '_' . $effectiveVariantId;
+                $stockRecord = $stocks->has($key) ? $stocks->get($key)->first() : null;
             }
 
-            // Also include variants if they exist
-            if ($item->variants->isNotEmpty()) {
-                foreach ($item->variants as $variant) {
-                    $key = $item->id . '_' . $variant->id;
-                    $relevantStocks = $stocks->has($key) ? $stocks->get($key) : collect([]);
-                    
-                    $finalSku = $item->sku;
-                    if ($variant->sku) {
-                        $finalSku = $variant->sku;
-                    }
-
-                    $finalOutletId = $outletId;
-                    if (!$finalOutletId && $relevantStocks->isNotEmpty()) {
-                        $finalOutletId = $relevantStocks->first()->outlet_id;
-                    }
-
-                    $finalQuantity = (float) $relevantStocks->sum('quantity');
-
-                    $results[] = [
-                        'id' => $relevantStocks->isNotEmpty() ? $relevantStocks->first()->id : null,
-                        'outlet_id' => $finalOutletId,
-                        'item_id' => $item->id,
-                        'item_name' => $item->name,
-                        'category_id' => $item->category_id,
-                        'item_variant_id' => $variant->id,
-                        'variant_name' => $variant->name,
-                        'item_sku' => $finalSku,
-                        'rack_location' => $item->rack_location,
-                        'selling_price' => $variant->selling_price,
-                        'cost_price' => $variant->cost_price ?? $item->cost_price,
-                        'quantity' => $finalQuantity
-                    ];
-                }
+            // Fallback: check base key (null / empty item_variant_id)
+            if (!$stockRecord) {
+                $baseKey = $item->id . '_base';
+                $stockRecord = $stocks->has($baseKey) ? $stocks->get($baseKey)->first() : null;
             }
+
+            $finalOutletId = $outletId;
+            if (!$finalOutletId && $stockRecord) {
+                $finalOutletId = $stockRecord->outlet_id;
+            }
+
+            $finalQuantity = $stockRecord ? (float) $stockRecord->quantity : 0.0;
+
+            $results[] = [
+                'id' => $stockRecord ? $stockRecord->id : null,
+                'outlet_id' => $finalOutletId,
+                'item_id' => $item->id,
+                'item_name' => $item->name,
+                'category_id' => $item->category_id,
+                'item_variant_id' => $effectiveVariantId, // Set to the effective variant ID for updates
+                'variant_name' => null, // Display as main product (unified stock)
+                'item_sku' => $item->sku,
+                'rack_location' => $item->rack_location,
+                'selling_price' => $item->selling_price,
+                'cost_price' => $item->cost_price,
+                'quantity' => $finalQuantity
+            ];
         }
 
         // Sort by name
