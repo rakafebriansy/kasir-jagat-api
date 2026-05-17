@@ -52,47 +52,46 @@ class StockController extends Controller
             ->where('is_active', true)
             ->get();
 
-        // 2. Get stock records for the specific outlet (or all if null)
-        $stockQuery = \App\Modules\Inventory\Models\Stock::where('tenant_id', $tenantId);
+        // 2. Validate and fallback outletId if it doesn't exist (protects against cached outdated UUIDs in frontend)
         if ($outletId && $outletId !== 'null' && $outletId !== 'undefined') {
+            $outletExists = \App\Modules\Core\Models\Outlet::where('tenant_id', $tenantId)->where('id', $outletId)->exists();
+            if (!$outletExists) {
+                $firstOutlet = \App\Modules\Core\Models\Outlet::where('tenant_id', $tenantId)->first();
+                $outletId = $firstOutlet ? $firstOutlet->id : null;
+            }
+        } else {
+            $firstOutlet = \App\Modules\Core\Models\Outlet::where('tenant_id', $tenantId)->first();
+            $outletId = $firstOutlet ? $firstOutlet->id : null;
+        }
+
+        // 3. Get stock records for the specific outlet (or all if null)
+        $stockQuery = \App\Modules\Inventory\Models\Stock::where('tenant_id', $tenantId);
+        if ($outletId) {
             $stockQuery->where('outlet_id', $outletId);
         }
         
         $stocks = $stockQuery->get()->groupBy(function($s) {
-            $variantPart = 'base';
-            if ($s->item_variant_id) {
-                $variantPart = $s->item_variant_id;
-            }
-            return $s->item_id . '_' . $variantPart;
+            return $s->item_id;
         });
 
-        // 3. Map items to include their stock levels
+        // 4. Map items to include their unified stock levels
         $results = [];
         foreach ($items as $item) {
             // Find or resolve the Default variant's ID
             $defaultVariant = $item->variants->where('name', 'Default')->first();
-            $effectiveVariantId = $defaultVariant ? $defaultVariant->id : null;
+            $effectiveVariantId = $defaultVariant ? $defaultVariant->id : ($item->variants->first() ? $item->variants->first()->id : null);
 
-            // Search stock by Default variant ID first
+            $finalQuantity = 0.0;
             $stockRecord = null;
-            if ($effectiveVariantId) {
-                $key = $item->id . '_' . $effectiveVariantId;
-                $stockRecord = $stocks->has($key) ? $stocks->get($key)->first() : null;
-            }
 
-            // Fallback: check base key (null / empty item_variant_id)
-            if (!$stockRecord) {
-                $baseKey = $item->id . '_base';
-                $stockRecord = $stocks->has($baseKey) ? $stocks->get($baseKey)->first() : null;
-            }
-
-            // Fallback 2: check if there's ANY stock record for this item_id (unified stock legacy handling)
-            if (!$stockRecord) {
-                $itemKeys = $stocks->keys()->filter(function($k) use ($item) {
-                    return str_starts_with($k, $item->id . '_');
-                });
-                if ($itemKeys->isNotEmpty()) {
-                    $stockRecord = $stocks->get($itemKeys->first())->first();
+            // In Unified Stock concept, sum all stock across all variants for this item
+            if ($stocks->has($item->id)) {
+                $itemStocks = $stocks->get($item->id);
+                foreach ($itemStocks as $s) {
+                    $finalQuantity += (float) $s->quantity;
+                    if (!$stockRecord) {
+                        $stockRecord = $s; // Keep the first record for metadata
+                    }
                 }
             }
 
@@ -100,8 +99,6 @@ class StockController extends Controller
             if (!$finalOutletId && $stockRecord) {
                 $finalOutletId = $stockRecord->outlet_id;
             }
-
-            $finalQuantity = $stockRecord ? (float) $stockRecord->quantity : 0.0;
 
             $results[] = [
                 'id' => $stockRecord ? $stockRecord->id : null,
