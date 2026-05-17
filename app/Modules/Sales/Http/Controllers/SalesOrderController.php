@@ -271,7 +271,7 @@ class SalesOrderController extends Controller
                     'variant_name' => $variantModel?->name ?? null,
                     'quantity' => $quantity,
                     'price_unit' => $priceUnit,
-                    'cost_price' => $costPrice = ($variantModel?->cost_price ?? $itemModel->cost_price ?? 0),
+                    'cost_price' => $costPrice = (float) ($itemModel->cost_price ?? 0),
                     'discount_amount' => $discountAmount,
                     'total_price' => $lineTotal,
                 ];

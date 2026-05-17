@@ -161,7 +161,7 @@ class SalesSeeder extends Seeder
                         
                         $qty = rand(1, 10);
                         $price = $variant ? $variant->selling_price : $item->selling_price;
-                        $cost = $variant ? ($variant->cost_price ?? $item->cost_price ?? 0) : ($item->cost_price ?? 0);
+                        $cost = (float) ($item->cost_price ?? 0);
                         $lineTotal = $qty * $price;
                         $subtotal += $lineTotal;
                         $totalCost += $qty * $cost;
@@ -281,7 +281,7 @@ class SalesSeeder extends Seeder
                     foreach ($inboundItems as $it) {
                         $v = $it->variants->isNotEmpty() ? $it->variants->random() : null;
                         $inQty = rand(100, 500);
-                        $inCost = $v ? ($v->cost_price ?? $it->cost_price ?? 0) : ($it->cost_price ?? 0);
+                        $inCost = (float) ($it->cost_price ?? 0);
                         
                         StockInboundLine::create([
                             'stock_inbound_id' => $inbound->id,
@@ -372,7 +372,7 @@ class SalesSeeder extends Seeder
                                 'prev_quantity' => $prevQty,
                                 'checked_quantity' => $prevQty + $variance,
                                 'variance' => $variance,
-                                'cost_price' => $v ? ($v->cost_price ?? $it->cost_price ?? 0) : ($it->cost_price ?? 0),
+                                'cost_price' => (float) ($it->cost_price ?? 0),
                                 'created_at' => $date,
                                 'updated_at' => $date,
                             ]);
@@ -390,7 +390,7 @@ class SalesSeeder extends Seeder
                                 'quantity_change' => $variance,
                                 'reference_type' => 'adjustment',
                                 'reference_id' => $adj->id,
-                                'cost_price' => $v ? ($v->cost_price ?? $it->cost_price ?? 0) : ($it->cost_price ?? 0),
+                                'cost_price' => (float) ($it->cost_price ?? 0),
                                 'date' => $date,
                                 'created_at' => $date,
                                 'updated_at' => $date,

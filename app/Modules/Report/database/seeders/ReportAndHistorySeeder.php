@@ -102,7 +102,7 @@ class ReportAndHistorySeeder extends Seeder
                         'variant_name' => $variant->name,
                         'quantity' => $qty,
                         'price_unit' => $price,
-                        'cost_price' => $variant->cost_price,
+                        'cost_price' => (float) ($variant->item->cost_price ?? 0),
                         'total_price' => $lineTotal
                     ]);
                 }
@@ -160,7 +160,7 @@ class ReportAndHistorySeeder extends Seeder
                     $totalAmount = 0;
                     foreach ($inbound->lines as $line) {
                         // Cost is usually lower than selling price
-                        $cost = $line->variant?->cost_price ? $line->variant->cost_price : ($line->variant?->selling_price ? $line->variant->selling_price * 0.8 : 10000);
+                        $cost = (float) ($line->item?->cost_price ?? ($line->variant?->selling_price ? $line->variant->selling_price * 0.8 : 10000));
                         $totalAmount += $line->quantity * $cost;
                     }
 

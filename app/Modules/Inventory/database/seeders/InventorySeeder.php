@@ -66,7 +66,7 @@ class InventorySeeder extends Seeder
                         'item_id' => $variant->item_id,
                         'item_variant_id' => $variant->id,
                         'quantity' => $qty,
-                        'cost_price' => $variant->cost_price,
+                        'cost_price' => (float) ($variant->item->cost_price ?? 0),
                     ]);
 
                     // Update Stock
