@@ -79,7 +79,7 @@ class BackupController extends Controller
         $request->validate([
             'backup_target' => 'required|in:local,drive,both',
             'backup_frequency' => 'required|in:daily,weekly,monthly',
-            'backup_day' => 'required|integer|min:1|max:31',
+            'backup_day' => 'nullable|integer|min:0|max:31',
             'backup_hour' => 'required|integer|min:0|max:23',
             'backup_minute' => 'required|integer|min:0|max:59',
             'google_drive_folder_id' => 'nullable|string|max:100',
@@ -89,7 +89,7 @@ class BackupController extends Controller
         $setting = BackupSetting::firstOrNew(['id' => 'default']);
         $setting->backup_target = $request->backup_target;
         $setting->backup_frequency = $request->backup_frequency;
-        $setting->backup_day = $request->backup_day;
+        $setting->backup_day = $request->backup_frequency === 'daily' ? 1 : ($request->backup_day ?? 1);
         $setting->backup_hour = $request->backup_hour;
         $setting->backup_minute = $request->backup_minute;
         
