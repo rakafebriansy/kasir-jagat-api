@@ -84,7 +84,10 @@ class ItemTest extends TestCase
             ->assertJsonPath('message', 'Item berhasil ditambahkan.');
 
         $this->assertDatabaseHas('items', ['name' => 'New Laptop']);
-        $this->assertDatabaseHas('item_variants', ['sku' => 'LAP-001']);
+        $this->assertDatabaseHas('item_variants', [
+            'name' => 'Default',
+            'selling_price' => 15000000
+        ]);
     }
 
     public function test_cannot_access_other_tenant_items()
