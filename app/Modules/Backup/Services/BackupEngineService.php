@@ -19,16 +19,22 @@ class BackupEngineService
             File::makeDirectory($backupDir, 0755, true);
         }
 
-        $dbName = config('database.connections.mysql.database');
+        $driver = DB::connection()->getDriverName();
+        $dbName = config("database.connections.{$driver}.database");
         $filename = 'backup-' . $dbName . '-' . date('Ymd-His') . '.sql';
         $filePath = $backupDir . '/' . $filename;
 
         try {
-            // Attempt 1: Using mysqldump command
-            self::runMysqldump($filePath);
+            if ($driver === 'mysql') {
+                self::runMysqldump($filePath);
+            } elseif ($driver === 'pgsql') {
+                self::runPgDump($filePath);
+            } else {
+                throw new Exception("Driver database '{$driver}' tidak didukung untuk command exec dump.");
+            }
         } catch (Exception $e) {
-            Log::warning("BackupEngine: mysqldump failed, falling back to PHP-native backup. Error: " . $e->getMessage());
-            // Attempt 2: PHP-Native backup fallback
+            Log::warning("BackupEngine: Command dump failed ({$driver}), falling back to PHP-native backup. Error: " . $e->getMessage());
+            // PHP-Native backup fallback
             self::runPhpNativeDump($filePath);
         }
 
@@ -44,7 +50,6 @@ class BackupEngineService
      */
     private static function runMysqldump(string $filePath)
     {
-        // Check if exec is disabled
         if (!function_exists('exec')) {
             throw new Exception("Fungsi PHP 'exec' dinonaktifkan.");
         }
@@ -55,7 +60,6 @@ class BackupEngineService
         $dbName = config('database.connections.mysql.database');
         $dbPort = config('database.connections.mysql.port', 3306);
 
-        // Escape arguments for safety
         $cmd = sprintf(
             'mysqldump --host=%s --port=%d --user=%s --password=%s %s > %s 2>&1',
             escapeshellarg($dbHost),
@@ -80,12 +84,54 @@ class BackupEngineService
     }
 
     /**
-     * Robust PHP-Native Backup Engine
+     * Attempt to run native pg_dump command
+     */
+    private static function runPgDump(string $filePath)
+    {
+        if (!function_exists('exec')) {
+            throw new Exception("Fungsi PHP 'exec' dinonaktifkan.");
+        }
+
+        $dbHost = config('database.connections.pgsql.host');
+        $dbUser = config('database.connections.pgsql.username');
+        $dbPass = config('database.connections.pgsql.password');
+        $dbName = config('database.connections.pgsql.database');
+        $dbPort = config('database.connections.pgsql.port', 5432);
+
+        putenv("PGPASSWORD=" . $dbPass);
+        $cmd = sprintf(
+            'pg_dump --host=%s --port=%d --username=%s --format=plain --file=%s %s 2>&1',
+            escapeshellarg($dbHost),
+            (int)$dbPort,
+            escapeshellarg($dbUser),
+            escapeshellarg($filePath),
+            escapeshellarg($dbName)
+        );
+
+        $output = [];
+        $returnVar = -1;
+        exec($cmd, $output, $returnVar);
+
+        // Clear password from env
+        putenv("PGPASSWORD");
+
+        if ($returnVar !== 0) {
+            $errorMsg = implode("\n", $output);
+            if (File::exists($filePath)) {
+                File::delete($filePath);
+            }
+            throw new Exception("Command pg_dump gagal (Code $returnVar): " . $errorMsg);
+        }
+    }
+
+    /**
+     * Robust PHP-Native Backup Engine supporting MySQL and PostgreSQL
      */
     private static function runPhpNativeDump(string $filePath)
     {
         $pdo = DB::connection()->getPdo();
-        $dbName = config('database.connections.mysql.database');
+        $driver = DB::connection()->getDriverName();
+        $dbName = config("database.connections.{$driver}.database");
 
         $handle = fopen($filePath, 'w+');
         if (!$handle) {
@@ -95,22 +141,38 @@ class BackupEngineService
         // Write SQL Header
         fwrite($handle, "-- Kasir Jagat Database Backup\n");
         fwrite($handle, "-- Tanggal: " . date('Y-m-d H:i:s') . "\n");
-        fwrite($handle, "-- Database: " . $dbName . "\n\n");
-        fwrite($handle, "SET FOREIGN_KEY_CHECKS=0;\n");
-        fwrite($handle, "SET NAMES utf8mb4;\n\n");
+        fwrite($handle, "-- Database: " . $dbName . "\n");
+        fwrite($handle, "-- Driver: " . $driver . "\n\n");
+
+        $isMySql = ($driver === 'mysql');
+        $quoteChar = $isMySql ? '`' : '"';
+
+        if ($isMySql) {
+            fwrite($handle, "SET FOREIGN_KEY_CHECKS=0;\n");
+            fwrite($handle, "SET NAMES utf8mb4;\n\n");
+        } else {
+            fwrite($handle, "SET session_replication_role = 'replica';\n\n");
+        }
 
         // Get all tables in database
         $tables = [];
-        $result = DB::select("SHOW TABLES");
-        $keyName = 'Tables_in_' . $dbName;
-        
-        foreach ($result as $row) {
-            $rowArray = (array) $row;
-            if (isset($rowArray[$keyName])) {
-                $tables[] = $rowArray[$keyName];
-            } else {
-                // Fallback for cases where key name differs case-sensitively
-                $tables[] = reset($rowArray);
+        if ($isMySql) {
+            $result = DB::select("SHOW TABLES");
+            $keyName = 'Tables_in_' . $dbName;
+            foreach ($result as $row) {
+                $rowArray = (array) $row;
+                if (isset($rowArray[$keyName])) {
+                    $tables[] = $rowArray[$keyName];
+                } else {
+                    $tables[] = reset($rowArray);
+                }
+            }
+        } else {
+            // PostgreSQL table query
+            $result = DB::select("SELECT table_name FROM information_schema.tables WHERE table_schema='public' AND table_type='BASE TABLE'");
+            foreach ($result as $row) {
+                $rowArray = (array) $row;
+                $tables[] = $rowArray['table_name'] ?? reset($rowArray);
             }
         }
 
@@ -121,31 +183,56 @@ class BackupEngineService
 
         foreach ($tables as $table) {
             fwrite($handle, "-- --------------------------------------------------------\n");
-            fwrite($handle, "-- Struktur untuk tabel `" . $table . "`\n");
+            fwrite($handle, "-- Struktur untuk tabel " . $quoteChar . $table . $quoteChar . "\n");
             fwrite($handle, "-- --------------------------------------------------------\n");
             
             // Drop Table statement
-            fwrite($handle, "DROP TABLE IF EXISTS `" . $table . "`;\n");
-
-            // Show Create Table
-            $createTableResult = DB::select("SHOW CREATE TABLE `" . $table . "`");
-            if (!empty($createTableResult)) {
-                $createArray = (array) $createTableResult[0];
-                $createStatement = $createArray['Create Table'] ?? reset($createArray);
-                fwrite($handle, $createStatement . ";\n\n");
+            if ($isMySql) {
+                fwrite($handle, "DROP TABLE IF EXISTS `" . $table . "`;\n");
+                
+                // Show Create Table
+                $createTableResult = DB::select("SHOW CREATE TABLE `" . $table . "`");
+                if (!empty($createTableResult)) {
+                    $createArray = (array) $createTableResult[0];
+                    $createStatement = $createArray['Create Table'] ?? reset($createArray);
+                    fwrite($handle, $createStatement . ";\n\n");
+                }
+            } else {
+                fwrite($handle, 'DROP TABLE IF EXISTS "' . $table . '" CASCADE;' . "\n");
+                
+                // Construct basic CREATE TABLE for PostgreSQL
+                $colsResult = DB::select("
+                    SELECT column_name, data_type, character_maximum_length, is_nullable 
+                    FROM information_schema.columns 
+                    WHERE table_schema = 'public' AND table_name = :table
+                ", ['table' => $table]);
+                
+                $colDefs = [];
+                foreach ($colsResult as $col) {
+                    $def = '"' . $col->column_name . '" ' . $col->data_type;
+                    if ($col->character_maximum_length) {
+                        $def .= '(' . $col->character_maximum_length . ')';
+                    }
+                    if ($col->is_nullable === 'NO') {
+                        $def .= ' NOT NULL';
+                    }
+                    $colDefs[] = $def;
+                }
+                $createStatement = 'CREATE TABLE "' . $table . '" (' . implode(', ', $colDefs) . ');';
+                fwrite($handle, $createStatement . "\n\n");
             }
 
             // Dump data
-            fwrite($handle, "-- Dumping data untuk tabel `" . $table . "`\n");
+            fwrite($handle, "-- Dumping data untuk tabel " . $quoteChar . $table . $quoteChar . "\n");
             
             $rowCount = 0;
-            DB::table($table)->chunk(500, function ($rows) use ($handle, $table, $pdo, &$rowCount) {
+            DB::table($table)->chunk(500, function ($rows) use ($handle, $table, $pdo, &$rowCount, $quoteChar) {
                 if ($rows->isEmpty()) {
                     return;
                 }
 
                 $columns = array_keys((array) $rows->first());
-                $columnsList = implode('`, `', $columns);
+                $columnsList = implode($quoteChar . ', ' . $quoteChar, $columns);
 
                 foreach ($rows as $row) {
                     $values = [];
@@ -158,7 +245,7 @@ class BackupEngineService
                     }
                     
                     $valuesList = implode(', ', $values);
-                    fwrite($handle, "INSERT INTO `" . $table . "` (`" . $columnsList . "`) VALUES (" . $valuesList . ");\n");
+                    fwrite($handle, "INSERT INTO " . $quoteChar . $table . $quoteChar . " (" . $quoteChar . $columnsList . $quoteChar . ") VALUES (" . $valuesList . ");\n");
                     $rowCount++;
                 }
             });
@@ -167,7 +254,12 @@ class BackupEngineService
         }
 
         // Enable foreign keys
-        fwrite($handle, "SET FOREIGN_KEY_CHECKS=1;\n");
+        if ($isMySql) {
+            fwrite($handle, "SET FOREIGN_KEY_CHECKS=1;\n");
+        } else {
+            fwrite($handle, "SET session_replication_role = 'origin';\n");
+        }
+        
         fclose($handle);
     }
 }
