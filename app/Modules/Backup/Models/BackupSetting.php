@@ -22,9 +22,24 @@ class BackupSetting extends Model
         'backup_hour',
         'backup_minute',
         'secret_key',
-        'google_drive_folder_id',
-        'google_service_account_json',
+        'telegram_bot_token',
+        'telegram_chat_id',
     ];
+
+    protected $appends = [
+        'has_bot_token',
+        'has_chat_id'
+    ];
+
+    public function getHasBotTokenAttribute()
+    {
+        return !empty($this->telegram_bot_token);
+    }
+
+    public function getHasChatIdAttribute()
+    {
+        return !empty($this->telegram_chat_id);
+    }
 
     protected $casts = [
         'backup_hour' => 'integer',

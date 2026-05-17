@@ -85,12 +85,21 @@
             <div class="flex gap-3">
                 <form action="{{ route('backup.run') }}" method="POST" id="manualBackupForm" onsubmit="showBackupLoading()">
                     @csrf
-                    <button type="submit" class="btn-gradient-success px-5 py-3 rounded-xl text-sm font-semibold flex items-center gap-2 cursor-pointer text-white">
-                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 1121.21 19m-4.22-4.22a5 5 0 11-7.07 0m7.07 0L12 12m0 0L8.5 15.5M12 12l3.5 3.5"></path>
-                        </svg>
-                        Mulai Backup Manual
-                    </button>
+                    @if(\Illuminate\Support\Facades\Cache::has('backup_running_status'))
+                        <button type="button" disabled class="bg-slate-800 border border-slate-700 px-5 py-3 rounded-xl text-sm font-semibold flex items-center gap-2 cursor-not-allowed text-slate-400">
+                            <svg class="w-4 h-4 animate-spin text-slate-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 1121.21 19m-4.22-4.22a5 5 0 11-7.07 0m7.07 0L12 12m0 0L8.5 15.5M12 12l3.5 3.5"></path>
+                            </svg>
+                            Sedang Berjalan di Latar...
+                        </button>
+                    @else
+                        <button type="submit" class="btn-gradient-success px-5 py-3 rounded-xl text-sm font-semibold flex items-center gap-2 cursor-pointer text-white">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 1121.21 19m-4.22-4.22a5 5 0 11-7.07 0m7.07 0L12 12m0 0L8.5 15.5M12 12l3.5 3.5"></path>
+                            </svg>
+                            Mulai Backup Manual
+                        </button>
+                    @endif
                 </form>
             </div>
         </header>
@@ -167,12 +176,12 @@
                                 <label class="relative flex flex-col p-4 rounded-2xl border-2 cursor-pointer transition-all duration-200 select-none bg-slate-900/50 hover:bg-slate-800/30 {{ $setting->backup_target === 'drive' ? 'border-indigo-600 bg-indigo-950/20' : 'border-slate-800' }}" id="label-target-drive">
                                     <input type="radio" name="backup_target" value="drive" class="sr-only" {{ $setting->backup_target === 'drive' ? 'checked' : '' }} onchange="updateTargetStyle('drive')">
                                     <div class="flex items-center justify-between mb-2">
-                                        <span class="text-sm font-bold text-slate-200">Google Drive</span>
+                                        <span class="text-sm font-bold text-slate-200">Telegram Bot</span>
                                         <div class="h-4 w-4 rounded-full border flex items-center justify-center {{ $setting->backup_target === 'drive' ? 'border-indigo-500 bg-indigo-500' : 'border-slate-600' }}" id="radio-dot-drive">
                                             <div class="h-1.5 w-1.5 rounded-full bg-white"></div>
                                         </div>
                                     </div>
-                                    <span class="text-[10px] text-slate-400 leading-normal">Kirim langsung ke Google Drive & bersihkan lokal.</span>
+                                    <span class="text-[10px] text-slate-400 leading-normal">Kirim langsung ke Telegram & bersihkan lokal.</span>
                                 </label>
                                 
                                 <!-- Both Option -->
@@ -184,7 +193,7 @@
                                             <div class="h-1.5 w-1.5 rounded-full bg-white"></div>
                                         </div>
                                     </div>
-                                    <span class="text-[10px] text-slate-400 leading-normal">Simpan salinan lokal & upload cadangan ke Google Drive.</span>
+                                    <span class="text-[10px] text-slate-400 leading-normal">Simpan salinan lokal & upload cadangan ke Telegram Bot.</span>
                                 </label>
                                 
                             </div>
@@ -245,38 +254,38 @@
                             </p>
                         </div>
 
-                        <!-- Google Drive Credentials Container (Visible only if Drive or Both selected) -->
+                        <!-- Telegram Credentials Container (Visible only if Drive or Both selected) -->
                         <div id="drive-configs-container" class="space-y-4 pt-4 border-t border-slate-850 {{ $setting->backup_target === 'local' ? 'hidden' : '' }}">
                             
                             <div>
                                 <label class="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-2 flex justify-between">
-                                    ID Folder Google Drive
-                                    @if($setting->has_folder_id)
+                                    Token Bot Telegram
+                                    @if($setting->has_bot_token)
                                         <span class="text-[10px] text-emerald-400 font-bold bg-emerald-900/30 px-2 py-0.5 rounded">Telah Dikonfigurasi</span>
                                     @endif
                                 </label>
-                                <input type="text" name="google_drive_folder_id" placeholder="{{ $setting->has_folder_id ? 'Telah tersimpan. Isi baru untuk mengubah...' : 'Contoh: 1sB8vY_mI5bQ...' }}" value="" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-4 py-3 text-sm text-slate-200 placeholder-slate-650 focus:outline-none focus:border-indigo-500 transition duration-200">
-                                @error('google_drive_folder_id')
+                                <input type="text" name="telegram_bot_token" placeholder="{{ $setting->has_bot_token ? 'Telah tersimpan. Isi baru untuk mengubah...' : 'Contoh: 123456789:ABCdefGHIjklMNOpqrsTUVwxyz' }}" value="" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-4 py-3 text-sm text-slate-200 placeholder-slate-650 focus:outline-none focus:border-indigo-500 transition duration-200">
+                                @error('telegram_bot_token')
                                     <p class="text-xs text-rose-500 mt-1.5 font-medium">{{ $message }}</p>
                                 @enderror
                                 <p class="text-[10px] text-slate-500 mt-1.5 leading-normal">
-                                    Isi dengan ID folder Google Drive tujuan. Jika dikosongkan, backup akan disimpan di root (direktori utama) Google Drive Anda. Biarkan kosong jika tidak ingin mengubah konfigurasi saat ini.
+                                    Isi dengan Token Bot Telegram Anda yang didapatkan dari @BotFather. Biarkan kosong jika tidak ingin mengubah konfigurasi saat ini.
                                 </p>
                             </div>
 
                             <div>
                                 <label class="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-2 flex justify-between">
-                                    Google Service Account credentials JSON
-                                    @if($setting->has_service_json)
+                                    Chat ID Telegram
+                                    @if($setting->has_chat_id)
                                         <span class="text-[10px] text-emerald-400 font-bold bg-emerald-900/30 px-2 py-0.5 rounded">Telah Dikonfigurasi</span>
                                     @endif
                                 </label>
-                                <textarea name="google_service_account_json" rows="4" placeholder="{{ $setting->has_service_json ? 'JSON telah tersimpan dengan aman.&#10;Tempelkan JSON baru jika ingin mengubah konfigurasi.' : 'Tempel isi file JSON Service Account Anda di sini...&#10;{&#10;  \'type\': \'service_account\',&#10;...&#10;}' }}" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-4 py-3 text-xs font-mono text-slate-200 placeholder-slate-650 focus:outline-none focus:border-indigo-500 transition duration-200"></textarea>
-                                @error('google_service_account_json')
+                                <input type="text" name="telegram_chat_id" placeholder="{{ $setting->has_chat_id ? 'Telah tersimpan. Isi baru untuk mengubah...' : 'Contoh: -1001234567890' }}" value="" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-4 py-3 text-sm text-slate-200 placeholder-slate-650 focus:outline-none focus:border-indigo-500 transition duration-200">
+                                @error('telegram_chat_id')
                                     <p class="text-xs text-rose-500 mt-1.5 font-medium">{{ $message }}</p>
                                 @enderror
                                 <p class="text-[10px] text-slate-500 mt-1.5 leading-normal">
-                                    Masukkan kredensial Google Service Account dengan format JSON lengkap. Biarkan kosong jika tidak ingin mengubah konfigurasi saat ini.
+                                    Masukkan Chat ID tujuan pengiriman file backup (bisa grup, channel, atau ID pengguna pribadi). Tambahkan tanda minus (-) di depan jika berupa ID Grup/Channel. Biarkan kosong jika tidak ingin mengubah konfigurasi saat ini.
                                 </p>
                             </div>
                         </div>

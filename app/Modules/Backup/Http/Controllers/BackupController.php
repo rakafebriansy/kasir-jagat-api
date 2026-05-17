@@ -82,24 +82,24 @@ class BackupController extends Controller
             'backup_day' => 'nullable|integer|min:0|max:31',
             'backup_hour' => 'required|integer|min:0|max:23',
             'backup_minute' => 'required|integer|min:0|max:59',
-            'google_drive_folder_id' => 'nullable|string|max:100',
-            'google_service_account_json' => 'nullable|string',
+            'telegram_bot_token' => 'nullable|string',
+            'telegram_chat_id' => 'nullable|string',
         ]);
 
         $setting = BackupSetting::firstOrNew(['id' => 'default']);
 
-        // Custom validation for Google Drive credentials when target is drive or both
+        // Custom validation for Telegram credentials when target is drive or both
         if ($request->backup_target === 'drive' || $request->backup_target === 'both') {
-            $hasFolder = !empty($setting->google_drive_folder_id) || !empty($request->google_drive_folder_id);
-            $hasJson = !empty($setting->google_service_account_json) || !empty($request->google_service_account_json);
+            $hasToken = !empty($setting->telegram_bot_token) || !empty($request->telegram_bot_token);
+            $hasChat = !empty($setting->telegram_chat_id) || !empty($request->telegram_chat_id);
 
-            if (!$hasFolder || !$hasJson) {
+            if (!$hasToken || !$hasChat) {
                 $errors = [];
-                if (!$hasFolder) {
-                    $errors['google_drive_folder_id'] = 'ID Folder Google Drive wajib diisi jika memilih target Drive/Keduanya.';
+                if (!$hasToken) {
+                    $errors['telegram_bot_token'] = 'Token Bot Telegram wajib diisi jika memilih target Cloud/Keduanya.';
                 }
-                if (!$hasJson) {
-                    $errors['google_service_account_json'] = 'Google Service Account JSON wajib diisi jika memilih target Drive/Keduanya.';
+                if (!$hasChat) {
+                    $errors['telegram_chat_id'] = 'Chat ID Telegram wajib diisi jika memilih target Cloud/Keduanya.';
                 }
                 return redirect()->back()->withErrors($errors)->withInput();
             }
@@ -111,17 +111,12 @@ class BackupController extends Controller
         $setting->backup_hour = $request->backup_hour;
         $setting->backup_minute = $request->backup_minute;
         
-        if ($request->has('google_drive_folder_id') && !empty($request->google_drive_folder_id)) {
-            $setting->google_drive_folder_id = $request->google_drive_folder_id;
+        if ($request->has('telegram_bot_token') && !empty($request->telegram_bot_token)) {
+            $setting->telegram_bot_token = $request->telegram_bot_token;
         }
 
-        if ($request->has('google_service_account_json') && !empty($request->google_service_account_json)) {
-            // Validate JSON format
-            $json = json_decode($request->google_service_account_json, true);
-            if (!$json) {
-                return redirect()->back()->withErrors(['google_service_account_json' => 'Format JSON Google Service Account tidak valid.'])->withInput();
-            }
-            $setting->google_service_account_json = $request->google_service_account_json;
+        if ($request->has('telegram_chat_id') && !empty($request->telegram_chat_id)) {
+            $setting->telegram_chat_id = $request->telegram_chat_id;
         }
 
         // Generate key if missing
@@ -139,11 +134,6 @@ class BackupController extends Controller
      */
     public function runBackup(Request $request)
     {
-        // Set maximum execution time limit to 5 minutes to prevent gateway timeout
-        if (function_exists('set_time_limit')) {
-            @set_time_limit(300);
-        }
-
         $setting = BackupSetting::first();
         $isWebhook = $request->has('key');
 
@@ -157,92 +147,33 @@ class BackupController extends Controller
             }
         }
 
-        $localFilePath = '';
-        $filename = '';
-        $target = $setting ? $setting->backup_target : 'local';
-        $logId = \Illuminate\Support\Str::uuid()->toString();
-
-        try {
-            // 1. Run database backup to local
-            $localFilePath = BackupEngineService::run();
-            $filename = basename($localFilePath);
-            $sizeBytes = File::size($localFilePath);
-
-            // 2. Process Google Drive upload if required
-            $driveFileId = null;
-            if ($target === 'drive' || $target === 'both') {
-                if (empty($setting->google_service_account_json)) {
-                    throw new Exception("Google Service Account JSON belum dikonfigurasi.");
-                }
-
-                $accessToken = GoogleDriveService::getAccessToken(
-                    $setting->google_service_account_json
-                );
-
-                $driveFileId = GoogleDriveService::uploadFile(
-                    $accessToken,
-                    $localFilePath,
-                    $filename,
-                    $setting->google_drive_folder_id
-                );
-            }
-
-            // 3. Delete local copy if target is 'drive' ONLY (to save hosting space)
-            if ($target === 'drive' && File::exists($localFilePath)) {
-                File::delete($localFilePath);
-            }
-
-            // 4. Log successful backup
-            BackupLog::create([
-                'id' => $logId,
-                'filename' => $filename,
-                'target' => $target,
-                'status' => 'success',
-                'size_bytes' => $sizeBytes,
-                'error_message' => null
-            ]);
-
+        // Prevent overlapping backups
+        if (\Illuminate\Support\Facades\Cache::has('backup_running_status')) {
             if ($isWebhook) {
-                return response()->json([
-                    'success' => true,
-                    'message' => 'Backup berhasil dijalankan.',
-                    'filename' => $filename,
-                    'target' => $target,
-                    'size' => $sizeBytes,
-                    'drive_file_id' => $driveFileId
-                ]);
+                return response()->json(['success' => false, 'message' => 'Backup is already running.']);
             }
-
-            return redirect()->back()->with('success', 'Backup database berhasil diselesaikan.');
-
-        } catch (Exception $e) {
-            Log::error("Backup Error: " . $e->getMessage());
-
-            // Clean up file if failed halfway
-            if (!empty($localFilePath) && File::exists($localFilePath) && $target === 'drive') {
-                File::delete($localFilePath);
-            }
-
-            // Log failed backup
-            BackupLog::create([
-                'id' => $logId,
-                'filename' => $filename ?: 'backup-failed-' . date('Ymd-His') . '.sql',
-                'target' => $target,
-                'status' => 'failed',
-                'size_bytes' => !empty($localFilePath) && File::exists($localFilePath) ? File::size($localFilePath) : 0,
-                'error_message' => $e->getMessage()
-            ]);
-
-            if ($isWebhook) {
-                return response()->json([
-                    'success' => false,
-                    'message' => 'Gagal melakukan backup: ' . $e->getMessage()
-                ], 500);
-            }
-
-            return redirect()->back()->with('error', 'Gagal melakukan backup: ' . $e->getMessage());
+            return redirect()->back()->with('error', 'Proses backup masih berjalan di latar belakang. Harap tunggu.');
         }
-    }
+
+        // Run artisan command asynchronously
+        $artisan = base_path('artisan');
+        $command = "php \"{$artisan}\" backup:run";
+
+        if (strtoupper(substr(PHP_OS, 0, 3)) === 'WIN') {
+            pclose(popen("start /B " . $command . " > NUL", "r"));
+        } else {
+            exec($command . " > /dev/null 2>&1 &");
+        }
+
+        if ($isWebhook) {
+            return response()->json([
+                'success' => true,
+                'message' => 'Backup process has been started in the background.'
+            ]);
+        }
+
+        return redirect()->back()->with('success', 'Proses pencadangan sedang berjalan di latar belakang! Anda bisa menyegarkan (refresh) halaman ini beberapa saat lagi untuk melihat hasilnya di tabel log bawah.');
+}
 
     /**
      * Download local backup file
