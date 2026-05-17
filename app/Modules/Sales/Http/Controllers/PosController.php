@@ -90,21 +90,33 @@ class PosController extends Controller
                 $priceUnit = $itemData['price_unit'];
                 $discount = $itemData['discount_amount'] ?? 0;
 
-                // Resolve Default variant ID for the item (unified stock concept)
-                $defaultVariant = \App\Modules\MasterData\Models\ItemVariant::where('item_id', $itemId)
-                    ->where('name', 'Default')
-                    ->first();
-                $effectiveVariantId = $defaultVariant ? $defaultVariant->id : $variantId;
+                // Unified stock concept: we don't query by variant anymore
+                // stock is purely per item_id
 
                 // Lock and validate stock with tenant isolation (Unified Stock Concept)
-                $stock = Stock::where([
+                $stocks = Stock::where([
                     'tenant_id' => $tenantId,
                     'outlet_id' => $validated['outlet_id'],
                     'item_id' => $itemId,
-                ])->lockForUpdate()->first();
+                ])->lockForUpdate()->get();
 
-                if (!$stock || $stock->quantity < $qty) {
-                    throw new \Exception("Stok tidak mencukupi untuk item ID {$itemId}. Tersedia: " . ($stock->quantity ?? 0));
+                $totalStock = $stocks->sum('quantity');
+
+                if ($stocks->isEmpty() || $totalStock < $qty) {
+                    throw new \Exception("Stok tidak mencukupi untuk item ID {$itemId}. Tersedia: {$totalStock}");
+                }
+
+                // Consolidate stock into the first row
+                $stock = $stocks->first();
+                $stock->quantity = $totalStock - $qty;
+                $stock->item_variant_id = null; // Enforce variant-agnostic
+                $stock->save();
+
+                // Delete old fragmented rows
+                if ($stocks->count() > 1) {
+                    foreach ($stocks->slice(1) as $extraStock) {
+                        $extraStock->delete();
+                    }
                 }
                 
                 // Lock the item to safely read cost_price with tenant isolation
@@ -126,13 +138,9 @@ class PosController extends Controller
                 $subtotal += $itemSubtotal;
                 $totalCost += $costPrice * $qty;
 
-                // Immediate decrement
-                $stock->decrement('quantity', $qty);
-
                 $processedItems[] = [
                     'item_id' => $itemId,
                     'item_variant_id' => $variantId, // Original selected variant ID for sales tracking
-                    'effective_variant_id' => $effectiveVariantId, // Unified stock variant ID
                     'item_name' => $itemModel->name ?? 'Item',
                     'variant_name' => $variantModel?->name ?? null,
                     'quantity' => $qty,
@@ -225,7 +233,7 @@ class PosController extends Controller
                 \App\Modules\Inventory\Models\StockOutboundLine::create([
                     'stock_outbound_id' => $outbound->id,
                     'item_id' => $item['item_id'],
-                    'item_variant_id' => $item['effective_variant_id'],
+                    'item_variant_id' => $item['item_variant_id'],
                     'quantity' => $item['quantity'],
                     'price_unit' => $item['price_unit']
                 ]);
@@ -234,7 +242,7 @@ class PosController extends Controller
                     'tenant_id' => $tenantId,
                     'outlet_id' => $validated['outlet_id'],
                     'item_id' => $item['item_id'],
-                    'item_variant_id' => $item['effective_variant_id'],
+                    'item_variant_id' => $item['item_variant_id'],
                     'quantity_change' => -$item['quantity'],
                     'reference_type' => 'sale',
                     'reference_id' => $order->id,
