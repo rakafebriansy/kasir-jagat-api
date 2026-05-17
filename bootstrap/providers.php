@@ -8,4 +8,5 @@ return [
     App\Modules\Inventory\Providers\InventoryServiceProvider::class,
     App\Modules\Sales\Providers\SalesServiceProvider::class,
     App\Modules\Report\Providers\ReportServiceProvider::class,
+    App\Modules\Backup\Providers\BackupServiceProvider::class,
 ];

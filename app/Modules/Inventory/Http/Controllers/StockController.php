@@ -205,6 +205,11 @@ class StockController extends Controller
 
         $query = DB::table('stock_histories')
             ->join('outlets', 'stock_histories.outlet_id', '=', 'outlets.id')
+            ->leftJoin('stock_inbounds', function ($join) {
+                $join->on('stock_histories.reference_id', '=', 'stock_inbounds.id')
+                     ->where('stock_histories.reference_type', '=', 'inbound');
+            })
+            ->leftJoin('suppliers', 'stock_inbounds.supplier_id', '=', 'suppliers.id')
             ->where('stock_histories.tenant_id', $tenantId)
             ->select([
                 'stock_histories.id',
@@ -213,7 +218,8 @@ class StockController extends Controller
                 'stock_histories.reference_type',
                 'stock_histories.reference_id',
                 'stock_histories.cost_price',
-                'outlets.name as outlet_name'
+                'outlets.name as outlet_name',
+                'suppliers.name as supplier_name'
             ])
             ->orderBy('stock_histories.date', 'desc');
 
@@ -271,6 +277,11 @@ class StockController extends Controller
         // For performance, we limit the total records we look at first
         $history = DB::table('stock_histories')
             ->join('outlets', 'stock_histories.outlet_id', '=', 'outlets.id')
+            ->leftJoin('stock_inbounds', function ($join) {
+                $join->on('stock_histories.reference_id', '=', 'stock_inbounds.id')
+                     ->where('stock_histories.reference_type', '=', 'inbound');
+            })
+            ->leftJoin('suppliers', 'stock_inbounds.supplier_id', '=', 'suppliers.id')
             ->where('stock_histories.tenant_id', $tenantId)
             ->where('stock_histories.outlet_id', $outletId)
             ->select([
@@ -282,7 +293,8 @@ class StockController extends Controller
                 'stock_histories.reference_type',
                 'stock_histories.reference_id',
                 'stock_histories.cost_price',
-                'outlets.name as outlet_name'
+                'outlets.name as outlet_name',
+                'suppliers.name as supplier_name'
             ])
             ->orderBy('stock_histories.date', 'desc')
             ->limit(1000) // Look at last 1000 movements in outlet
