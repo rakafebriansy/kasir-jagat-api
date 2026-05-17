@@ -226,29 +226,31 @@ class BackupEngineService
             fwrite($handle, "-- Dumping data untuk tabel " . $quoteChar . $table . $quoteChar . "\n");
             
             $rowCount = 0;
-            DB::table($table)->chunk(500, function ($rows) use ($handle, $table, $pdo, &$rowCount, $quoteChar) {
-                if ($rows->isEmpty()) {
-                    return;
+            $rows = DB::table($table)->cursor();
+            $columns = [];
+            $first = true;
+
+            foreach ($rows as $row) {
+                $rowArray = (array) $row;
+                if ($first) {
+                    $columns = array_keys($rowArray);
+                    $columnsList = implode($quoteChar . ', ' . $quoteChar, $columns);
+                    $first = false;
                 }
 
-                $columns = array_keys((array) $rows->first());
-                $columnsList = implode($quoteChar . ', ' . $quoteChar, $columns);
-
-                foreach ($rows as $row) {
-                    $values = [];
-                    foreach ((array)$row as $val) {
-                        if ($val === null) {
-                            $values[] = 'NULL';
-                        } else {
-                            $values[] = $pdo->quote($val);
-                        }
+                $values = [];
+                foreach ($rowArray as $val) {
+                    if ($val === null) {
+                        $values[] = 'NULL';
+                    } else {
+                        $values[] = $pdo->quote($val);
                     }
-                    
-                    $valuesList = implode(', ', $values);
-                    fwrite($handle, "INSERT INTO " . $quoteChar . $table . $quoteChar . " (" . $quoteChar . $columnsList . $quoteChar . ") VALUES (" . $valuesList . ");\n");
-                    $rowCount++;
                 }
-            });
+                
+                $valuesList = implode(', ', $values);
+                fwrite($handle, "INSERT INTO " . $quoteChar . $table . $quoteChar . " (" . $quoteChar . $columnsList . $quoteChar . ") VALUES (" . $valuesList . ");\n");
+                $rowCount++;
+            }
 
             fwrite($handle, "\n\n");
         }
