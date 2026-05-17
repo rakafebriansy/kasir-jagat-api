@@ -52,7 +52,7 @@ class ExportReportController extends Controller
         $user = auth()->user();
         
         $validated = $request->validate([
-            'type' => 'required|string|in:sales_summary,inventory_summary,inventory_aging,profit_loss',
+            'type' => 'required|string|in:sales_summary,inventory_summary',
             'format' => 'required|string|in:pdf,excel',
             'date_from' => 'nullable|date',
             'date_to' => 'nullable|date',
@@ -78,6 +78,10 @@ class ExportReportController extends Controller
         $fileName = "report_{$validated['type']}_" . time() . "." . ($validated['format'] === 'pdf' ? 'pdf' : 'xlsx');
         $folderPath = "reports/{$user->tenant_id}";
         $filePath = "{$folderPath}/{$fileName}";
+
+        // Hotfix: Increase memory and time limits for massive report generations
+        ini_set('memory_limit', '1024M');
+        ini_set('max_execution_time', '300');
 
         if ($validated['format'] === 'pdf') {
             $pdf = Pdf::loadView("reports.{$validated['type']}", [

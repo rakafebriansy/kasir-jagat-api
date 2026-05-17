@@ -176,7 +176,7 @@ class PosController extends Controller
                 ? ($validated['amount_paid'] > 0 ? 'partial' : 'unpaid') 
                 : 'paid';
 
-            $grossProfit = $subtotal - $totalCost - ($validated['discount_amount'] ?? 0);
+            $grossProfit = $subtotal - $totalCost - ($validated['discount_amount'] ?? 0) + $totalAdditionalCharges;
 
             // Create Sales Order
             $order = SalesOrder::create([

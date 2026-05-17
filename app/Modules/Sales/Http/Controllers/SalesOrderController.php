@@ -218,6 +218,12 @@ class SalesOrderController extends Controller
                     if ($pricelistItems->has($plKey)) {
                         $priceUnit = $pricelistItems->get($plKey)->price;
                     }
+                } else {
+                    $itemModel = $itemsMaster->get($itemId);
+                    $costPrice = (float) ($itemModel->cost_price ?? 0);
+                    if ($priceUnit < $costPrice) {
+                        throw new \Exception("Harga jual (Rp " . number_format($priceUnit, 0, ',', '.') . ") tidak boleh di bawah harga modal (Rp " . number_format($costPrice, 0, ',', '.') . ") untuk item " . ($itemModel->name ?? $itemId));
+                    }
                 }
 
                 $lineTotal = ($quantity * $priceUnit) - $discountAmount;
@@ -301,7 +307,7 @@ class SalesOrderController extends Controller
                 'source' => 'b2b',
                 'payment_method' => $validated['payment_method'] ?? 'cash',
                 'notes' => $validated['notes'] ?? null,
-                'gross_profit' => $subtotal - $totalCost - ($validated['discount_amount'] ?? 0),
+                'gross_profit' => $subtotal - $totalCost - ($validated['discount_amount'] ?? 0) + $totalAdditionalCharges,
             ]);
 
             // Record initial payment if any
