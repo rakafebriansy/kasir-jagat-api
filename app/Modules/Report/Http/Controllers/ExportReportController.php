@@ -159,7 +159,7 @@ class ExportReportController extends Controller
                 $query->where('outlet_id', $outletId);
             }
 
-            return $query->orderBy('created_at', 'desc')->get();
+            return $query->orderBy('created_at', 'desc')->lazy();
         }
 
         if ($type === 'inventory_summary') {
@@ -170,7 +170,7 @@ class ExportReportController extends Controller
                 $query->where('outlet_id', $outletId);
             }
 
-            return $query->get();
+            return $query->lazy();
         }
 
         // Add other report types here

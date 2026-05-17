@@ -96,28 +96,12 @@ class PosController extends Controller
                     ->first();
                 $effectiveVariantId = $defaultVariant ? $defaultVariant->id : $variantId;
 
-                // Lock and validate stock with tenant isolation using the Default variant
+                // Lock and validate stock with tenant isolation (Unified Stock Concept)
                 $stock = Stock::where([
                     'tenant_id' => $tenantId,
                     'outlet_id' => $validated['outlet_id'],
                     'item_id' => $itemId,
-                    'item_variant_id' => $effectiveVariantId
                 ])->lockForUpdate()->first();
-
-                // Fallback for transition: if stock row for Default variant is missing, check under variant_id = null
-                if (!$stock) {
-                    $stock = Stock::where([
-                        'tenant_id' => $tenantId,
-                        'outlet_id' => $validated['outlet_id'],
-                        'item_id' => $itemId,
-                        'item_variant_id' => null
-                    ])->lockForUpdate()->first();
-                    
-                    if ($stock) {
-                        // Migrate this stock row to the Default variant ID
-                        $stock->update(['item_variant_id' => $effectiveVariantId]);
-                    }
-                }
 
                 if (!$stock || $stock->quantity < $qty) {
                     throw new \Exception("Stok tidak mencukupi untuk item ID {$itemId}. Tersedia: " . ($stock->quantity ?? 0));

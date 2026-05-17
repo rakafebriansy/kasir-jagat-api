@@ -132,10 +132,9 @@ class InboundController extends Controller
                         'outlet_id' => $validated['outlet_id'],
                         'item_id' => $itemData['item_id'],
                     ]);
+                    // Set item_variant_id ONLY for a new stock record to preserve default variant ID
+                    $stock->item_variant_id = $effectiveVariantId;
                 }
-                
-                // Ensure it is linked to the effective unified variant ID
-                $stock->item_variant_id = $effectiveVariantId;
 
                 $stock->quantity += $itemData['quantity'];
                 $stock->save();
