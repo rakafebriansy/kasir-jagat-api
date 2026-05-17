@@ -139,6 +139,11 @@ class BackupController extends Controller
      */
     public function runBackup(Request $request)
     {
+        // Set maximum execution time limit to 5 minutes to prevent gateway timeout
+        if (function_exists('set_time_limit')) {
+            @set_time_limit(300);
+        }
+
         $setting = BackupSetting::first();
         $isWebhook = $request->has('key');
 
