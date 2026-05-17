@@ -80,14 +80,15 @@ class ItemController extends Controller
             $itemIds = $items->pluck('id');
 
             $variants = DB::table('item_variants')
-                ->leftJoin('uoms', 'item_variants.uom_id', '=', 'uoms.id')
+                ->join('items', 'item_variants.item_id', '=', 'items.id')
+                ->leftJoin('uoms', 'items.uom_id', '=', 'uoms.id')
                 ->whereIn('item_variants.item_id', $itemIds)
                 ->select([
                     'item_variants.id',
                     'item_variants.item_id',
-                    'item_variants.sku',
+                    'items.sku as sku',
                     'item_variants.name',
-                    'item_variants.cost_price',
+                    'items.cost_price as cost_price',
                     'item_variants.selling_price',
                     'uoms.name as uom_name',
                     'item_variants.is_active'
@@ -134,7 +135,7 @@ class ItemController extends Controller
      *             @OA\Property(property="uom_id", type="string", format="uuid"),
      *             @OA\Property(property="sku", type="string", example="KSGA-001"),
      *             @OA\Property(property="cost_price", type="number", format="float", example=10000),
-             @OA\Property(property="selling_price", type="number", format="float", example=15000),
+     *             @OA\Property(property="selling_price", type="number", format="float", example=15000),
      *             @OA\Property(property="attributes", type="object")
      *         )
      *     ),
@@ -200,12 +201,8 @@ class ItemController extends Controller
                     foreach ($validated['variants'] as $v) {
                         ItemVariant::create([
                             'item_id' => $item->id,
-                            'uom_id' => $validated['uom_id'],
-                            'sku' => $v['sku'] ?? $validated['sku'] . '-' . strtoupper(str_replace(' ', '', $v['name'])),
                             'name' => $v['name'],
-                            'cost_price' => $validated['cost_price'], // Harga beli tetap
                             'selling_price' => $v['selling_price'],
-                            'attributes' => [],
                             'is_active' => true
                         ]);
                     }
@@ -213,12 +210,8 @@ class ItemController extends Controller
                     // Default variant if none provided
                     ItemVariant::create([
                         'item_id' => $item->id,
-                        'uom_id' => $validated['uom_id'],
-                        'sku' => $validated['sku'],
                         'name' => 'Default',
-                        'cost_price' => $validated['cost_price'],
                         'selling_price' => $validated['selling_price'],
-                        'attributes' => [],
                         'is_active' => true
                     ]);
                 }
@@ -252,7 +245,7 @@ class ItemController extends Controller
      *                  @OA\Property(property="name", type="string", example="Mie Goreng Indomie"),
      *                  @OA\Property(property="sku", type="string", example="MGI-001"),
      *                  @OA\Property(property="cost_price", type="number", example=2000),
-                  @OA\Property(property="selling_price", type="number", example=2500),
+     *                  @OA\Property(property="selling_price", type="number", example=2500),
      *                  @OA\Property(property="category_id", type="string", format="uuid"),
      *                  @OA\Property(property="uom_id", type="string", format="uuid"),
      *                  @OA\Property(property="attributes", type="object"),
@@ -276,7 +269,20 @@ class ItemController extends Controller
         }
 
         $variants = DB::table('item_variants')
-            ->where('item_id', $id)
+            ->join('items', 'item_variants.item_id', '=', 'items.id')
+            ->leftJoin('uoms', 'items.uom_id', '=', 'uoms.id')
+            ->where('item_variants.item_id', $id)
+            ->select([
+                'item_variants.id',
+                'item_variants.item_id',
+                'items.sku as sku',
+                'item_variants.name',
+                'items.cost_price as cost_price',
+                'item_variants.selling_price',
+                'uoms.name as uom_name',
+                'item_variants.is_active'
+            ])
+            ->orderBy('item_variants.name', 'asc')
             ->get();
 
         return response()->json([
@@ -346,11 +352,8 @@ class ItemController extends Controller
                     $variantIds = [];
                     foreach ($validated['variants'] as $v) {
                         $variantData = [
-                            'uom_id' => $validated['uom_id'] ?? $item->uom_id,
                             'name' => $v['name'],
-                            'cost_price' => $validated['cost_price'] ?? $item->cost_price,
                             'selling_price' => $v['selling_price'],
-                            'sku' => $v['sku'] ?? ($item->sku . '-' . strtoupper(str_replace(' ', '', $v['name']))),
                             'is_active' => true
                         ];
 
@@ -373,11 +376,7 @@ class ItemController extends Controller
                     $variant = ItemVariant::where('item_id', $item->id)->first();
                     if ($variant) {
                         $variant->update([
-                            'uom_id' => $validated['uom_id'] ?? $variant->uom_id,
-                            'sku' => $validated['sku'] ?? $variant->sku,
-                            'cost_price' => $validated['cost_price'] ?? $variant->cost_price,
                             'selling_price' => $validated['selling_price'] ?? $variant->selling_price,
-                            'attributes' => $validated['attributes'] ?? $variant->attributes,
                             'is_active' => $validated['is_active'] ?? $variant->is_active
                         ]);
                     }

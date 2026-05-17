@@ -102,28 +102,18 @@ class ItemSeeder extends Seeder
             if (isset($data['variants']) && is_array($data['variants'])) {
                 foreach ($data['variants'] as $vData) {
                     ItemVariant::updateOrCreate(
-                        ['sku' => $vData['sku']],
+                        ['item_id' => $item->id, 'name' => $vData['name']],
                         [
-                            'item_id' => $item->id,
-                            'uom_id' => $data['uom']->id ?? ($uomPcs->id ?? null),
-                            'name' => $vData['name'],
-                            'cost_price' => $vData['price'] * 0.8,
                             'selling_price' => $vData['price'],
-                            'attributes' => [],
                             'is_active' => true
                         ]
                     );
                 }
             } else {
                 ItemVariant::updateOrCreate(
-                    ['sku' => $data['sku']],
+                    ['item_id' => $item->id, 'name' => $data['variant'] ?? 'Default'],
                     [
-                        'item_id' => $item->id,
-                        'uom_id' => $data['uom']->id ?? ($uomPcs->id ?? null),
-                        'name' => $data['variant'] ?? 'Default',
-                        'cost_price' => $data['price'] * 0.8,
                         'selling_price' => $data['price'],
-                        'attributes' => [],
                         'is_active' => true
                     ]
                 );

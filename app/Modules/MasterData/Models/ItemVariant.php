@@ -11,18 +11,12 @@ class ItemVariant extends Model
 
     protected $fillable = [
         'item_id',
-        'uom_id',
-        'sku',
         'name',
-        'cost_price',
         'selling_price',
-        'attributes',
         'is_active'
     ];
 
     protected $casts = [
-        'attributes' => 'json',
-        'cost_price' => 'double',
         'selling_price' => 'double',
         'is_active' => 'boolean'
     ];
@@ -30,10 +24,5 @@ class ItemVariant extends Model
     public function item()
     {
         return $this->belongsTo(Item::class);
-    }
-
-    public function uom()
-    {
-        return $this->belongsTo(Uom::class);
     }
 }

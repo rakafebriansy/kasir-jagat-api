@@ -11,12 +11,8 @@ return new class extends Migration
         Schema::create('item_variants', function (Blueprint $table) {
             $table->uuid('id')->primary();
             $table->foreignUuid('item_id')->constrained('items')->cascadeOnDelete();
-            $table->foreignUuid('uom_id')->constrained('uoms')->restrictOnDelete();
-            $table->string('sku')->index();
-            $table->string('name')->nullable(); // e.g., "XL Red"
-            $table->decimal('cost_price', 15, 2)->default(0);
+            $table->string('name')->nullable(); // e.g., "Promo Natal"
             $table->decimal('selling_price', 15, 2)->default(0);
-            $table->json('attributes')->nullable(); // dynamic variations
             $table->boolean('is_active')->default(true);
             $table->timestamps();
         });

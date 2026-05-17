@@ -7,7 +7,7 @@
     },
     "servers": [
         {
-            "url": "http://kasirjagatapi.rakafebriansy.cloud",
+            "url": "http://my-default-host.com",
             "description": "Dynamic Local Server"
         }
     ],
@@ -26,14 +26,13 @@
                         "application/json": {
                             "schema": {
                                 "required": [
-                                    "email",
+                                    "username",
                                     "password"
                                 ],
                                 "properties": {
-                                    "email": {
+                                    "username": {
                                         "type": "string",
-                                        "format": "email",
-                                        "example": "kerenr445@gmail.com"
+                                        "example": "budikasir"
                                     },
                                     "password": {
                                         "type": "string",
@@ -61,6 +60,7 @@
                                             "type": "string"
                                         },
                                         "user": {
+                                            "description": "User details with outlets",
                                             "type": "object"
                                         }
                                     },
@@ -77,7 +77,7 @@
                                     "properties": {
                                         "message": {
                                             "type": "string",
-                                            "example": "Email atau kata sandi salah."
+                                            "example": "Username atau kata sandi salah."
                                         }
                                     },
                                     "type": "object"
@@ -147,14 +147,17 @@
                             "schema": {
                                 "required": [
                                     "name",
-                                    "email",
-                                    "password",
-                                    "outlet_ids"
+                                    "username",
+                                    "password"
                                 ],
                                 "properties": {
                                     "name": {
                                         "type": "string",
                                         "example": "Budi Kasir"
+                                    },
+                                    "username": {
+                                        "type": "string",
+                                        "example": "budikasir"
                                     },
                                     "email": {
                                         "type": "string",
@@ -171,7 +174,8 @@
                                         "items": {
                                             "type": "string",
                                             "format": "uuid"
-                                        }
+                                        },
+                                        "nullable": true
                                     }
                                 },
                                 "type": "object"
@@ -249,6 +253,290 @@
                                 }
                             }
                         }
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            }
+        },
+        "/api/core/employees/{id}": {
+            "put": {
+                "tags": [
+                    "Core - Auth"
+                ],
+                "summary": "Update an Employee",
+                "description": "Updates employee details like name, email, and accessible outlets.",
+                "operationId": "8b34ea7243783cf4d8898f98ef6ad955",
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "properties": {
+                                    "name": {
+                                        "type": "string",
+                                        "example": "Budi Kasir Baru"
+                                    },
+                                    "username": {
+                                        "type": "string"
+                                    },
+                                    "email": {
+                                        "type": "string",
+                                        "format": "email"
+                                    },
+                                    "password": {
+                                        "type": "string",
+                                        "format": "password"
+                                    },
+                                    "outlet_ids": {
+                                        "type": "array",
+                                        "items": {
+                                            "type": "string",
+                                            "format": "uuid"
+                                        },
+                                        "nullable": true
+                                    }
+                                },
+                                "type": "object"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "Employee updated successfully"
+                    },
+                    "404": {
+                        "description": "Not Found"
+                    },
+                    "500": {
+                        "description": "Server Error"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            },
+            "delete": {
+                "tags": [
+                    "Core - Auth"
+                ],
+                "summary": "Delete an Employee",
+                "description": "Deletes an employee account. Only employees of the same tenant can be deleted.",
+                "operationId": "92edd110e3426ba41b277f507a6a1881",
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Employee deleted successfully",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "example": "Karyawan berhasil dihapus."
+                                        }
+                                    },
+                                    "type": "object"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Not Found"
+                    },
+                    "500": {
+                        "description": "Server Error"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            }
+        },
+        "/api/core/auth/password/request-otp": {
+            "post": {
+                "tags": [
+                    "Core - Auth"
+                ],
+                "summary": "Request OTP for password change (Owner only)",
+                "operationId": "076efd4bd52fef14df1213da50f384cf",
+                "responses": {
+                    "200": {
+                        "description": "OTP Sent"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            }
+        },
+        "/api/core/auth/password/verify-otp": {
+            "post": {
+                "tags": [
+                    "Core - Auth"
+                ],
+                "summary": "Verify OTP for password change (Owner only)",
+                "operationId": "20165a56d8f6fa9362dc18e6faff1066",
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "required": [
+                                    "otp"
+                                ],
+                                "properties": {
+                                    "otp": {
+                                        "type": "string",
+                                        "example": "123456"
+                                    }
+                                },
+                                "type": "object"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "OTP Verified"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            }
+        },
+        "/api/core/auth/password/reset": {
+            "post": {
+                "tags": [
+                    "Core - Auth"
+                ],
+                "summary": "Reset password after OTP verification (Owner only)",
+                "operationId": "07e6f0795ee70bbe08075723cc444068",
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "required": [
+                                    "password",
+                                    "password_confirmation",
+                                    "token"
+                                ],
+                                "properties": {
+                                    "password": {
+                                        "type": "string",
+                                        "format": "password"
+                                    },
+                                    "password_confirmation": {
+                                        "type": "string",
+                                        "format": "password"
+                                    },
+                                    "token": {
+                                        "type": "string"
+                                    }
+                                },
+                                "type": "object"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "Password Changed"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            }
+        },
+        "/api/core/auth/profile": {
+            "put": {
+                "tags": [
+                    "Core - Auth"
+                ],
+                "summary": "Update Authenticated User Profile",
+                "description": "Updates the name and email of the currently authenticated user.",
+                "operationId": "ee743e121afa8d5338bc90485bc0fe91",
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "properties": {
+                                    "name": {
+                                        "type": "string",
+                                        "example": "Nama Baru"
+                                    },
+                                    "email": {
+                                        "type": "string",
+                                        "format": "email",
+                                        "example": "emailbaru@example.com"
+                                    }
+                                },
+                                "type": "object"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "Profile updated successfully",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "example": "Profil berhasil diperbarui."
+                                        },
+                                        "data": {
+                                            "$ref": "#/components/schemas/User"
+                                        }
+                                    },
+                                    "type": "object"
+                                }
+                            }
+                        }
+                    },
+                    "500": {
+                        "description": "Server Error"
                     }
                 },
                 "security": [
@@ -366,14 +654,14 @@
                 ]
             }
         },
-        "/api/core/outlets/{outlet}": {
+        "/api/core/outlets/{id}": {
             "put": {
                 "tags": [
                     "Core - Outlet"
                 ],
                 "summary": "Update an outlet",
                 "description": "Update the name and/or address of an existing outlet belonging to the authenticated tenant.",
-                "operationId": "7826730b3c136afe755d2f51d2cec20b",
+                "operationId": "5890edd2a1f9cdcebf3ba21df54cd543",
                 "parameters": [
                     {
                         "name": "outlet",
@@ -401,6 +689,18 @@
                                     "address": {
                                         "type": "string",
                                         "example": "Jl. Alamat Baru No. 456"
+                                    },
+                                    "print_header": {
+                                        "type": "string",
+                                        "example": "Grosir Nusantara Surabaya"
+                                    },
+                                    "print_phone": {
+                                        "type": "string",
+                                        "example": "08123456789"
+                                    },
+                                    "print_footer": {
+                                        "type": "string",
+                                        "example": "Terima kasih atas kunjungan Anda!"
                                     }
                                 },
                                 "type": "object"
@@ -457,7 +757,7 @@
                 ],
                 "summary": "Delete an outlet",
                 "description": "Delete an outlet belonging to the authenticated tenant. Will fail if the outlet has active relations (stocks, inbounds, adjustments, or orders).",
-                "operationId": "24a7a492539faed21b60ccfb02627ec8",
+                "operationId": "0d63e7b86c54b3174efc56b9b53db775",
                 "parameters": [
                     {
                         "name": "outlet",
@@ -902,19 +1202,28 @@
                 ]
             }
         },
-        "/api/inventory/stocks/{item_id}/history": {
+        "/api/inventory/stocks/history": {
             "get": {
                 "tags": [
                     "Inventory - Stocks"
                 ],
                 "summary": "Get item stock history",
                 "description": "Retrieve all stock movements for a specific item.",
-                "operationId": "56ae7bcff1a5402c75f23e1005b2a590",
+                "operationId": "67ea5f442ec38be11eff8907ae28dc1d",
                 "parameters": [
                     {
                         "name": "item_id",
-                        "in": "path",
-                        "required": true,
+                        "in": "query",
+                        "required": false,
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        }
+                    },
+                    {
+                        "name": "outlet_id",
+                        "in": "query",
+                        "required": false,
                         "schema": {
                             "type": "string",
                             "format": "uuid"
@@ -962,6 +1271,48 @@
                                 }
                             }
                         }
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            }
+        },
+        "/api/inventory/stocks/bulk-history": {
+            "get": {
+                "tags": [
+                    "Inventory - Stocks"
+                ],
+                "summary": "Get bulk item stock history",
+                "description": "Retrieve top movements for all items in an outlet to support offline caching.",
+                "operationId": "2265c1218a3616d34a808e758eac96f6",
+                "parameters": [
+                    {
+                        "name": "outlet_id",
+                        "in": "query",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        }
+                    },
+                    {
+                        "name": "limit_per_item",
+                        "in": "query",
+                        "schema": {
+                            "type": "integer",
+                            "default": 10
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Successful"
+                    },
+                    "400": {
+                        "description": "Invalid input"
                     }
                 },
                 "security": [
@@ -1245,7 +1596,11 @@
                                                         "type": "string",
                                                         "example": "SKU-001"
                                                     },
-                                                    "base_price": {
+                                                    "cost_price": {
+                                                        "type": "number",
+                                                        "example": 30000
+                                                    },
+                                                    "selling_price": {
                                                         "type": "number",
                                                         "example": 35000
                                                     },
@@ -1301,7 +1656,8 @@
                                     "name",
                                     "uom_id",
                                     "sku",
-                                    "base_price"
+                                    "cost_price",
+                                    "selling_price"
                                 ],
                                 "properties": {
                                     "name": {
@@ -1324,7 +1680,12 @@
                                         "type": "string",
                                         "example": "KSGA-001"
                                     },
-                                    "base_price": {
+                                    "cost_price": {
+                                        "type": "number",
+                                        "format": "float",
+                                        "example": 10000
+                                    },
+                                    "selling_price": {
                                         "type": "number",
                                         "format": "float",
                                         "example": 15000
@@ -1363,7 +1724,11 @@
                                                     "type": "string",
                                                     "example": "KSGA-001"
                                                 },
-                                                "base_price": {
+                                                "cost_price": {
+                                                    "type": "number",
+                                                    "example": 10000
+                                                },
+                                                "selling_price": {
                                                     "type": "number",
                                                     "example": 15000
                                                 },
@@ -1442,7 +1807,11 @@
                                                     "type": "string",
                                                     "example": "MGI-001"
                                                 },
-                                                "base_price": {
+                                                "cost_price": {
+                                                    "type": "number",
+                                                    "example": 2000
+                                                },
+                                                "selling_price": {
                                                     "type": "number",
                                                     "example": 2500
                                                 },
@@ -2406,6 +2775,39 @@
                 ]
             }
         },
+        "/api/report/download/{filename}": {
+            "get": {
+                "tags": [
+                    "Report - Exports"
+                ],
+                "summary": "Download a generated report file",
+                "description": "Downloads the requested report file if it exists and belongs to the user's tenant.",
+                "operationId": "f3dfa46276404eaa4340e98e943e9267",
+                "parameters": [
+                    {
+                        "name": "filename",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "File download"
+                    },
+                    "404": {
+                        "description": "File not found"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            }
+        },
         "/api/report/invoices/{id}/print-data": {
             "get": {
                 "tags": [
@@ -2442,8 +2844,76 @@
                 "tags": [
                     "Report - A/R & A/P"
                 ],
-                "summary": "List all customer credits (Piutang)",
+                "summary": "List all customer credits (Piutang) with filtering and pagination",
                 "operationId": "514562d101a6bbaf3810085ad2b5a60a",
+                "parameters": [
+                    {
+                        "name": "q",
+                        "in": "query",
+                        "description": "Search by customer name or document number",
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "status",
+                        "in": "query",
+                        "description": "Filter by status (unpaid, partial, paid)",
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "start_date",
+                        "in": "query",
+                        "description": "Filter by due date from (YYYY-MM-DD)",
+                        "schema": {
+                            "type": "string",
+                            "format": "date"
+                        }
+                    },
+                    {
+                        "name": "end_date",
+                        "in": "query",
+                        "description": "Filter by due date to (YYYY-MM-DD)",
+                        "schema": {
+                            "type": "string",
+                            "format": "date"
+                        }
+                    },
+                    {
+                        "name": "sort_by",
+                        "in": "query",
+                        "description": "Field to sort by (amount, name, created_at, due_date)",
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "order",
+                        "in": "query",
+                        "description": "Sort order (asc, desc)",
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "limit",
+                        "in": "query",
+                        "description": "Pagination limit",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    },
+                    {
+                        "name": "page",
+                        "in": "query",
+                        "description": "Pagination page",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
                 "responses": {
                     "200": {
                         "description": "Successful",
@@ -2451,17 +2921,76 @@
                             "application/json": {
                                 "schema": {
                                     "properties": {
+                                        "message": {
+                                            "type": "string"
+                                        },
                                         "data": {
                                             "type": "array",
                                             "items": {
                                                 "$ref": "#/components/schemas/AccountReceivable"
                                             }
+                                        },
+                                        "meta": {
+                                            "type": "object"
                                         }
                                     },
                                     "type": "object"
                                 }
                             }
                         }
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            },
+            "post": {
+                "tags": [
+                    "Report - A/R & A/P"
+                ],
+                "summary": "Create a manual receivable (Piutang)",
+                "operationId": "d40946c4d863921941649eca9408b28c",
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "required": [
+                                    "customer_id",
+                                    "total_amount",
+                                    "due_date"
+                                ],
+                                "properties": {
+                                    "customer_id": {
+                                        "type": "string",
+                                        "format": "uuid"
+                                    },
+                                    "total_amount": {
+                                        "type": "number"
+                                    },
+                                    "due_date": {
+                                        "type": "string",
+                                        "format": "date"
+                                    },
+                                    "notes": {
+                                        "type": "string",
+                                        "nullable": true
+                                    },
+                                    "reference_number": {
+                                        "type": "string",
+                                        "nullable": true
+                                    }
+                                },
+                                "type": "object"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "201": {
+                        "description": "Created"
                     }
                 },
                 "security": [
@@ -2476,8 +3005,76 @@
                 "tags": [
                     "Report - A/R & A/P"
                 ],
-                "summary": "List all supplier debts (Hutang)",
+                "summary": "List all supplier debts (Hutang) with filtering and pagination",
                 "operationId": "fc08e943c6d29280b41de206ace67aa7",
+                "parameters": [
+                    {
+                        "name": "q",
+                        "in": "query",
+                        "description": "Search by supplier name or document number",
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "status",
+                        "in": "query",
+                        "description": "Filter by status (unpaid, partial, paid)",
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "start_date",
+                        "in": "query",
+                        "description": "Filter by due date from (YYYY-MM-DD)",
+                        "schema": {
+                            "type": "string",
+                            "format": "date"
+                        }
+                    },
+                    {
+                        "name": "end_date",
+                        "in": "query",
+                        "description": "Filter by due date to (YYYY-MM-DD)",
+                        "schema": {
+                            "type": "string",
+                            "format": "date"
+                        }
+                    },
+                    {
+                        "name": "sort_by",
+                        "in": "query",
+                        "description": "Field to sort by (amount, name, created_at, due_date)",
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "order",
+                        "in": "query",
+                        "description": "Sort order (asc, desc)",
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "limit",
+                        "in": "query",
+                        "description": "Pagination limit",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    },
+                    {
+                        "name": "page",
+                        "in": "query",
+                        "description": "Pagination page",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
                 "responses": {
                     "200": {
                         "description": "Successful",
@@ -2485,17 +3082,184 @@
                             "application/json": {
                                 "schema": {
                                     "properties": {
+                                        "message": {
+                                            "type": "string"
+                                        },
                                         "data": {
                                             "type": "array",
                                             "items": {
                                                 "$ref": "#/components/schemas/AccountPayable"
                                             }
+                                        },
+                                        "meta": {
+                                            "type": "object"
                                         }
                                     },
                                     "type": "object"
                                 }
                             }
                         }
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            },
+            "post": {
+                "tags": [
+                    "Report - A/R & A/P"
+                ],
+                "summary": "Create a manual payable (Hutang)",
+                "operationId": "e81947e9d4753177074714fdd99d491a",
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "required": [
+                                    "supplier_id",
+                                    "total_amount",
+                                    "due_date"
+                                ],
+                                "properties": {
+                                    "supplier_id": {
+                                        "type": "string",
+                                        "format": "uuid"
+                                    },
+                                    "total_amount": {
+                                        "type": "number"
+                                    },
+                                    "due_date": {
+                                        "type": "string",
+                                        "format": "date"
+                                    },
+                                    "notes": {
+                                        "type": "string",
+                                        "nullable": true
+                                    },
+                                    "reference_number": {
+                                        "type": "string",
+                                        "nullable": true
+                                    }
+                                },
+                                "type": "object"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "201": {
+                        "description": "Created"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            }
+        },
+        "/api/report/receivables/{id}": {
+            "get": {
+                "tags": [
+                    "Report - A/R & A/P"
+                ],
+                "summary": "Get receivable detail with payments",
+                "operationId": "272448cc6a8d4e7c247c97ef661856d6",
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Successful"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            },
+            "put": {
+                "tags": [
+                    "Report - A/R & A/P"
+                ],
+                "summary": "Update a manual receivable",
+                "operationId": "de69c2881b18b45bfe43d4a79d7ccee6",
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "properties": {
+                                    "total_amount": {
+                                        "type": "number"
+                                    },
+                                    "due_date": {
+                                        "type": "string",
+                                        "format": "date"
+                                    },
+                                    "notes": {
+                                        "type": "string"
+                                    }
+                                },
+                                "type": "object"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "Updated"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            },
+            "delete": {
+                "tags": [
+                    "Report - A/R & A/P"
+                ],
+                "summary": "Delete a manual receivable",
+                "operationId": "6b8ba139d94bbc435655f65f30739e09",
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Deleted"
                     }
                 },
                 "security": [
@@ -2628,6 +3392,114 @@
                 ]
             }
         },
+        "/api/report/payables/{id}": {
+            "get": {
+                "tags": [
+                    "Report - A/R & A/P"
+                ],
+                "summary": "Get payable detail with payments",
+                "operationId": "d65f6c8e10b441e2fa11c72e87786f56",
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Successful"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            },
+            "put": {
+                "tags": [
+                    "Report - A/R & A/P"
+                ],
+                "summary": "Update a manual payable",
+                "operationId": "c5529e70a400a0723ab2d5c23db5e3e3",
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "properties": {
+                                    "total_amount": {
+                                        "type": "number"
+                                    },
+                                    "due_date": {
+                                        "type": "string",
+                                        "format": "date"
+                                    },
+                                    "notes": {
+                                        "type": "string"
+                                    }
+                                },
+                                "type": "object"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "Updated"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            },
+            "delete": {
+                "tags": [
+                    "Report - A/R & A/P"
+                ],
+                "summary": "Delete a manual payable",
+                "operationId": "e156a486b87ec884d3e2faeba362cf42",
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Deleted"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            }
+        },
         "/api/sales/pos/checkout": {
             "post": {
                 "tags": [
@@ -2664,6 +3536,22 @@
                                     "amount_paid": {
                                         "type": "number",
                                         "example": 50000
+                                    },
+                                    "additional_charges": {
+                                        "type": "array",
+                                        "items": {
+                                            "properties": {
+                                                "name": {
+                                                    "type": "string",
+                                                    "example": "Shipping"
+                                                },
+                                                "amount": {
+                                                    "type": "number",
+                                                    "example": 10000
+                                                }
+                                            },
+                                            "type": "object"
+                                        }
                                     },
                                     "items": {
                                         "type": "array",
@@ -2799,6 +3687,128 @@
                 ]
             }
         },
+        "/api/sales/pricelists/{id}": {
+            "get": {
+                "tags": [
+                    "Sales - Pricelist"
+                ],
+                "summary": "Get pricelist detail",
+                "operationId": "9331e24801ffea8dddc9b1af9c61cd79",
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Successful",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "example": "Detail pricelist berhasil diambil."
+                                        },
+                                        "data": {
+                                            "$ref": "#/components/schemas/Pricelist"
+                                        }
+                                    },
+                                    "type": "object"
+                                }
+                            }
+                        }
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            },
+            "put": {
+                "tags": [
+                    "Sales - Pricelist"
+                ],
+                "summary": "Update pricelist",
+                "operationId": "ad63651eb47db9aab2d00fc591f730e7",
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "properties": {
+                                    "name": {
+                                        "type": "string",
+                                        "example": "Reseller Tier 1 Updated"
+                                    },
+                                    "is_active": {
+                                        "type": "boolean",
+                                        "example": true
+                                    }
+                                },
+                                "type": "object"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "Success"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            },
+            "delete": {
+                "tags": [
+                    "Sales - Pricelist"
+                ],
+                "summary": "Delete pricelist",
+                "operationId": "4ed8447da66d4f45bd5c7ff4fb15372b",
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Success"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            }
+        },
         "/api/sales/pricelists/{id}/items": {
             "post": {
                 "tags": [
@@ -2866,12 +3876,124 @@
                 ]
             }
         },
+        "/api/sales/pricelists/{id}/customers": {
+            "post": {
+                "tags": [
+                    "Sales - Pricelist"
+                ],
+                "summary": "Assign customers to a pricelist",
+                "operationId": "b7b6ebc8708899488af0ae7483b85235",
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "required": [
+                                    "customer_ids"
+                                ],
+                                "properties": {
+                                    "customer_ids": {
+                                        "type": "array",
+                                        "items": {
+                                            "type": "string",
+                                            "format": "uuid"
+                                        }
+                                    }
+                                },
+                                "type": "object"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "Success"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            }
+        },
+        "/api/sales/pricelists/{id}/prices": {
+            "get": {
+                "tags": [
+                    "Sales - Pricelist"
+                ],
+                "summary": "Get item prices for a specific pricelist",
+                "operationId": "95a4b0e58487164e38f0f61631f2fbc4",
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Successful"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            }
+        },
+        "/api/sales/orders/{id}/request-cancel-otp": {
+            "post": {
+                "tags": [
+                    "Sales - Cancellation"
+                ],
+                "summary": "Request OTP for cancellation via Owner's email",
+                "operationId": "4b5fa23ecf0b1d5487159db9990e2a03",
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OTP Sent"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            }
+        },
         "/api/sales/orders/{id}/cancel": {
             "post": {
                 "tags": [
                     "Sales - Cancellation"
                 ],
-                "summary": "Cancel or request cancellation for a sales order",
+                "summary": "Cancel a sales order directly (requires OTP for employee)",
                 "operationId": "072a27748e765dbb51d205e2ebbf0d44",
                 "parameters": [
                     {
@@ -2896,6 +4018,10 @@
                                     "reason": {
                                         "type": "string",
                                         "example": "Salah input item"
+                                    },
+                                    "otp": {
+                                        "type": "string",
+                                        "example": "123456"
                                     }
                                 },
                                 "type": "object"
@@ -2905,7 +4031,7 @@
                 },
                 "responses": {
                     "201": {
-                        "description": "Requested or Cancelled"
+                        "description": "Cancelled"
                     }
                 },
                 "security": [
@@ -2986,7 +4112,6 @@
                             "schema": {
                                 "required": [
                                     "outlet_id",
-                                    "date",
                                     "items"
                                 ],
                                 "properties": {
@@ -2999,14 +4124,30 @@
                                         "format": "uuid",
                                         "nullable": true
                                     },
-                                    "date": {
+                                    "pricelist_id": {
                                         "type": "string",
-                                        "format": "date",
-                                        "example": "2024-03-30"
+                                        "format": "uuid",
+                                        "nullable": true
                                     },
                                     "discount_amount": {
                                         "type": "number",
                                         "example": 5000
+                                    },
+                                    "additional_charges": {
+                                        "type": "array",
+                                        "items": {
+                                            "properties": {
+                                                "name": {
+                                                    "type": "string",
+                                                    "example": "Shipping"
+                                                },
+                                                "amount": {
+                                                    "type": "number",
+                                                    "example": 10000
+                                                }
+                                            },
+                                            "type": "object"
+                                        }
                                     },
                                     "items": {
                                         "type": "array",
@@ -3432,6 +4573,11 @@
                         "format": "uuid",
                         "nullable": true
                     },
+                    "pricelist_id": {
+                        "type": "string",
+                        "format": "uuid",
+                        "nullable": true
+                    },
                     "user_id": {
                         "type": "string",
                         "format": "uuid"
@@ -3454,6 +4600,22 @@
                         "type": "number",
                         "format": "float",
                         "example": 5000
+                    },
+                    "additional_charges": {
+                        "type": "array",
+                        "items": {
+                            "properties": {
+                                "name": {
+                                    "type": "string",
+                                    "example": "Shipping"
+                                },
+                                "amount": {
+                                    "type": "number",
+                                    "example": 10000
+                                }
+                            },
+                            "type": "object"
+                        }
                     },
                     "total_amount": {
                         "type": "number",
