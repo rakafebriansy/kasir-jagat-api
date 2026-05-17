@@ -98,28 +98,22 @@ class StockAdjustmentController extends Controller
                 $itemName = $itemModel->name ?? 'Item';
                 $variantName = $variantModel->name ?? null;
 
-                // Find current stock using the Default variant ID
-                $stock = Stock::firstOrNew([
+                // Find current stock (unified stock: only one record per item per outlet)
+                $stock = Stock::where([
                     'tenant_id' => $tenantId,
                     'outlet_id' => $validated['outlet_id'],
                     'item_id' => $itemData['item_id'],
-                    'item_variant_id' => $effectiveVariantId,
-                ]);
+                ])->first();
 
-                // Fallback for transition: if a record exists for variant_id = null, migrate/use it
-                if (!$stock->exists) {
-                    $baseStock = Stock::where([
+                if (!$stock) {
+                    $stock = new Stock([
                         'tenant_id' => $tenantId,
                         'outlet_id' => $validated['outlet_id'],
                         'item_id' => $itemData['item_id'],
-                        'item_variant_id' => null
-                    ])->first();
-                    
-                    if ($baseStock) {
-                        $stock = $baseStock;
-                        $stock->item_variant_id = $effectiveVariantId;
-                    }
+                    ]);
                 }
+                // Ensure it is linked to the effective unified variant ID
+                $stock->item_variant_id = $effectiveVariantId;
 
                 $prevQuantity = $stock->exists ? $stock->quantity : 0;
                 $checkedQuantity = $itemData['checked_quantity'];

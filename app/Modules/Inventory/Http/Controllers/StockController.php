@@ -86,6 +86,16 @@ class StockController extends Controller
                 $stockRecord = $stocks->has($baseKey) ? $stocks->get($baseKey)->first() : null;
             }
 
+            // Fallback 2: check if there's ANY stock record for this item_id (unified stock legacy handling)
+            if (!$stockRecord) {
+                $itemKeys = $stocks->keys()->filter(function($k) use ($item) {
+                    return str_starts_with($k, $item->id . '_');
+                });
+                if ($itemKeys->isNotEmpty()) {
+                    $stockRecord = $stocks->get($itemKeys->first())->first();
+                }
+            }
+
             $finalOutletId = $outletId;
             if (!$finalOutletId && $stockRecord) {
                 $finalOutletId = $stockRecord->outlet_id;
