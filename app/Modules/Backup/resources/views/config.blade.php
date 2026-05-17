@@ -191,9 +191,25 @@
                         </div>
 
                         <!-- Schedule Interval Selection -->
-                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <div class="grid grid-cols-1 md:grid-cols-4 gap-4">
                             <div>
-                                <label class="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-2">Jam Eksekusi Harian</label>
+                                <label class="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-2">Frekuensi Eksekusi</label>
+                                <select name="backup_frequency" id="backup_frequency" onchange="updateCronString()" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-4 py-3 text-sm text-slate-200 focus:outline-none focus:border-indigo-500 transition duration-200">
+                                    <option value="daily" {{ $setting->backup_frequency == 'daily' ? 'selected' : '' }}>Harian</option>
+                                    <option value="weekly" {{ $setting->backup_frequency == 'weekly' ? 'selected' : '' }}>Mingguan</option>
+                                    <option value="monthly" {{ $setting->backup_frequency == 'monthly' ? 'selected' : '' }}>Bulanan</option>
+                                </select>
+                            </div>
+                            
+                            <div id="backup_day_container" class="{{ $setting->backup_frequency == 'daily' ? 'hidden' : 'block' }}">
+                                <label class="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-2">Hari / Tanggal</label>
+                                <select name="backup_day" id="backup_day" onchange="updateCronString()" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-4 py-3 text-sm text-slate-200 focus:outline-none focus:border-indigo-500 transition duration-200">
+                                    <!-- Options will be populated by JS based on frequency -->
+                                </select>
+                            </div>
+
+                            <div>
+                                <label class="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-2">Jam Eksekusi</label>
                                 <select name="backup_hour" id="backup_hour" onchange="updateCronString()" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-4 py-3 text-sm text-slate-200 focus:outline-none focus:border-indigo-500 transition duration-200">
                                     @for ($h = 0; $h < 24; $h++)
                                         <option value="{{ $h }}" {{ $setting->backup_hour == $h ? 'selected' : '' }}>
@@ -233,18 +249,28 @@
                         <div id="drive-configs-container" class="space-y-4 pt-4 border-t border-slate-850 {{ $setting->backup_target === 'local' ? 'hidden' : '' }}">
                             
                             <div>
-                                <label class="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-2">ID Folder Google Drive</label>
-                                <input type="text" name="google_drive_folder_id" placeholder="Contoh: 1sB8vY_mI5bQ..." value="{{ $setting->google_drive_folder_id }}" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-4 py-3 text-sm text-slate-200 placeholder-slate-650 focus:outline-none focus:border-indigo-500 transition duration-200">
+                                <label class="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-2 flex justify-between">
+                                    ID Folder Google Drive
+                                    @if($setting->has_folder_id)
+                                        <span class="text-[10px] text-emerald-400 font-bold bg-emerald-900/30 px-2 py-0.5 rounded">Telah Dikonfigurasi</span>
+                                    @endif
+                                </label>
+                                <input type="text" name="google_drive_folder_id" placeholder="{{ $setting->has_folder_id ? 'Telah tersimpan. Isi baru untuk mengubah...' : 'Contoh: 1sB8vY_mI5bQ...' }}" value="" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-4 py-3 text-sm text-slate-200 placeholder-slate-650 focus:outline-none focus:border-indigo-500 transition duration-200">
                                 <p class="text-[10px] text-slate-500 mt-1.5 leading-normal">
-                                    Isi dengan ID folder Google Drive tujuan. Jika dikosongkan, backup akan disimpan di root (direktori utama) Google Drive Anda.
+                                    Isi dengan ID folder Google Drive tujuan. Jika dikosongkan, backup akan disimpan di root (direktori utama) Google Drive Anda. Biarkan kosong jika tidak ingin mengubah konfigurasi saat ini.
                                 </p>
                             </div>
 
                             <div>
-                                <label class="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-2">Google Service Account credentials JSON</label>
-                                <textarea name="google_service_account_json" rows="6" placeholder='Tempel isi file JSON Service Account Anda di sini...&#10;{&#10;  "type": "service_account",&#10;  "project_id": "...",&#10;  "private_key": "-----BEGIN PRIVATE KEY-----...",&#10;  ...&#10;}' class="w-full bg-slate-900 border border-slate-700 rounded-xl px-4 py-3 text-xs font-mono text-slate-200 placeholder-slate-650 focus:outline-none focus:border-indigo-500 transition duration-200">{{ $setting->google_service_account_json }}</textarea>
+                                <label class="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-2 flex justify-between">
+                                    Google Service Account credentials JSON
+                                    @if($setting->has_service_json)
+                                        <span class="text-[10px] text-emerald-400 font-bold bg-emerald-900/30 px-2 py-0.5 rounded">Telah Dikonfigurasi</span>
+                                    @endif
+                                </label>
+                                <textarea name="google_service_account_json" rows="4" placeholder="{{ $setting->has_service_json ? 'JSON telah tersimpan dengan aman.&#10;Tempelkan JSON baru jika ingin mengubah konfigurasi.' : 'Tempel isi file JSON Service Account Anda di sini...&#10;{&#10;  \'type\': \'service_account\',&#10;...&#10;}' }}" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-4 py-3 text-xs font-mono text-slate-200 placeholder-slate-650 focus:outline-none focus:border-indigo-500 transition duration-200"></textarea>
                                 <p class="text-[10px] text-slate-500 mt-1.5 leading-normal">
-                                    Masukkan kredensial Google Service Account dengan format JSON lengkap. Jangan lupa untuk <strong>meng-share akses editor</strong> folder Google Drive tujuan Anda ke alamat email service account yang tercantum di JSON tersebut.
+                                    Masukkan kredensial Google Service Account dengan format JSON lengkap. Biarkan kosong jika tidak ingin mengubah konfigurasi saat ini.
                                 </p>
                             </div>
                         </div>
@@ -460,18 +486,63 @@
             }
         }
 
+        const currentSettingDay = {{ $setting->backup_day ?? 1 }};
+
+        function updateDayOptions() {
+            const freq = document.getElementById('backup_frequency').value;
+            const container = document.getElementById('backup_day_container');
+            const daySelect = document.getElementById('backup_day');
+            
+            daySelect.innerHTML = '';
+            
+            if (freq === 'daily') {
+                container.classList.add('hidden');
+            } else if (freq === 'weekly') {
+                container.classList.remove('hidden');
+                const days = ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'];
+                days.forEach((d, i) => {
+                    const opt = document.createElement('option');
+                    opt.value = i;
+                    opt.textContent = `Setiap ${d}`;
+                    if (currentSettingDay == i) opt.selected = true;
+                    daySelect.appendChild(opt);
+                });
+            } else if (freq === 'monthly') {
+                container.classList.remove('hidden');
+                for (let i = 1; i <= 31; i++) {
+                    const opt = document.createElement('option');
+                    opt.value = i;
+                    opt.textContent = `Tanggal ${i} Setiap Bulan`;
+                    if (currentSettingDay == i) opt.selected = true;
+                    daySelect.appendChild(opt);
+                }
+            }
+            updateCronString();
+        }
+
         function updateCronString() {
+            const freq = document.getElementById('backup_frequency').value;
+            const day = document.getElementById('backup_day').value || 1;
             const hour = document.getElementById('backup_hour').value;
             const minute = document.getElementById('backup_minute').value;
+            
+            let cronSchedule = '';
+            if (freq === 'daily') {
+                cronSchedule = `${minute} ${hour} * * *`;
+            } else if (freq === 'weekly') {
+                cronSchedule = `${minute} ${hour} * * ${day}`;
+            } else if (freq === 'monthly') {
+                cronSchedule = `${minute} ${hour} ${day} * *`;
+            }
 
             // Update option 1 (Webhook Curl)
             const webhookCode = document.getElementById('cron-webhook-code');
             const webhookUrl = `${appUrl}/api/backup/run?key=${secretKey}`;
-            webhookCode.textContent = `${minute} ${hour} * * * curl -s "${webhookUrl}" >/dev/null 2>&1`;
+            webhookCode.textContent = `${cronSchedule} curl -s "${webhookUrl}" >/dev/null 2>&1`;
 
             // Update option 2 (Artisan CLI)
             const cliCode = document.getElementById('cron-cli-code');
-            cliCode.textContent = `${minute} ${hour} * * * php ${artisanPath} backup:run >/dev/null 2>&1`;
+            cliCode.textContent = `${cronSchedule} php ${artisanPath} backup:run >/dev/null 2>&1`;
         }
 
         function copyText(elementId) {
@@ -493,7 +564,8 @@
 
         // Initialize cron string on load
         window.addEventListener('DOMContentLoaded', () => {
-            updateCronString();
+            updateDayOptions();
+            document.getElementById('backup_frequency').addEventListener('change', updateDayOptions);
         });
     </script>
 </body>

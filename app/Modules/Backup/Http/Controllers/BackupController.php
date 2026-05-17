@@ -15,19 +15,52 @@ use Illuminate\Support\Facades\Log;
 class BackupController extends Controller
 {
     /**
+     * Authenticate for backup dashboard
+     */
+    public function authenticate(Request $request)
+    {
+        $request->validate(['password' => 'required|string']);
+        // Use a simple hardcoded password or check against a config/env variable.
+        // For security, we'll check against a static secure password or admin user.
+        // Since we don't know the admin password here easily, let's use a config 'app.backup_password' or fallback
+        $correctPassword = config('app.backup_password', 'adminjagat123');
+        
+        if ($request->password === $correctPassword) {
+            session(['backup_authenticated' => true]);
+            return redirect()->route('backup.index');
+        }
+        
+        return redirect()->back()->with('error', 'Password salah.');
+    }
+
+    /**
      * Display configuration dashboard
      */
-    public function index()
+    public function index(Request $request)
     {
+        if (!session('backup_authenticated')) {
+            return view('Backup::login');
+        }
+
         $setting = BackupSetting::firstOrCreate(
             ['id' => 'default'],
             [
                 'backup_target' => 'local',
+                'backup_frequency' => 'daily',
+                'backup_day' => 1,
                 'backup_hour' => 2,
                 'backup_minute' => 0,
                 'secret_key' => \Illuminate\Support\Str::random(32)
             ]
         );
+
+        // Mask credentials for view
+        $setting->has_folder_id = !empty($setting->google_drive_folder_id);
+        $setting->has_service_json = !empty($setting->google_service_account_json);
+        
+        // Remove actual values before passing to view
+        $setting->google_drive_folder_id = null;
+        $setting->google_service_account_json = null;
 
         $logs = BackupLog::orderBy('created_at', 'desc')->take(50)->get();
 
@@ -39,8 +72,14 @@ class BackupController extends Controller
      */
     public function saveSettings(Request $request)
     {
+        if (!session('backup_authenticated')) {
+            return redirect()->route('backup.index');
+        }
+
         $request->validate([
             'backup_target' => 'required|in:local,drive,both',
+            'backup_frequency' => 'required|in:daily,weekly,monthly',
+            'backup_day' => 'required|integer|min:1|max:31',
             'backup_hour' => 'required|integer|min:0|max:23',
             'backup_minute' => 'required|integer|min:0|max:59',
             'google_drive_folder_id' => 'nullable|string|max:100',
@@ -49,9 +88,14 @@ class BackupController extends Controller
 
         $setting = BackupSetting::firstOrNew(['id' => 'default']);
         $setting->backup_target = $request->backup_target;
+        $setting->backup_frequency = $request->backup_frequency;
+        $setting->backup_day = $request->backup_day;
         $setting->backup_hour = $request->backup_hour;
         $setting->backup_minute = $request->backup_minute;
-        $setting->google_drive_folder_id = $request->google_drive_folder_id;
+        
+        if ($request->has('google_drive_folder_id') && !empty($request->google_drive_folder_id)) {
+            $setting->google_drive_folder_id = $request->google_drive_folder_id;
+        }
 
         if ($request->has('google_service_account_json') && !empty($request->google_service_account_json)) {
             // Validate JSON format

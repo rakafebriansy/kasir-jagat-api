@@ -17,6 +17,8 @@ class BackupSetting extends Model
     protected $fillable = [
         'id',
         'backup_target',
+        'backup_frequency',
+        'backup_day',
         'backup_hour',
         'backup_minute',
         'secret_key',
