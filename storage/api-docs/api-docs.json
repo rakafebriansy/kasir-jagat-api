@@ -7,7 +7,7 @@
     },
     "servers": [
         {
-            "url": "http://my-default-host.com",
+            "url": "http://kasirjagatapi.rakafebriansy.cloud",
             "description": "Dynamic Local Server"
         }
     ],
@@ -1224,14 +1224,6 @@
                         "name": "outlet_id",
                         "in": "query",
                         "required": false,
-                        "schema": {
-                            "type": "string",
-                            "format": "uuid"
-                        }
-                    },
-                    {
-                        "name": "item_variant_id",
-                        "in": "query",
                         "schema": {
                             "type": "string",
                             "format": "uuid"

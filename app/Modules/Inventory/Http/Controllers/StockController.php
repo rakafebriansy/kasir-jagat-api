@@ -158,10 +158,6 @@ class StockController extends Controller
      *         required=false,
      *         @OA\Schema(type="string", format="uuid")
      *     ),
-
-     *         in="query",
-     *         @OA\Schema(type="string", format="uuid")
-     *     ),
      *     @OA\Response(
      *         response="200",
      *         description="Successful history listing",
