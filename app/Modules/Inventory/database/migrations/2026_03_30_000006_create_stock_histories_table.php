@@ -15,7 +15,7 @@ return new class extends Migration
             $table->uuid('item_id')->index(); // Removed FK to preserve history
             $table->string('item_name')->nullable();
             $table->decimal('quantity_change', 15, 2);
-            $table->decimal('cost_price', 15, 2)->nullable()->after('quantity_change');
+            $table->decimal('cost_price', 15, 2)->nullable();
             $table->string('reference_type'); // 'inbound', 'adjustment', 'sale', etc.
             $table->uuid('reference_id');
             $table->timestamp('date');
