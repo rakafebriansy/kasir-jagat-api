@@ -70,27 +70,13 @@ class SalesSeeder extends Seeder
         // 1.5. Initialize high stock for Sidoarjo
         $this->command->info("Initializing base stock (10,000) for all items in Cabang Sidoarjo...");
         foreach ($items as $item) {
-            if ($item->variants->isNotEmpty()) {
-                foreach ($item->variants as $variant) {
-                    Stock::updateOrCreate([
-                        'tenant_id' => $tenant->id,
-                        'outlet_id' => $outlet->id,
-                        'item_id' => $item->id,
-                        'item_variant_id' => $variant->id,
-                    ], [
-                        'quantity' => 10000
-                    ]);
-                }
-            } else {
-                Stock::updateOrCreate([
-                    'tenant_id' => $tenant->id,
-                    'outlet_id' => $outlet->id,
-                    'item_id' => $item->id,
-                    'item_variant_id' => null,
-                ], [
-                    'quantity' => 10000
-                ]);
-            }
+            Stock::updateOrCreate([
+                'tenant_id' => $tenant->id,
+                'outlet_id' => $outlet->id,
+                'item_id' => $item->id,
+            ], [
+                'quantity' => 10000
+            ]);
         }
 
         $supplier = Supplier::where('tenant_id', $tenant->id)->first();
@@ -184,7 +170,6 @@ class SalesSeeder extends Seeder
                         $stock = Stock::where([
                             'outlet_id' => $outlet->id,
                             'item_id' => $item->id,
-                            'item_variant_id' => $variant ? $variant->id : null,
                         ])->first();
 
                         if ($stock) {
@@ -194,7 +179,6 @@ class SalesSeeder extends Seeder
                                 'tenant_id' => $tenant->id,
                                 'outlet_id' => $outlet->id,
                                 'item_id' => $item->id,
-                                'item_variant_id' => $variant ? $variant->id : null,
                                 'quantity' => -$qty,
                             ]);
                         }
@@ -203,9 +187,7 @@ class SalesSeeder extends Seeder
                             'tenant_id' => $tenant->id,
                             'outlet_id' => $outlet->id,
                             'item_id' => $item->id,
-                            'item_variant_id' => $variant ? $variant->id : null,
                             'item_name' => $item->name,
-                            'variant_name' => $variant ? $variant->name : null,
                             'quantity_change' => -$qty,
                             'reference_type' => 'sales',
                             'reference_id' => $order->id,
@@ -286,9 +268,7 @@ class SalesSeeder extends Seeder
                         StockInboundLine::create([
                             'stock_inbound_id' => $inbound->id,
                             'item_id' => $it->id,
-                            'item_variant_id' => $v ? $v->id : null,
                             'item_name' => $it->name,
-                            'variant_name' => $v ? $v->name : null,
                             'quantity' => $inQty,
                             'cost_price' => $inCost,
                             'created_at' => $date,
@@ -301,7 +281,6 @@ class SalesSeeder extends Seeder
                         $st = Stock::where([
                             'outlet_id' => $outlet->id,
                             'item_id' => $it->id,
-                            'item_variant_id' => $v ? $v->id : null,
                         ])->first();
                         
                         if ($st) {
@@ -311,7 +290,6 @@ class SalesSeeder extends Seeder
                                 'tenant_id' => $tenant->id,
                                 'outlet_id' => $outlet->id,
                                 'item_id' => $it->id,
-                                'item_variant_id' => $v ? $v->id : null,
                                 'quantity' => $inQty,
                             ]);
                         }
@@ -321,9 +299,7 @@ class SalesSeeder extends Seeder
                             'tenant_id' => $tenant->id,
                             'outlet_id' => $outlet->id,
                             'item_id' => $it->id,
-                            'item_variant_id' => $v ? $v->id : null,
                             'item_name' => $it->name,
-                            'variant_name' => $v ? $v->name : null,
                             'quantity_change' => $inQty,
                             'reference_type' => 'inbound',
                             'reference_id' => $inbound->id,
@@ -356,7 +332,6 @@ class SalesSeeder extends Seeder
                         $st = Stock::where([
                             'outlet_id' => $outlet->id,
                             'item_id' => $it->id,
-                            'item_variant_id' => $v ? $v->id : null,
                         ])->first();
                         
                         if ($st) {
@@ -366,9 +341,7 @@ class SalesSeeder extends Seeder
                             StockAdjustmentLine::create([
                                 'stock_adjustment_id' => $adj->id,
                                 'item_id' => $it->id,
-                                'item_variant_id' => $v ? $v->id : null,
                                 'item_name' => $it->name,
-                                'variant_name' => $v ? $v->name : null,
                                 'prev_quantity' => $prevQty,
                                 'checked_quantity' => $prevQty + $variance,
                                 'variance' => $variance,
@@ -384,9 +357,7 @@ class SalesSeeder extends Seeder
                                 'tenant_id' => $tenant->id,
                                 'outlet_id' => $outlet->id,
                                 'item_id' => $it->id,
-                                'item_variant_id' => $v ? $v->id : null,
                                 'item_name' => $it->name,
-                                'variant_name' => $v ? $v->name : null,
                                 'quantity_change' => $variance,
                                 'reference_type' => 'adjustment',
                                 'reference_id' => $adj->id,

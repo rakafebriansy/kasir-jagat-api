@@ -64,7 +64,6 @@ class InventorySeeder extends Seeder
                     StockInboundLine::create([
                         'stock_inbound_id' => $inbound->id,
                         'item_id' => $variant->item_id,
-                        'item_variant_id' => $variant->id,
                         'quantity' => $qty,
                         'cost_price' => (float) ($variant->item->cost_price ?? 0),
                     ]);
@@ -74,7 +73,8 @@ class InventorySeeder extends Seeder
                         'tenant_id' => $tenant->id,
                         'outlet_id' => $outlet->id,
                         'item_id' => $variant->item_id,
-                        'item_variant_id' => $variant->id,
+                    ], [
+                        'quantity' => 0
                     ]);
                     $stock->quantity += $qty;
                     $stock->save();
@@ -84,7 +84,6 @@ class InventorySeeder extends Seeder
                         'tenant_id' => $tenant->id,
                         'outlet_id' => $outlet->id,
                         'item_id' => $variant->item_id,
-                        'item_variant_id' => $variant->id,
                         'quantity_change' => $qty,
                         'reference_type' => 'inbound',
                         'reference_id' => $inbound->id,
@@ -116,7 +115,6 @@ class InventorySeeder extends Seeder
                     StockAdjustmentLine::create([
                         'stock_adjustment_id' => $adjustment->id,
                         'item_id' => $stock->item_id,
-                        'item_variant_id' => $stock->item_variant_id,
                         'prev_quantity' => $prevQty,
                         'checked_quantity' => $checkedQty,
                         'variance' => $variance,
@@ -130,7 +128,6 @@ class InventorySeeder extends Seeder
                             'tenant_id' => $tenant->id,
                             'outlet_id' => $outlet->id,
                             'item_id' => $stock->item_id,
-                            'item_variant_id' => $stock->item_variant_id,
                             'quantity_change' => $variance,
                             'reference_type' => 'adjustment',
                             'reference_id' => $adjustment->id,

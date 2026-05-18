@@ -152,7 +152,7 @@ class ReportAndHistorySeeder extends Seeder
         }
 
         // 2. Generate Account Payables (Debt to Suppliers) from existing Inbounds
-        $inbounds = StockInbound::where('tenant_id', $tenant->id)->with('lines.variant')->get();
+        $inbounds = StockInbound::where('tenant_id', $tenant->id)->with('lines.item')->get();
         if ($inbounds->isNotEmpty()) {
             foreach ($inbounds as $index => $inbound) {
                 // Assume 40% of inbounds are on credit
@@ -160,7 +160,7 @@ class ReportAndHistorySeeder extends Seeder
                     $totalAmount = 0;
                     foreach ($inbound->lines as $line) {
                         // Cost is usually lower than selling price
-                        $cost = (float) ($line->item?->cost_price ?? ($line->variant?->selling_price ? $line->variant->selling_price * 0.8 : 10000));
+                        $cost = (float) ($line->item?->cost_price ?? 10000);
                         $totalAmount += $line->quantity * $cost;
                     }
 
