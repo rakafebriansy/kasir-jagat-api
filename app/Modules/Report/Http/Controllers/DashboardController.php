@@ -140,13 +140,16 @@ class DashboardController extends Controller
             DB::raw("COALESCE(SUM(CASE WHEN order_status != 'cancelled' THEN gross_profit ELSE 0 END), 0) as gross_profit"),
         ])->first();
 
-        // Group expression sesuai granularity (PostgreSQL version)
+        $driver = DB::getDriverName();
+        $isMysql = in_array($driver, ['mysql', 'mariadb']);
+
+        // Group expression sesuai granularity (Supports both MySQL/MariaDB and PostgreSQL)
         $groupExpr = match ($granularity) {
-            'daily' => "created_at::date",
-            'weekly' => "TO_CHAR(created_at, 'IYYY-IW')", // ISO Year and Week (e.g., "2026-19")
-            'monthly' => "TO_CHAR(created_at, 'YYYY-MM')",
-            'yearly' => "TO_CHAR(created_at, 'YYYY')",
-            default => "created_at::date",
+            'daily' => $isMysql ? "DATE(created_at)" : "created_at::date",
+            'weekly' => $isMysql ? "DATE_FORMAT(created_at, '%Y-%u')" : "TO_CHAR(created_at, 'IYYY-IW')", // ISO Year and Week
+            'monthly' => $isMysql ? "DATE_FORMAT(created_at, '%Y-%m')" : "TO_CHAR(created_at, 'YYYY-MM')",
+            'yearly' => $isMysql ? "DATE_FORMAT(created_at, '%Y')" : "TO_CHAR(created_at, 'YYYY')",
+            default => $isMysql ? "DATE(created_at)" : "created_at::date",
         };
 
         $details = (clone $baseQuery)->where('order_status', '!=', 'cancelled')
@@ -212,8 +215,9 @@ class DashboardController extends Controller
         // Eager load transactions for daily granularity to prevent N+1 query
         $allTransactions = collect();
         if ($granularity === 'daily') {
+            $dateLabelExpr = $isMysql ? "DATE(created_at) as date_label" : "created_at::date as date_label";
             $txQuery = (clone $baseQuery)->where('order_status', '!=', 'cancelled')
-                ->select('id', 'order_number', 'created_at', 'total_amount', 'gross_profit', DB::raw("created_at::date as date_label"))
+                ->select('id', 'order_number', 'created_at', 'total_amount', 'gross_profit', DB::raw($dateLabelExpr))
                 ->orderBy('created_at', 'desc');
             $allTransactions = $txQuery->get()->groupBy('date_label');
         }
