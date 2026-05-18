@@ -178,6 +178,14 @@ class ItemController extends Controller
             'variants.*.sku' => 'nullable|string'
         ]);
 
+        // Validation: Harga jual tak boleh di bawah harga beli
+        $this->validatePrices(
+            (float) $validated['cost_price'],
+            (float) $validated['selling_price'],
+            $validated['name'],
+            $validated['variants'] ?? []
+        );
+
         try {
             return DB::transaction(function () use ($validated) {
                 $tenantId = auth()->user()->tenant_id;
@@ -337,6 +345,26 @@ class ItemController extends Controller
             'variants.*.sku' => 'nullable|string'
         ]);
 
+        $item = Item::where('tenant_id', auth()->user()->tenant_id)->where('id', $id)->first();
+        
+        if (!$item) {
+            return response()->json(['message' => 'Data item tidak ditemukan.'], 404);
+        }
+
+        // Validation: Harga jual tak boleh di bawah harga modal
+        $costPrice = isset($validated['cost_price']) ? (float)$validated['cost_price'] : (float)$item->cost_price;
+        $priceUnit = isset($validated['selling_price']) ? (float)$validated['selling_price'] : (float)$item->selling_price;
+        $itemName = $validated['name'] ?? $item->name;
+
+        $variantsToCheck = isset($validated['variants']) 
+            ? $validated['variants'] 
+            : ItemVariant::where('item_id', $item->id)->get()->map(fn($v) => [
+                'name' => $v->name,
+                'selling_price' => ($v->name === 'Default' && isset($validated['selling_price'])) ? $priceUnit : (float)$v->selling_price
+            ])->toArray();
+
+        $this->validatePrices($costPrice, $priceUnit, $itemName, $variantsToCheck);
+
         try {
             return DB::transaction(function () use ($validated, $id) {
                 $item = Item::where('tenant_id', auth()->user()->tenant_id)->where('id', $id)->first();
@@ -437,6 +465,27 @@ class ItemController extends Controller
         } catch (\Exception $e) {
             Log::error('Delete Item Error: ' . $e->getMessage(), ['exception' => $e]);
             return response()->json(['message' => 'Gagal menghapus item: ' . $e->getMessage()], 500);
+        }
+    }
+
+    /**
+     * Helper to validate that selling prices are not below the cost price.
+     */
+    private function validatePrices(float $costPrice, float $sellingPrice, string $itemName, array $variants = [], string $errorKey = 'selling_price'): void
+    {
+        if ($sellingPrice < $costPrice) {
+            throw \Illuminate\Validation\ValidationException::withMessages([
+                $errorKey => ["Harga jual (Rp " . number_format($sellingPrice, 0, ',', '.') . ") tidak boleh di bawah harga modal (Rp " . number_format($costPrice, 0, ',', '.') . ") untuk item " . $itemName]
+            ]);
+        }
+
+        foreach ($variants as $index => $v) {
+            $vPrice = (float) $v['selling_price'];
+            if ($vPrice < $costPrice) {
+                throw \Illuminate\Validation\ValidationException::withMessages([
+                    "variants.{$index}.selling_price" => ["Harga jual (Rp " . number_format($vPrice, 0, ',', '.') . ") tidak boleh di bawah harga modal (Rp " . number_format($costPrice, 0, ',', '.') . ") untuk item " . $itemName . " (" . $v['name'] . ")"]
+                ]);
+            }
         }
     }
 }

@@ -18,6 +18,35 @@ class DashboardController extends Controller
      *     @OA\Response(response="200", description="Summary Data")
      * )
      */
+    private function applyBaseFilters($query, $tenantId, $outletId, $dateFrom, $dateTo, $tablePrefix = '')
+    {
+        $prefix = $tablePrefix ? $tablePrefix . '.' : '';
+        $query->where($prefix . 'tenant_id', $tenantId);
+
+        if ($outletId && $outletId !== 'null' && $outletId !== 'undefined') {
+            $query->where($prefix . 'outlet_id', $outletId);
+        }
+        if ($dateFrom) {
+            $start = \Carbon\Carbon::parse($dateFrom, 'Asia/Jakarta')->startOfDay();
+            $query->where($prefix . 'created_at', '>=', $start);
+        }
+        if ($dateTo) {
+            $end = \Carbon\Carbon::parse($dateTo, 'Asia/Jakarta')->endOfDay();
+            $query->where($prefix . 'created_at', '<=', $end);
+        }
+
+        return $query;
+    }
+
+    /**
+     * @OA\Get(
+     *     path="/api/report/dashboard/summary",
+     *     summary="Get financial dashboard summary",
+     *     tags={"Report - Analytics"},
+     *     security={{"bearerAuth": {}}},
+     *     @OA\Response(response="200", description="Summary Data")
+     * )
+     */
     public function summary(Request $request)
     {
         $tenantId = auth()->user()->tenant_id;
@@ -26,21 +55,8 @@ class DashboardController extends Controller
         $outletId = $request->query('outlet_id');
 
         // Base query for Sales Orders (shared across metrics)
-        $baseQuery = DB::table('sales_orders')
-            ->where('tenant_id', $tenantId);
-
-        if ($outletId) {
-            $baseQuery->where('outlet_id', $outletId);
-        }
-
-        if ($dateFrom) {
-            $start = \Carbon\Carbon::parse($dateFrom, 'Asia/Jakarta')->startOfDay();
-            $baseQuery->where('created_at', '>=', $start);
-        }
-        if ($dateTo) {
-            $end = \Carbon\Carbon::parse($dateTo, 'Asia/Jakarta')->endOfDay();
-            $baseQuery->where('created_at', '<=', $end);
-        }
+        $baseQuery = DB::table('sales_orders');
+        $baseQuery = $this->applyBaseFilters($baseQuery, $tenantId, $outletId, $dateFrom, $dateTo);
 
         // 1. Total Revenue & Transactions
         $summary = (clone $baseQuery)
@@ -58,20 +74,9 @@ class DashboardController extends Controller
         // 2. Gross Profit Logic
         $profitQuery = DB::table('sales_order_lines')
             ->join('sales_orders', 'sales_order_lines.sales_order_id', '=', 'sales_orders.id')
-            ->where('sales_orders.tenant_id', $tenantId)
             ->where('sales_orders.order_status', '!=', 'cancelled');
-
-        if ($outletId) {
-            $profitQuery->where('sales_orders.outlet_id', $outletId);
-        }
-        if ($dateFrom) {
-            $start = \Carbon\Carbon::parse($dateFrom, 'Asia/Jakarta')->startOfDay();
-            $profitQuery->where('sales_orders.created_at', '>=', $start);
-        }
-        if ($dateTo) {
-            $end = \Carbon\Carbon::parse($dateTo, 'Asia/Jakarta')->endOfDay();
-            $profitQuery->where('sales_orders.created_at', '<=', $end);
-        }
+            
+        $profitQuery = $this->applyBaseFilters($profitQuery, $tenantId, $outletId, $dateFrom, $dateTo, 'sales_orders');
 
         $profitData = $profitQuery->select([
                 DB::raw('SUM(sales_order_lines.total_price) as total_sales'),
@@ -82,20 +87,9 @@ class DashboardController extends Controller
         // 3. Best Selling Items
         $bestSellersQuery = DB::table('sales_order_lines')
             ->join('sales_orders', 'sales_order_lines.sales_order_id', '=', 'sales_orders.id')
-            ->where('sales_orders.tenant_id', $tenantId)
             ->where('sales_orders.order_status', '!=', 'cancelled');
-
-        if ($outletId) {
-            $bestSellersQuery->where('sales_orders.outlet_id', $outletId);
-        }
-        if ($dateFrom) {
-            $start = \Carbon\Carbon::parse($dateFrom, 'Asia/Jakarta')->startOfDay();
-            $bestSellersQuery->where('sales_orders.created_at', '>=', $start);
-        }
-        if ($dateTo) {
-            $end = \Carbon\Carbon::parse($dateTo, 'Asia/Jakarta')->endOfDay();
-            $bestSellersQuery->where('sales_orders.created_at', '<=', $end);
-        }
+            
+        $bestSellersQuery = $this->applyBaseFilters($bestSellersQuery, $tenantId, $outletId, $dateFrom, $dateTo, 'sales_orders');
 
         $bestSellers = $bestSellersQuery->select('sales_order_lines.item_name as name', DB::raw('SUM(sales_order_lines.quantity) as total_qty'))
             ->groupBy('sales_order_lines.item_id', 'sales_order_lines.item_name')
@@ -105,21 +99,13 @@ class DashboardController extends Controller
 
         // 4. Receivables/Payables Aging (Outlet-aware)
         $receivableQuery = DB::table('account_receivables')
-            ->where('account_receivables.tenant_id', $tenantId)
             ->where('account_receivables.status', '!=', 'paid');
-
-        if ($outletId && $outletId !== 'null' && $outletId !== 'undefined') {
-            $receivableQuery->where('account_receivables.outlet_id', $outletId);
-        }
+        $receivableQuery = $this->applyBaseFilters($receivableQuery, $tenantId, $outletId, null, null, 'account_receivables');
         $receivableTotal = $receivableQuery->sum('account_receivables.amount_due');
 
         $payableQuery = DB::table('account_payables')
-            ->where('account_payables.tenant_id', $tenantId)
             ->where('account_payables.status', '!=', 'paid');
-
-        if ($outletId && $outletId !== 'null' && $outletId !== 'undefined') {
-            $payableQuery->where('account_payables.outlet_id', $outletId);
-        }
+        $payableQuery = $this->applyBaseFilters($payableQuery, $tenantId, $outletId, null, null, 'account_payables');
         $payableTotal = $payableQuery->sum('account_payables.amount_due');
 
         return response()->json([
@@ -143,14 +129,8 @@ class DashboardController extends Controller
         $endDate = $request->query('end_date');
         $outletId = $request->query('outlet_id');
 
-        $baseQuery = DB::table('sales_orders')->where('tenant_id', $tenantId);
-        if ($outletId) $baseQuery->where('outlet_id', $outletId);
-        if ($startDate) {
-            $baseQuery->where('created_at', '>=', \Carbon\Carbon::parse($startDate, 'Asia/Jakarta')->startOfDay());
-        }
-        if ($endDate) {
-            $baseQuery->where('created_at', '<=', \Carbon\Carbon::parse($endDate, 'Asia/Jakarta')->endOfDay());
-        }
+        $baseQuery = DB::table('sales_orders');
+        $baseQuery = $this->applyBaseFilters($baseQuery, $tenantId, $outletId, $startDate, $endDate);
 
         // Summary
         $summary = (clone $baseQuery)->select([
@@ -228,8 +208,17 @@ class DashboardController extends Controller
         } else {
             $chartData = $chartRaw->values()->toArray();
         }
+        
+        // Eager load transactions for daily granularity to prevent N+1 query
+        $allTransactions = collect();
+        if ($granularity === 'daily') {
+            $txQuery = (clone $baseQuery)->where('order_status', '!=', 'cancelled')
+                ->select('id', 'order_number', 'created_at', 'total_amount', 'gross_profit', DB::raw("created_at::date as date_label"))
+                ->orderBy('created_at', 'desc');
+            $allTransactions = $txQuery->get()->groupBy('date_label');
+        }
 
-        $detailsMapped = $details->map(function ($d) use ($granularity, $tenantId, $outletId) {
+        $detailsMapped = $details->map(function ($d) use ($granularity, $allTransactions) {
             $result = [
                 'label' => $d->label,
                 'transaction_count' => (int) $d->transaction_count,
@@ -238,14 +227,8 @@ class DashboardController extends Controller
                 'transactions' => null,
             ];
             if ($granularity === 'daily') {
-                $txQuery = DB::table('sales_orders')
-                    ->where('tenant_id', $tenantId)->where('order_status', '!=', 'cancelled')
-                    ->whereDate('created_at', $d->label)
-                    ->select('id', 'order_number', 'created_at', 'total_amount', 'gross_profit')
-                    ->orderBy('created_at', 'desc');
-                if ($outletId) $txQuery->where('outlet_id', $outletId);
-                
-                $result['transactions'] = $txQuery->get()->map(function($tx) {
+                $dayTransactions = $allTransactions->get($d->label, collect());
+                $result['transactions'] = $dayTransactions->map(function($tx) {
                     return [
                         'id' => $tx->id,
                         'order_number' => $tx->order_number,
@@ -261,11 +244,8 @@ class DashboardController extends Controller
         // Best Sellers
         $bestSellers = DB::table('sales_order_lines')
             ->join('sales_orders', 'sales_orders.id', '=', 'sales_order_lines.sales_order_id')
-            ->where('sales_orders.tenant_id', $tenantId)
             ->where('sales_orders.order_status', '!=', 'cancelled');
-        if ($outletId) $bestSellers->where('sales_orders.outlet_id', $outletId);
-        if ($startDate) $bestSellers->where('sales_orders.created_at', '>=', \Carbon\Carbon::parse($startDate, 'Asia/Jakarta')->startOfDay());
-        if ($endDate) $bestSellers->where('sales_orders.created_at', '<=', \Carbon\Carbon::parse($endDate, 'Asia/Jakarta')->endOfDay());
+        $bestSellers = $this->applyBaseFilters($bestSellers, $tenantId, $outletId, $startDate, $endDate, 'sales_orders');
 
         $bestSellers = $bestSellers->select(
                 DB::raw("COALESCE(item_name, 'Unknown Item') as item_name"), 

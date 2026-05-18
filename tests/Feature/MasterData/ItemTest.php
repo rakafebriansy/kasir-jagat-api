@@ -111,4 +111,73 @@ class ItemTest extends TestCase
         $response->assertStatus(422)
             ->assertJsonValidationErrors(['name', 'sku', 'uom_id', 'cost_price', 'selling_price']);
     }
+
+    public function test_cannot_create_item_with_selling_price_below_cost_price()
+    {
+        $data = [
+            'name' => 'Cheap Item',
+            'description' => 'Test',
+            'uom_id' => $this->uom->id,
+            'sku' => 'CHEAP-001',
+            'cost_price' => 10000,
+            'selling_price' => 5000, // Below cost price!
+        ];
+
+        $response = $this->postJson('/api/master-data/items', $data);
+
+        $response->assertStatus(422)
+            ->assertJsonValidationErrors(['selling_price'])
+            ->assertJsonPath('errors.selling_price.0', 'Harga jual (Rp 5.000) tidak boleh di bawah harga modal (Rp 10.000) untuk item Cheap Item');
+    }
+
+    public function test_cannot_create_item_with_variant_selling_price_below_cost_price()
+    {
+        $data = [
+            'name' => 'Laptop Variant',
+            'description' => 'Test',
+            'uom_id' => $this->uom->id,
+            'sku' => 'LAPVAR-001',
+            'cost_price' => 10000,
+            'selling_price' => 15000,
+            'variants' => [
+                [
+                    'name' => 'Low Spec',
+                    'selling_price' => 8000, // Below cost price!
+                    'sku' => 'LAPVAR-001-LOW'
+                ]
+            ]
+        ];
+
+        $response = $this->postJson('/api/master-data/items', $data);
+
+        $response->assertStatus(422)
+            ->assertJsonValidationErrors(['variants.0.selling_price'])
+            ->assertJson([
+                'errors' => [
+                    'variants.0.selling_price' => [
+                        'Harga jual (Rp 8.000) tidak boleh di bawah harga modal (Rp 10.000) untuk item Laptop Variant (Low Spec)'
+                    ]
+                ]
+            ]);
+    }
+
+    public function test_cannot_update_item_with_selling_price_below_cost_price()
+    {
+        $item = Item::create([
+            'tenant_id' => $this->tenant->id,
+            'name' => 'Existing Item',
+            'uom_id' => $this->uom->id,
+            'sku' => 'EXIST-001',
+            'cost_price' => 10000,
+            'selling_price' => 15000,
+        ]);
+
+        $response = $this->putJson("/api/master-data/items/{$item->id}", [
+            'selling_price' => 8000 // Below cost price!
+        ]);
+
+        $response->assertStatus(422)
+            ->assertJsonValidationErrors(['selling_price'])
+            ->assertJsonPath('errors.selling_price.0', 'Harga jual (Rp 8.000) tidak boleh di bawah harga modal (Rp 10.000) untuk item Existing Item');
+    }
 }
