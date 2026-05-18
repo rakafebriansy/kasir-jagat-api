@@ -63,7 +63,6 @@ class PosCheckoutTest extends TestCase
             'tenant_id' => $this->tenant->id,
             'outlet_id' => $this->outlet->id,
             'item_id' => $this->item->id,
-            'item_variant_id' => $this->variant->id,
             'quantity' => 100
         ]);
 

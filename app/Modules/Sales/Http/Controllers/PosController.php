@@ -109,7 +109,6 @@ class PosController extends Controller
                 // Consolidate stock into the first row
                 $stock = $stocks->first();
                 $stock->quantity = $totalStock - $qty;
-                $stock->item_variant_id = null; // Enforce variant-agnostic
                 $stock->save();
 
                 // Delete old fragmented rows
