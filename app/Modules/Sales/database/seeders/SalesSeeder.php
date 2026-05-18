@@ -91,7 +91,7 @@ class SalesSeeder extends Seeder
         // 2. Seed 5 Years of Transactions for Cabang Sidoarjo
         // Toggle simulation data to keep CI/CD / migrations fast.
         // Set to true to seed thousands of transactions (5 years of history).
-        $seedSimulationData = false;
+        $seedSimulationData = true;
 
         $startDate = $seedSimulationData ? \Carbon\Carbon::now()->subYears(5) : \Carbon\Carbon::now()->subDays(3);
         $endDate = \Carbon\Carbon::now();
