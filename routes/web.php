@@ -20,3 +20,15 @@ Route::middleware('web')->group(function () {
         }
     }
 });
+
+// Deployment & Setup Endpoint for cPanel
+use App\Http\Controllers\SetupController;
+
+Route::match(['get', 'post'], '/setup', [SetupController::class, 'handle'])
+    ->withoutMiddleware([
+        \Illuminate\Foundation\Http\Middleware\ValidateCsrfToken::class,
+        \Illuminate\Session\Middleware\StartSession::class,
+        \Illuminate\Cookie\Middleware\EncryptCookies::class,
+        \Illuminate\Cookie\Middleware\AddQueuedCookiesToResponse::class,
+        \Illuminate\View\Middleware\ShareErrorsFromSession::class,
+    ]);
