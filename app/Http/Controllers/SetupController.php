@@ -225,6 +225,23 @@ class SetupController extends Controller
                     ], 500);
                 }
 
+            case 'migrate_fresh':
+                try {
+                    Artisan::call('migrate:fresh', ['--force' => true]);
+                    $output = Artisan::output();
+                    return response()->json([
+                        'status' => 'success',
+                        'message' => 'Database migrations reset and run successfully (Fresh).',
+                        'output' => $output ?: 'Fresh migrations completed.'
+                    ]);
+                } catch (\Throwable $e) {
+                    return response()->json([
+                        'status' => 'error',
+                        'message' => 'Migrate fresh failed: ' . $e->getMessage(),
+                        'output' => $e->getMessage() . "\n\n" . $e->getTraceAsString()
+                    ], 500);
+                }
+
             case 'seed':
                 try {
                     Artisan::call('db:seed', ['--force' => true]);

@@ -981,6 +981,15 @@
                             <button class="btn btn-secondary" onclick="runCommand('migrate', 'Menjalankan skema migrasi database...')">Migrate</button>
                         </div>
 
+                        <!-- Database Migrate Fresh -->
+                        <div class="tool-card">
+                            <div class="tool-info">
+                                <h5>Migrasi Database Fresh (Reset)</h5>
+                                <p style="color: #f87171; font-weight: 500; font-size: 0.8rem;">⚠️ HAPUS SEMUA TABEL & reset database!</p>
+                            </div>
+                            <button class="btn" style="background: rgba(239, 68, 68, 0.15); color: #f87171; border: 1px solid rgba(239, 68, 68, 0.3);" onclick="confirmMigrateFresh()">Migrate Fresh</button>
+                        </div>
+
                         <!-- Seed database -->
                         <div class="tool-card">
                             <div class="tool-info">
@@ -1215,6 +1224,13 @@
             } else {
                 storeBadge.className = 'status-badge fail';
                 storeBadge.querySelector('.badge-text').textContent = 'Missing Link';
+            }
+        }
+
+        // Confirm and run migrate:fresh
+        function confirmMigrateFresh() {
+            if (confirm("⚠️ PERINGATAN KESELAMATAN DATABASE!\n\nApakah Anda yakin ingin menjalankan 'migrate:fresh'?\nTindakan ini akan MENGHAPUS SEMUA TABEL di database Anda saat ini dan memulainya dari awal. Semua data transaksi, item, dan tenant yang sudah ada akan HILANG SELAMANYA.\n\nApakah Anda ingin melanjutkan?")) {
+                runCommand('migrate_fresh', 'Menghapus semua tabel dan melakukan migrasi bersih (Fresh)...');
             }
         }
 
