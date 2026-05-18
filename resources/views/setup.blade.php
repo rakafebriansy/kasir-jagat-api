@@ -792,11 +792,6 @@
             
             <div id="auth-alert" class="alert alert-error" style="display: none;"></div>
 
-            <div class="alert alert-info">
-                <strong>Tips:</strong> Secara default, token diatur ke <code>kasirjagatsetup2026</code>. Anda dapat mengaturnya secara aman di <code>.env</code> file cPanel Anda sebagai:
-                <div style="margin-top: 0.5rem; font-family: monospace; background: rgba(0,0,0,0.4); padding: 0.35rem 0.6rem; border-radius: 6px; font-size: 0.8rem; color: #a855f7;">SETUP_TOKEN=TokenRahasiaAnda</div>
-            </div>
-
             <form id="auth-form" onsubmit="handleAuth(event)">
                 <div class="form-group">
                     <label for="setup-token">SETUP TOKEN</label>
