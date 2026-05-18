@@ -268,17 +268,14 @@ class SaleCancellationController extends Controller
 
         // 4. Revert stocks with tenant isolation and locking
         foreach ($order->lines as $line) {
-            $defaultVariant = \App\Modules\MasterData\Models\ItemVariant::where('item_id', $line->item_id)
-                ->where('name', 'Default')
-                ->first();
-            $effectiveVariantId = $defaultVariant ? $defaultVariant->id : $line->item_variant_id;
-
-            $stock = Stock::where([
+            // Unified Stock Concept: Aggregate all stock rows for this item to ensure we restore to the main record
+            $stocks = Stock::where([
                 'tenant_id' => $order->tenant_id,
                 'outlet_id' => $order->outlet_id,
                 'item_id' => $line->item_id,
-                'item_variant_id' => $effectiveVariantId
-            ])->lockForUpdate()->first();
+            ])->lockForUpdate()->get();
+
+            $stock = $stocks->first();
 
             if ($stock) {
                 $stock->increment('quantity', $line->quantity);
@@ -289,7 +286,6 @@ class SaleCancellationController extends Controller
                 'tenant_id' => $order->tenant_id,
                 'outlet_id' => $order->outlet_id,
                 'item_id' => $line->item_id,
-                'item_variant_id' => $effectiveVariantId,
                 'quantity_change' => $line->quantity,
                 'reference_type' => 'sale_cancellation',
                 'reference_id' => $order->id,

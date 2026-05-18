@@ -12,9 +12,7 @@ return new class extends Migration
             $table->uuid('id')->primary();
             $table->foreignUuid('stock_inbound_id')->constrained('stock_inbounds')->cascadeOnDelete();
             $table->uuid('item_id')->index(); // Removed FK to preserve history
-            $table->uuid('item_variant_id')->nullable()->index();
             $table->string('item_name')->nullable();
-            $table->string('variant_name')->nullable();
             $table->decimal('quantity', 15, 2);
             $table->decimal('cost_price', 15, 2)->nullable();
             $table->timestamps();

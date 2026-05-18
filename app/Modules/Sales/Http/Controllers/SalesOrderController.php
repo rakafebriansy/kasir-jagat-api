@@ -337,9 +337,7 @@ class SalesOrderController extends Controller
                 \App\Modules\Inventory\Models\StockOutboundLine::create([
                     'stock_outbound_id' => $outbound->id,
                     'item_id' => $line['item_id'],
-                    'item_variant_id' => $line['item_variant_id'], // Keep selected variant
                     'item_name' => $line['item_name'],
-                    'variant_name' => $line['variant_name'],
                     'quantity' => $line['quantity'],
                     'price_unit' => $line['price_unit']
                 ]);
@@ -348,9 +346,7 @@ class SalesOrderController extends Controller
                     'tenant_id' => $tenantId,
                     'outlet_id' => $validated['outlet_id'],
                     'item_id' => $line['item_id'],
-                    'item_variant_id' => $line['item_variant_id'], // Keep selected variant
                     'item_name' => $line['item_name'],
-                    'variant_name' => $line['variant_name'],
                     'quantity_change' => -$line['quantity'],
                     'reference_type' => 'sale',
                     'reference_id' => $order->id,

@@ -369,8 +369,12 @@ class ItemController extends Controller
                         }
                     }
 
-                    // Delete variants not in the list
-                    ItemVariant::where('item_id', $item->id)->whereNotIn('id', $variantIds)->delete();
+                    // Delete variants not in the list and their associated pricelist items
+                    $variantsToDelete = ItemVariant::where('item_id', $item->id)->whereNotIn('id', $variantIds)->pluck('id');
+                    if ($variantsToDelete->isNotEmpty()) {
+                        DB::table('pricelist_items')->whereIn('item_variant_id', $variantsToDelete)->delete();
+                        ItemVariant::whereIn('id', $variantsToDelete)->delete();
+                    }
                 } else {
                     // If variants not provided, update the first one as default behavior (or keep existing)
                     $variant = ItemVariant::where('item_id', $item->id)->first();

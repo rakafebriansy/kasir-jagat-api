@@ -13,12 +13,11 @@ return new class extends Migration
             $table->foreignUuid('tenant_id')->constrained('tenants')->cascadeOnDelete();
             $table->foreignUuid('outlet_id')->constrained('outlets')->cascadeOnDelete();
             $table->foreignUuid('item_id')->constrained('items')->cascadeOnDelete();
-            $table->foreignUuid('item_variant_id')->nullable()->constrained('item_variants')->nullOnDelete();
             $table->decimal('quantity', 15, 2)->default(0);
             $table->timestamps();
 
             // Index for faster lookups
-            $table->index(['tenant_id', 'outlet_id', 'item_id', 'item_variant_id'], 'idx_stock_lookup');
+            $table->index(['tenant_id', 'outlet_id', 'item_id'], 'idx_stock_lookup');
         });
     }
 

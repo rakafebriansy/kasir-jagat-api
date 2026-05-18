@@ -13,9 +13,7 @@ return new class extends Migration
             $table->foreignUuid('tenant_id')->constrained('tenants')->cascadeOnDelete();
             $table->foreignUuid('outlet_id')->constrained('outlets')->cascadeOnDelete();
             $table->uuid('item_id')->index(); // Removed FK to preserve history
-            $table->uuid('item_variant_id')->nullable()->index();
             $table->string('item_name')->nullable();
-            $table->string('variant_name')->nullable();
             $table->decimal('quantity_change', 15, 2);
             $table->decimal('cost_price', 15, 2)->nullable()->after('quantity_change');
             $table->string('reference_type'); // 'inbound', 'adjustment', 'sale', etc.
@@ -23,7 +21,7 @@ return new class extends Migration
             $table->timestamp('date');
             $table->timestamps();
 
-            $table->index(['tenant_id', 'outlet_id', 'item_id', 'item_variant_id'], 'idx_history_lookup');
+            $table->index(['tenant_id', 'outlet_id', 'item_id'], 'idx_history_lookup');
         });
     }
 

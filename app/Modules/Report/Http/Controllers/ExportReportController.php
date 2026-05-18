@@ -65,10 +65,10 @@ class ExportReportController extends Controller
         $dateTo = $validated['end_date'] ?? $validated['date_to'] ?? now()->endOfMonth()->toDateString();
 
         $outletId = $validated['outlet_id'] ?? null;
-        // 1. Fetch Data
-        $data = $this->getReportData($validated['type'], $user->tenant_id, $dateFrom, $dateTo, $outletId);
+        // 1. Fetch Data Query Builder
+        $query = $this->getReportData($validated['type'], $user->tenant_id, $dateFrom, $dateTo, $outletId);
 
-        if ($data->isEmpty()) {
+        if (!$query->exists()) {
             return response()->json([
                 'message' => 'Tidak ada data untuk diekspor pada rentang tanggal tersebut.',
             ], 404);
@@ -84,17 +84,22 @@ class ExportReportController extends Controller
         ini_set('max_execution_time', '300');
 
         if ($validated['format'] === 'pdf') {
+            if ($query->count() > 1000) {
+                return response()->json([
+                    'message' => 'Data terlalu besar untuk diekspor ke PDF (Maksimal 1000 baris). Silakan gunakan format Excel.',
+                ], 422);
+            }
             $pdf = Pdf::loadView("reports.{$validated['type']}", [
-                'data' => $data,
+                'data' => $query->get(),
                 'date_from' => $dateFrom,
                 'date_to' => $dateTo
             ]);
             Storage::put($filePath, $pdf->output());
         } else {
             $export = match($validated['type']) {
-                'sales_summary' => new SalesSummaryExport($data),
-                'inventory_summary' => new InventorySummaryExport($data),
-                default => new SalesSummaryExport($data),
+                'sales_summary' => new SalesSummaryExport($query),
+                'inventory_summary' => new InventorySummaryExport($query),
+                default => new SalesSummaryExport($query),
             };
             Excel::store($export, $filePath);
         }
@@ -159,7 +164,7 @@ class ExportReportController extends Controller
                 $query->where('outlet_id', $outletId);
             }
 
-            return $query->orderBy('created_at', 'desc')->lazy();
+            return $query->orderBy('created_at', 'desc');
         }
 
         if ($type === 'inventory_summary') {
@@ -170,11 +175,11 @@ class ExportReportController extends Controller
                 $query->where('outlet_id', $outletId);
             }
 
-            return $query->lazy();
+            return $query;
         }
 
         // Add other report types here
-        return collect();
+        return SalesOrder::whereRaw('1 = 0');
     }
 
 }

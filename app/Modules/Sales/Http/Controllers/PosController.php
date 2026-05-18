@@ -233,7 +233,6 @@ class PosController extends Controller
                 \App\Modules\Inventory\Models\StockOutboundLine::create([
                     'stock_outbound_id' => $outbound->id,
                     'item_id' => $item['item_id'],
-                    'item_variant_id' => $item['item_variant_id'],
                     'quantity' => $item['quantity'],
                     'price_unit' => $item['price_unit']
                 ]);
@@ -242,7 +241,6 @@ class PosController extends Controller
                     'tenant_id' => $tenantId,
                     'outlet_id' => $validated['outlet_id'],
                     'item_id' => $item['item_id'],
-                    'item_variant_id' => $item['item_variant_id'],
                     'quantity_change' => -$item['quantity'],
                     'reference_type' => 'sale',
                     'reference_id' => $order->id,

@@ -24,9 +24,7 @@ return new class extends Migration
             $table->uuid('id')->primary();
             $table->foreignUuid('stock_outbound_id')->constrained('stock_outbounds')->cascadeOnDelete();
             $table->uuid('item_id')->index(); // Removed FK to preserve history
-            $table->uuid('item_variant_id')->nullable()->index();
             $table->string('item_name')->nullable();
-            $table->string('variant_name')->nullable();
             $table->decimal('quantity', 15, 2);
             $table->decimal('price_unit', 15, 2)->nullable();
             $table->timestamps();

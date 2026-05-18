@@ -106,7 +106,7 @@ class StockController extends Controller
                 'item_id' => $item->id,
                 'item_name' => $item->name,
                 'category_id' => $item->category_id,
-                'item_variant_id' => $effectiveVariantId, // Set to the effective variant ID for updates
+
                 'variant_name' => null, // Display as main product (unified stock)
                 'item_sku' => $item->sku,
                 'rack_location' => $item->rack_location,
@@ -158,8 +158,7 @@ class StockController extends Controller
      *         required=false,
      *         @OA\Schema(type="string", format="uuid")
      *     ),
-     *     @OA\Parameter(
-     *         name="item_variant_id",
+
      *         in="query",
      *         @OA\Schema(type="string", format="uuid")
      *     ),
@@ -182,7 +181,7 @@ class StockController extends Controller
         $tenantId = auth()->user()->tenant_id;
         $itemId = $request->query('item_id');
         $outletId = $request->query('outlet_id');
-        $variantId = $request->query('item_variant_id');
+
         $limit = $request->query('limit') ?? $request->query('per_page') ?? 20;
 
         $query = DB::table('stock_histories')
@@ -213,9 +212,6 @@ class StockController extends Controller
             $query->where('stock_histories.outlet_id', $outletId);
         }
 
-        if ($request->has('item_variant_id')) {
-            $query->where('stock_histories.item_variant_id', $request->query('item_variant_id'));
-        }
 
         $history = $query->paginate($limit);
 
@@ -269,7 +265,7 @@ class StockController extends Controller
             ->select([
                 'stock_histories.id',
                 'stock_histories.item_id',
-                'stock_histories.item_variant_id',
+
                 'stock_histories.date',
                 'stock_histories.quantity_change',
                 'stock_histories.reference_type',

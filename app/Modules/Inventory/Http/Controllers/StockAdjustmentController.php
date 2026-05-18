@@ -57,7 +57,6 @@ class StockAdjustmentController extends Controller
             'tax_percentage' => 'nullable|numeric|min:0|max:100',
             'items' => 'required|array|min:1',
             'items.*.item_id' => 'required|uuid|exists:items,id',
-            'items.*.item_variant_id' => 'nullable|uuid|exists:item_variants,id',
             'items.*.checked_quantity' => 'required|numeric|min:0',
             'items.*.cost_price' => 'nullable|numeric|min:0',
         ]);
@@ -75,15 +74,6 @@ class StockAdjustmentController extends Controller
 
             $subtotal = 0;
             foreach ($validated['items'] as $itemData) {
-                // Ensure item_variant_id is resolved to default variant if null
-                $variantId = $itemData['item_variant_id'];
-
-                // Resolve Default variant ID for the item (unified stock concept)
-                $defaultVariant = \App\Modules\MasterData\Models\ItemVariant::where('item_id', $itemData['item_id'])
-                    ->where('name', 'Default')
-                    ->first();
-                $effectiveVariantId = $defaultVariant ? $defaultVariant->id : $variantId;
-
                 $itemModel = \App\Modules\MasterData\Models\Item::where('tenant_id', $tenantId)
                     ->find($itemData['item_id']);
                 
@@ -91,31 +81,18 @@ class StockAdjustmentController extends Controller
                     throw new \Exception("Item tidak ditemukan atau Anda tidak memiliki akses.");
                 }
 
-                $variantModel = $effectiveVariantId 
-                    ? \App\Modules\MasterData\Models\ItemVariant::where('item_id', $itemData['item_id'])->find($effectiveVariantId) 
-                    : null;
-                
                 $itemName = $itemModel->name ?? 'Item';
-                $variantName = $variantModel->name ?? null;
 
-                // Find current stock (unified stock: only one record per item per outlet)
-                $stock = Stock::where([
+                // Retrieve or create stock for the item
+                $stock = Stock::firstOrCreate([
                     'tenant_id' => $tenantId,
                     'outlet_id' => $validated['outlet_id'],
                     'item_id' => $itemData['item_id'],
-                ])->first();
+                ], [
+                    'quantity' => 0
+                ]);
 
-                if (!$stock) {
-                    $stock = new Stock([
-                        'tenant_id' => $tenantId,
-                        'outlet_id' => $validated['outlet_id'],
-                        'item_id' => $itemData['item_id'],
-                    ]);
-                    // Set item_variant_id ONLY for a new stock record to preserve default variant ID
-                    $stock->item_variant_id = $effectiveVariantId;
-                }
-
-                $prevQuantity = $stock->exists ? $stock->quantity : 0;
+                $prevQuantity = $stock->quantity;
                 $checkedQuantity = $itemData['checked_quantity'];
                 $variance = $checkedQuantity - $prevQuantity;
                 $costPrice = $itemData['cost_price'] ?? 0;
@@ -125,9 +102,7 @@ class StockAdjustmentController extends Controller
                 StockAdjustmentLine::create([
                     'stock_adjustment_id' => $adjustment->id,
                     'item_id' => $itemData['item_id'],
-                    'item_variant_id' => $effectiveVariantId,
                     'item_name' => $itemName,
-                    'variant_name' => $variantName,
                     'prev_quantity' => $prevQuantity,
                     'checked_quantity' => $checkedQuantity,
                     'variance' => $variance,
@@ -147,9 +122,7 @@ class StockAdjustmentController extends Controller
                         'tenant_id' => $tenantId,
                         'outlet_id' => $validated['outlet_id'],
                         'item_id' => $itemData['item_id'],
-                        'item_variant_id' => $effectiveVariantId,
                         'item_name' => $itemName,
-                        'variant_name' => $variantName,
                         'quantity_change' => $variance,
                         'reference_type' => 'adjustment',
                         'reference_id' => $adjustment->id,

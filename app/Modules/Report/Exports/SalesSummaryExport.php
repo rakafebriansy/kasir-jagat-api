@@ -2,17 +2,17 @@
 
 namespace App\Modules\Report\Exports;
 
-use Maatwebsite\Excel\Concerns\FromCollection;
+use Maatwebsite\Excel\Concerns\FromQuery;
 use Maatwebsite\Excel\Concerns\WithHeadings;
 use Maatwebsite\Excel\Concerns\WithMapping;
 
-class SalesSummaryExport implements FromCollection, WithHeadings, WithMapping
+class SalesSummaryExport implements FromQuery, WithHeadings, WithMapping
 {
-    public function __construct(protected $data) {}
+    public function __construct(protected $query) {}
 
-    public function collection()
+    public function query()
     {
-        return $this->data;
+        return $this->query;
     }
 
     public function headings(): array

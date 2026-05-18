@@ -14,9 +14,7 @@ class StockInboundLine extends Model
     protected $fillable = [
         'stock_inbound_id',
         'item_id',
-        'item_variant_id',
         'item_name',
-        'variant_name',
         'quantity',
         'cost_price',
     ];
@@ -36,8 +34,4 @@ class StockInboundLine extends Model
         return $this->belongsTo(Item::class);
     }
 
-    public function variant()
-    {
-        return $this->belongsTo(ItemVariant::class, 'item_variant_id');
-    }
 }

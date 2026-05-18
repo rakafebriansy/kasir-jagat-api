@@ -17,7 +17,6 @@ class Stock extends Model
         'tenant_id',
         'outlet_id',
         'item_id',
-        'item_variant_id',
         'quantity',
     ];
 
@@ -40,8 +39,4 @@ class Stock extends Model
         return $this->belongsTo(Item::class);
     }
 
-    public function variant()
-    {
-        return $this->belongsTo(ItemVariant::class, 'item_variant_id');
-    }
 }

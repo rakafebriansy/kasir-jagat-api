@@ -60,7 +60,6 @@ class InboundController extends Controller
             'tax_percentage' => 'nullable|numeric|min:0|max:100',
             'items' => 'required|array|min:1',
             'items.*.item_id' => 'required|uuid|exists:items,id',
-            'items.*.item_variant_id' => 'nullable|uuid|exists:item_variants,id',
             'items.*.quantity' => 'required|numeric|gt:0',
             'items.*.cost_price' => 'nullable|numeric|min:0',
             'amount_paid' => 'nullable|numeric|min:0',
@@ -94,47 +93,26 @@ class InboundController extends Controller
             ]);
 
             foreach ($validated['items'] as $itemData) {
-                // Ensure item_variant_id is resolved to default variant if null
-                $variantId = $itemData['item_variant_id'];
-
-                // Resolve Default variant ID for the item (unified stock concept)
-                $defaultVariant = \App\Modules\MasterData\Models\ItemVariant::where('item_id', $itemData['item_id'])
-                    ->where('name', 'Default')
-                    ->first();
-                $effectiveVariantId = $defaultVariant ? $defaultVariant->id : $variantId;
-
                 $itemModel = \App\Modules\MasterData\Models\Item::find($itemData['item_id']);
-                $variantModel = $effectiveVariantId ? \App\Modules\MasterData\Models\ItemVariant::find($effectiveVariantId) : null;
                 $itemName = $itemModel->name ?? 'Item';
-                $variantName = $variantModel->name ?? null;
 
                 // 2. Create Inbound Line
                 StockInboundLine::create([
                     'stock_inbound_id' => $inbound->id,
                     'item_id' => $itemData['item_id'],
-                    'item_variant_id' => $effectiveVariantId,
                     'item_name' => $itemName,
-                    'variant_name' => $variantName,
                     'quantity' => $itemData['quantity'],
                     'cost_price' => $itemData['cost_price'] ?? null,
                 ]);
 
-                // 3. Update/Create Stock Balance (unified stock)
-                $stock = Stock::where([
+                // Retrieve or create stock
+                $stock = Stock::firstOrCreate([
                     'tenant_id' => $tenantId,
                     'outlet_id' => $validated['outlet_id'],
                     'item_id' => $itemData['item_id'],
-                ])->first();
-
-                if (!$stock) {
-                    $stock = new Stock([
-                        'tenant_id' => $tenantId,
-                        'outlet_id' => $validated['outlet_id'],
-                        'item_id' => $itemData['item_id'],
-                    ]);
-                    // Set item_variant_id ONLY for a new stock record to preserve default variant ID
-                    $stock->item_variant_id = $effectiveVariantId;
-                }
+                ], [
+                    'quantity' => 0
+                ]);
 
                 $stock->quantity += $itemData['quantity'];
                 $stock->save();
@@ -144,9 +122,7 @@ class InboundController extends Controller
                     'tenant_id' => $tenantId,
                     'outlet_id' => $validated['outlet_id'],
                     'item_id' => $itemData['item_id'],
-                    'item_variant_id' => $effectiveVariantId,
                     'item_name' => $itemName,
-                    'variant_name' => $variantName,
                     'quantity_change' => $itemData['quantity'],
                     'reference_type' => 'inbound',
                     'reference_id' => $inbound->id,
