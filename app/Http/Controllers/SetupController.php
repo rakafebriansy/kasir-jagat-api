@@ -176,7 +176,7 @@ class SetupController extends Controller
                         if (!file_exists($target)) {
                             mkdir($target, 0755, true);
                         }
-                        symlink($target, $storageLink);
+                        \symlink($target, $storageLink);
                         return response()->json([
                             'status' => 'success',
                             'message' => 'Storage link created successfully (via PHP symlink fallback).',
