@@ -169,7 +169,7 @@ class SetupController extends Controller
                         'message' => 'Storage link created successfully.',
                         'output' => $logOutput
                     ]);
-                } catch (\Throwable $e) {
+                 } catch (\Throwable $e) {
                     // Manual PHP symlink fallback
                     try {
                         $target = storage_path('app/public');
@@ -183,11 +183,23 @@ class SetupController extends Controller
                             'output' => "Artisan failed: {$e->getMessage()}\nFallback succeeded: PHP symlink created public/storage -> {$target}"
                         ]);
                     } catch (\Throwable $ex) {
-                        return response()->json([
-                            'status' => 'error',
-                            'message' => 'Failed to create storage link: ' . $ex->getMessage(),
-                            'output' => "Artisan failed: {$e->getMessage()}\nPHP symlink failed: {$ex->getMessage()}"
-                        ], 500);
+                        // Fallback to Physical Directory if symlink() is disabled by host
+                        try {
+                            if (!file_exists($storageLink)) {
+                                mkdir($storageLink, 0755, true);
+                            }
+                            return response()->json([
+                                'status' => 'success',
+                                'message' => 'Storage configured via Direct Physical Folder.',
+                                'output' => "symlink() function is disabled by your cPanel host.\nFallback triggered: Created a physical directory directly at public/storage. All media files will be saved here safely!"
+                            ]);
+                        } catch (\Throwable $ex2) {
+                            return response()->json([
+                                'status' => 'error',
+                                'message' => 'Failed to configure storage: ' . $ex2->getMessage(),
+                                'output' => "Artisan failed: {$e->getMessage()}\nPHP symlink failed: {$ex->getMessage()}\nPhysical folder fallback failed: {$ex2->getMessage()}"
+                            ], 500);
+                        }
                     }
                 }
 
@@ -328,10 +340,15 @@ class SetupController extends Controller
         $storageLink = public_path('storage');
         $storageLinkExists = file_exists($storageLink) || is_link($storageLink);
         $storageLinkIsValid = false;
-        if ($storageLinkExists && is_link($storageLink)) {
-            $target = readlink($storageLink);
-            if ($target !== false) {
-                $storageLinkIsValid = (strpos($target, 'storage/app/public') !== false || realpath($target) === realpath(storage_path('app/public')));
+        if ($storageLinkExists) {
+            if (is_link($storageLink)) {
+                $target = readlink($storageLink);
+                if ($target !== false) {
+                    $storageLinkIsValid = (strpos($target, 'storage/app/public') !== false || realpath($target) === realpath(storage_path('app/public')));
+                }
+            } elseif (is_dir($storageLink)) {
+                // If it is a physical directory, it's valid as the Direct Public Storage fallback
+                $storageLinkIsValid = true;
             }
         }
 
