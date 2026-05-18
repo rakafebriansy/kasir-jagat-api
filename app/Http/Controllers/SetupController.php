@@ -34,6 +34,11 @@ class SetupController extends Controller
      */
     public function handle(Request $request)
     {
+        // Force reset OPcache so any freshly uploaded/overwritten files are immediately loaded in memory
+        if (function_exists('opcache_reset')) {
+            @opcache_reset();
+        }
+
         // Handle AJAX actions
         if ($request->wantsJson() || $request->input('ajax') === '1') {
             if (!$this->checkToken($request)) {
