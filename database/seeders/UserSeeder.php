@@ -12,11 +12,11 @@ class UserSeeder extends Seeder
 {
     public function run(): void
     {
-        $tenant = Tenant::where('name', 'PT Grosir Nusantara')->first();
+        $tenant = Tenant::where('name', 'Tunas Baru')->first();
         if (!$tenant) return;
 
-        $outlet1 = Outlet::where('tenant_id', $tenant->id)->where('name', 'Gudang Pusat Surabaya')->first();
-        $outlet2 = Outlet::where('tenant_id', $tenant->id)->where('name', 'Cabang Sidoarjo')->first();
+        $outlet1 = Outlet::where('tenant_id', $tenant->id)->where('name', 'Tunas Baru')->first();
+        // $outlet2 = Outlet::where('tenant_id', $tenant->id)->where('name', 'Cabang Sidoarjo')->first();
 
         User::updateOrCreate(
             ['email' => 'kerenr445@gmail.com'],
@@ -41,16 +41,16 @@ class UserSeeder extends Seeder
         );
         if ($outlet1) $cashier1->accessibleOutlets()->sync([$outlet1->id]);
 
-        $cashier2 = User::updateOrCreate(
-            ['email' => 'agus@grosir.com'],
-            [
-                'tenant_id' => $tenant->id,
-                'name' => 'Agus Kasir 2',
-                'username' => 'agus',
-                'password' => Hash::make('password123'),
-                'role' => 'employee'
-            ]
-        );
-        if ($outlet2) $cashier2->accessibleOutlets()->sync([$outlet2->id]);
+        // $cashier2 = User::updateOrCreate(
+        //     ['email' => 'agus@grosir.com'],
+        //     [
+        //         'tenant_id' => $tenant->id,
+        //         'name' => 'Agus Kasir 2',
+        //         'username' => 'agus',
+        //         'password' => Hash::make('password123'),
+        //         'role' => 'employee'
+        //     ]
+        // );
+        // if ($outlet2) $cashier2->accessibleOutlets()->sync([$outlet2->id]);
     }
 }

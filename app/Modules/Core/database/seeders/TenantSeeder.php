@@ -10,7 +10,7 @@ class TenantSeeder extends Seeder
     public function run(): void
     {
         Tenant::updateOrCreate(
-            ['name' => 'PT Grosir Nusantara'],
+            ['name' => 'Tunas Baru'],
             ['is_active' => true]
         );
     }
