@@ -57,7 +57,6 @@ class InboundController extends Controller
             'reference_number' => 'required|string|max:50',
             'inbound_date' => 'required|date',
             'notes' => 'nullable|string',
-            'tax_percentage' => 'nullable|numeric|min:0|max:100',
             'items' => 'required|array|min:1',
             'items.*.item_id' => 'required|uuid|exists:items,id',
             'items.*.quantity' => 'required|numeric|gt:0',
@@ -75,9 +74,7 @@ class InboundController extends Controller
                 $subtotal += ($itemData['quantity'] * ($itemData['cost_price'] ?? 0));
             }
 
-            $taxPercentage = $validated['tax_percentage'] ?? 0;
-            $taxAmount = $subtotal * ($taxPercentage / 100);
-            $totalAmount = $subtotal + $taxAmount;
+            $totalAmount = $subtotal;
 
             // 1. Create Inbound Header
             $inbound = StockInbound::create([
@@ -88,8 +85,6 @@ class InboundController extends Controller
                 'inbound_date' => $validated['inbound_date'],
                 'notes' => $validated['notes'] ?? null,
                 'subtotal' => $subtotal,
-                'tax_percentage' => $taxPercentage > 0 ? $taxPercentage : null,
-                'tax_amount' => $taxAmount,
                 'total_amount' => $totalAmount,
             ]);
 
