@@ -37,10 +37,7 @@ class OutletController extends Controller
             }
 
             $outletsData = $outlets->map(function($o) {
-                return array_merge($o->toArray(), [
-                    'is_tax_active' => $o->is_tax_active ? true : false,
-                    'tax_percentage' => $o->tax_percentage !== null ? (float)$o->tax_percentage : null,
-                ]);
+                return $o->toArray();
             });
 
             return response()->json([
@@ -91,8 +88,6 @@ class OutletController extends Controller
         $validatedData = $request->validate([
             'name'           => 'required|string|max:255',
             'address'        => 'nullable|string|max:500',
-            'is_tax_active'  => 'nullable|boolean',
-            'tax_percentage' => 'nullable|numeric|min:0|max:100',
         ]);
         
         $validatedData['tenant_id'] = $request->user()->tenant_id;
@@ -103,10 +98,7 @@ class OutletController extends Controller
             return response()->json([
                 'success' => true,
                 'message' => 'Outlet berhasil ditambahkan.',
-                'data'    => array_merge($outlet->toArray(), [
-                    'is_tax_active' => (bool)$outlet->is_tax_active,
-                    'tax_percentage' => (float)$outlet->tax_percentage,
-                ])
+                'data'    => $outlet->toArray()
             ], 201);
         } catch (\Exception $e) {
             \Illuminate\Support\Facades\Log::error('Outlet Creation Error: ' . $e->getMessage(), ['exception' => $e]);
@@ -177,8 +169,6 @@ class OutletController extends Controller
             'print_header'   => 'nullable|string|max:255',
             'print_phone'    => 'nullable|string|max:20',
             'print_footer'   => 'nullable|string|max:500',
-            'is_tax_active'  => 'nullable|boolean',
-            'tax_percentage' => 'nullable|numeric|min:0|max:100',
         ]);
 
         $outlet->update($validated);
@@ -187,8 +177,6 @@ class OutletController extends Controller
             'success' => true,
             'message' => 'Outlet berhasil diperbarui',
             'data'    => array_merge($outlet->fresh()->toArray(), [
-                'is_tax_active' => (bool)$outlet->is_tax_active,
-                'tax_percentage' => (float)$outlet->tax_percentage,
                 'print_header' => $outlet->print_header,
                 'print_phone' => $outlet->print_phone,
                 'print_footer' => $outlet->print_footer,

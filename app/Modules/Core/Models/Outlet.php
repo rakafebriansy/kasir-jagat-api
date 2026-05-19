@@ -31,13 +31,9 @@ class Outlet extends Model
         'print_header', 
         'print_phone', 
         'print_footer',
-        'is_tax_active',
-        'tax_percentage'
     ];
 
     protected $casts = [
-        'is_tax_active' => 'boolean',
-        'tax_percentage' => 'float',
     ];
 
     public function tenant() 

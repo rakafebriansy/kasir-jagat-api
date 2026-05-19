@@ -64,6 +64,7 @@ class InboundController extends Controller
             'items.*.cost_price' => 'nullable|numeric|min:0',
             'amount_paid' => 'nullable|numeric|min:0',
             'is_debt' => 'nullable|boolean',
+            'due_date' => 'nullable|date',
         ]);
 
         try {
@@ -136,7 +137,7 @@ class InboundController extends Controller
             $totalAmount = (float) $totalAmount;
             
             if ($totalAmount > $amountPaid && ($validated['is_debt'] ?? false)) {
-                \App\Modules\Report\Services\ReportService::recordInboundDebt($inbound, $totalAmount, $amountPaid);
+                \App\Modules\Report\Services\ReportService::recordInboundDebt($inbound, $totalAmount, $amountPaid, $validated['due_date'] ?? null);
             }
 
             DB::commit();

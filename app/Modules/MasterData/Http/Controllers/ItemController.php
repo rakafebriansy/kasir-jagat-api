@@ -470,7 +470,7 @@ class ItemController extends Controller
     {
         if ($sellingPrice < $costPrice) {
             throw \Illuminate\Validation\ValidationException::withMessages([
-                $errorKey => ["Harga jual (Rp " . number_format($sellingPrice, 0, ',', '.') . ") tidak boleh di bawah harga modal (Rp " . number_format($costPrice, 0, ',', '.') . ") untuk item " . $itemName]
+                $errorKey => ["Harga jual tidak boleh di bawah harga modal"]
             ]);
         }
 
@@ -478,7 +478,7 @@ class ItemController extends Controller
             $vPrice = (float) $v['selling_price'];
             if ($vPrice < $costPrice) {
                 throw \Illuminate\Validation\ValidationException::withMessages([
-                    "variants.{$index}.selling_price" => ["Harga jual (Rp " . number_format($vPrice, 0, ',', '.') . ") tidak boleh di bawah harga modal (Rp " . number_format($costPrice, 0, ',', '.') . ") untuk item " . $itemName . " (" . $v['name'] . ")"]
+                    "variants.{$index}.selling_price" => ["Varian harga jual tidak boleh di bawah harga modal"]
                 ]);
             }
         }

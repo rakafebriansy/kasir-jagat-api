@@ -66,7 +66,8 @@ class PosController extends Controller
             'items.*.quantity' => 'required|numeric|gt:0',
             'discount_amount' => 'nullable|numeric|min:0',
             'items.*.price_unit' => 'required|numeric|min:0',
-            'items.*.discount_amount' => 'nullable|numeric|min:0'
+            'items.*.discount_amount' => 'nullable|numeric|min:0',
+            'due_date' => 'nullable|date',
         ]);
 
         if ($user->role === 'employee') {
@@ -201,7 +202,7 @@ class PosController extends Controller
                     'total_amount' => $totalAmount,
                     'amount_due' => $totalAmount - $validated['amount_paid'],
                     'status' => $paymentStatus,
-                    'due_date' => now()->addDays(30),
+                    'due_date' => $request->filled('due_date') ? \Carbon\Carbon::parse($request->input('due_date')) : now()->addDays(30),
                 ]);
             }
 

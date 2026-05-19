@@ -136,6 +136,7 @@ class SalesOrderController extends Controller
             'payment_method' => 'nullable|string',
             'amount_paid' => 'nullable|numeric|min:0',
             'notes' => 'nullable|string|max:500',
+            'due_date' => 'nullable|date',
         ]);
 
         if ($user->role === 'employee') {
@@ -348,7 +349,7 @@ class SalesOrderController extends Controller
             }
 
             // Record credit if order is not fully paid and has customer
-            \App\Modules\Report\Services\ReportService::recordSalesCredit($order);
+            \App\Modules\Report\Services\ReportService::recordSalesCredit($order, $validated['due_date'] ?? null);
 
             DB::commit();
 

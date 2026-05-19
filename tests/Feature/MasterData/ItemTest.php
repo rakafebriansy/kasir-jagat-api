@@ -128,7 +128,7 @@ class ItemTest extends TestCase
 
         $response->assertStatus(422)
             ->assertJsonValidationErrors(['selling_price'])
-            ->assertJsonPath('errors.selling_price.0', 'Harga jual (Rp 5.000) tidak boleh di bawah harga modal (Rp 10.000) untuk item Cheap Item');
+            ->assertJsonPath('errors.selling_price.0', 'Harga jual tidak boleh di bawah harga modal');
     }
 
     public function test_cannot_create_item_with_variant_selling_price_below_cost_price()
@@ -156,7 +156,7 @@ class ItemTest extends TestCase
             ->assertJson([
                 'errors' => [
                     'variants.0.selling_price' => [
-                        'Harga jual (Rp 8.000) tidak boleh di bawah harga modal (Rp 10.000) untuk item Laptop Variant (Low Spec)'
+                        'Varian harga jual tidak boleh di bawah harga modal'
                     ]
                 ]
             ]);
@@ -179,6 +179,6 @@ class ItemTest extends TestCase
 
         $response->assertStatus(422)
             ->assertJsonValidationErrors(['selling_price'])
-            ->assertJsonPath('errors.selling_price.0', 'Harga jual (Rp 8.000) tidak boleh di bawah harga modal (Rp 10.000) untuk item Existing Item');
+            ->assertJsonPath('errors.selling_price.0', 'Harga jual tidak boleh di bawah harga modal');
     }
 }

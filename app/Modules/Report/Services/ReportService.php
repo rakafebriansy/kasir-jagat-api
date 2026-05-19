@@ -11,7 +11,7 @@ class ReportService
     /**
      * Record a new debt to a supplier from an inbound transaction.
      */
-    public static function recordInboundDebt($inbound, $totalAmount, $amountPaid = 0)
+    public static function recordInboundDebt($inbound, $totalAmount, $amountPaid = 0, $dueDate = null)
     {
         if (!$inbound->supplier_id) return;
 
@@ -25,14 +25,14 @@ class ReportService
             'total_amount' => $totalAmount,
             'amount_due' => $totalAmount - $amountPaid,
             'status' => $amountPaid > 0 ? 'partial' : 'unpaid',
-            'due_date' => \Carbon\Carbon::parse($inbound->inbound_date)->addDays(30), // 30 days from transaction date
+            'due_date' => $dueDate ? \Carbon\Carbon::parse($dueDate) : \Carbon\Carbon::parse($inbound->inbound_date)->addDays(30), // Default 30 days from transaction date
         ]);
     }
 
     /**
      * Record a new credit from a customer from a sales order.
      */
-    public static function recordSalesCredit($order)
+    public static function recordSalesCredit($order, $dueDate = null)
     {
         if (!$order->customer_id || $order->payment_status === 'paid') return;
 
@@ -49,7 +49,7 @@ class ReportService
             'total_amount' => $order->total_amount,
             'amount_due' => $order->total_amount - $amountPaid,
             'status' => $order->payment_status === 'partial' ? 'partial' : 'unpaid',
-            'due_date' => now()->addDays(14), // Default 14 days for retail credit
+            'due_date' => $dueDate ? \Carbon\Carbon::parse($dueDate) : now()->addDays(14), // Default 14 days for retail credit
         ]);
     }
 }
