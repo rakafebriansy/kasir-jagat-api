@@ -216,4 +216,74 @@ class PayableReceivableTest extends TestCase
         $response->assertStatus(200)
             ->assertJsonFragment(['name' => 'Credit Customer']);
     }
+
+    public function test_receivables_default_sorting_by_closest_due_date()
+    {
+        // Clear existing receivables
+        AccountReceivable::query()->delete();
+
+        // Create receivable with due date tomorrow
+        AccountReceivable::create([
+            'tenant_id' => $this->tenant->id,
+            'outlet_id' => $this->outlet->id,
+            'customer_id' => $this->customer->id,
+            'source_type' => 'manual',
+            'source_id' => null,
+            'reference_number' => 'REF-TOMORROW',
+            'total_amount' => 100000,
+            'amount_due' => 100000,
+            'status' => 'unpaid',
+            'due_date' => now()->addDays(1)->toDateString(),
+        ]);
+
+        // Create receivable with due date in 5 days
+        AccountReceivable::create([
+            'tenant_id' => $this->tenant->id,
+            'outlet_id' => $this->outlet->id,
+            'customer_id' => $this->customer->id,
+            'source_type' => 'manual',
+            'source_id' => null,
+            'reference_number' => 'REF-5DAYS',
+            'total_amount' => 200000,
+            'amount_due' => 200000,
+            'status' => 'unpaid',
+            'due_date' => now()->addDays(5)->toDateString(),
+        ]);
+
+        // Create receivable with due date today
+        AccountReceivable::create([
+            'tenant_id' => $this->tenant->id,
+            'outlet_id' => $this->outlet->id,
+            'customer_id' => $this->customer->id,
+            'source_type' => 'manual',
+            'source_id' => null,
+            'reference_number' => 'REF-TODAY',
+            'total_amount' => 300000,
+            'amount_due' => 300000,
+            'status' => 'unpaid',
+            'due_date' => now()->toDateString(),
+        ]);
+
+        // 1. Assert default listing is sorted by closest due date first (asc)
+        // Expected order: REF-TODAY, REF-TOMORROW, REF-5DAYS
+        $response = $this->getJson("/api/report/receivables");
+        $response->assertStatus(200);
+        $data = $response->json('data');
+
+        $this->assertCount(3, $data);
+        $this->assertEquals('REF-TODAY', $data[0]['reference_number']);
+        $this->assertEquals('REF-TOMORROW', $data[1]['reference_number']);
+        $this->assertEquals('REF-5DAYS', $data[2]['reference_number']);
+
+        // 2. Assert explicit desc ordering is respected
+        // Expected order: REF-5DAYS, REF-TOMORROW, REF-TODAY
+        $responseDesc = $this->getJson("/api/report/receivables?order=desc");
+        $responseDesc->assertStatus(200);
+        $dataDesc = $responseDesc->json('data');
+
+        $this->assertEquals('REF-5DAYS', $dataDesc[0]['reference_number']);
+        $this->assertEquals('REF-TOMORROW', $dataDesc[1]['reference_number']);
+        $this->assertEquals('REF-TODAY', $dataDesc[2]['reference_number']);
+    }
 }
+

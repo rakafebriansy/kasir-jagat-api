@@ -29,6 +29,10 @@ class Pricelist extends Model
         'is_active',
     ];
 
+    protected $casts = [
+        'is_active' => 'boolean',
+    ];
+
     public function tenant()
     {
         return $this->belongsTo(Tenant::class);

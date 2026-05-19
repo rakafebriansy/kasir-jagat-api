@@ -44,7 +44,8 @@ class PayableReceivableController extends Controller
         $status = $request->query('status');
         $search = $request->query('q') ?? $request->query('search');
         $sortBy = $request->query('sort_order_by') ?? $request->query('sort_by') ?? 'due_date';
-        $sortOrder = $request->query('order') ?? $request->query('sort_order') ?? 'desc';
+        $defaultOrder = ($sortBy === 'due_date') ? 'asc' : 'desc';
+        $sortOrder = $request->query('order') ?? $request->query('sort_order') ?? $defaultOrder;
         $limit = $request->query('limit', 10);
         $startDate = $request->query('start_date');
         $endDate = $request->query('end_date');
@@ -148,7 +149,8 @@ class PayableReceivableController extends Controller
         $status = $request->query('status');
         $search = $request->query('q') ?? $request->query('search');
         $sortBy = $request->query('sort_order_by') ?? $request->query('sort_by') ?? 'due_date';
-        $sortOrder = $request->query('order') ?? $request->query('sort_order') ?? 'desc';
+        $defaultOrder = ($sortBy === 'due_date') ? 'asc' : 'desc';
+        $sortOrder = $request->query('order') ?? $request->query('sort_order') ?? $defaultOrder;
         $limit = $request->query('limit', 10);
         $startDate = $request->query('start_date');
         $endDate = $request->query('end_date');

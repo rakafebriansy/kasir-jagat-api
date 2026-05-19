@@ -20,6 +20,7 @@ class Tenant extends Model
 {
     use HasUuids; 
     protected $fillable = ['name', 'is_active'];
+    protected $casts = ['is_active' => 'boolean'];
 
     public function outlets() 
     { 

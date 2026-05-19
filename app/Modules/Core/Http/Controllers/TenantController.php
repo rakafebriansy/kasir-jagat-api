@@ -37,6 +37,7 @@ class TenantController extends Controller
                 ->groupBy('tenant_id');
                 
             foreach ($tenants as $tenant) {
+                $tenant->is_active = (bool) $tenant->is_active;
                 $tenant->outlets = $outlets->get($tenant->id, []);
             }
             

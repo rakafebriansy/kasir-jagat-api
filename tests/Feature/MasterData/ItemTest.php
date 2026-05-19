@@ -84,9 +84,10 @@ class ItemTest extends TestCase
             ->assertJsonPath('message', 'Item berhasil ditambahkan.');
 
         $this->assertDatabaseHas('items', ['name' => 'New Laptop']);
-        $this->assertDatabaseHas('item_variants', [
-            'name' => 'Default',
-            'selling_price' => 15000000
+        
+        $item = \App\Modules\MasterData\Models\Item::where('name', 'New Laptop')->first();
+        $this->assertDatabaseMissing('item_variants', [
+            'item_id' => $item->id,
         ]);
     }
 

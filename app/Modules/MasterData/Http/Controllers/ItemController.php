@@ -98,7 +98,13 @@ class ItemController extends Controller
                 ->groupBy('item_id');
 
             foreach ($items as $item) {
-                $item->variants = $variants->get($item->id, []);
+                $item->is_active = (bool) $item->is_active;
+                
+                $itemVariants = $variants->get($item->id, []);
+                foreach ($itemVariants as $v) {
+                    $v->is_active = (bool) $v->is_active;
+                }
+                $item->variants = $itemVariants;
                 
                 if (is_string($item->attributes)) {
                     $decoded = json_decode($item->attributes, true);
@@ -214,14 +220,6 @@ class ItemController extends Controller
                             'is_active' => true
                         ]);
                     }
-                } else {
-                    // Default variant if none provided
-                    ItemVariant::create([
-                        'item_id' => $item->id,
-                        'name' => 'Default',
-                        'selling_price' => $validated['selling_price'],
-                        'is_active' => true
-                    ]);
                 }
 
                 return response()->json([
@@ -276,6 +274,8 @@ class ItemController extends Controller
             return response()->json(['message' => 'Data item tidak ditemukan.'], 404);
         }
 
+        $item->is_active = (bool) $item->is_active;
+
         $variants = DB::table('item_variants')
             ->join('items', 'item_variants.item_id', '=', 'items.id')
             ->leftJoin('uoms', 'items.uom_id', '=', 'uoms.id')
@@ -292,6 +292,10 @@ class ItemController extends Controller
             ])
             ->orderBy('item_variants.name', 'asc')
             ->get();
+            
+        foreach ($variants as $v) {
+            $v->is_active = (bool) $v->is_active;
+        }
 
         return response()->json([
             'message' => 'Detail item berhasil diambil.',
@@ -360,7 +364,7 @@ class ItemController extends Controller
             ? $validated['variants'] 
             : ItemVariant::where('item_id', $item->id)->get()->map(fn($v) => [
                 'name' => $v->name,
-                'selling_price' => ($v->name === 'Default' && isset($validated['selling_price'])) ? $priceUnit : (float)$v->selling_price
+                'selling_price' => (float)$v->selling_price
             ])->toArray();
 
         $this->validatePrices($costPrice, $priceUnit, $itemName, $variantsToCheck);
@@ -402,15 +406,6 @@ class ItemController extends Controller
                     if ($variantsToDelete->isNotEmpty()) {
                         DB::table('pricelist_items')->whereIn('item_variant_id', $variantsToDelete)->delete();
                         ItemVariant::whereIn('id', $variantsToDelete)->delete();
-                    }
-                } else {
-                    // If variants not provided, update the first one as default behavior (or keep existing)
-                    $variant = ItemVariant::where('item_id', $item->id)->first();
-                    if ($variant) {
-                        $variant->update([
-                            'selling_price' => $validated['selling_price'] ?? $variant->selling_price,
-                            'is_active' => $validated['is_active'] ?? $variant->is_active
-                        ]);
                     }
                 }
 
