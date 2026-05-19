@@ -9,15 +9,6 @@ use OpenApi\Annotations as OA;
 
 class DashboardController extends Controller
 {
-    /**
-     * @OA\Get(
-     *     path="/api/report/dashboard/summary",
-     *     summary="Get financial dashboard summary",
-     *     tags={"Report - Analytics"},
-     *     security={{"bearerAuth": {}}},
-     *     @OA\Response(response="200", description="Summary Data")
-     * )
-     */
     private function applyBaseFilters($query, $tenantId, $outletId, $dateFrom, $dateTo, $tablePrefix = '')
     {
         $prefix = $tablePrefix ? $tablePrefix . '.' : '';
