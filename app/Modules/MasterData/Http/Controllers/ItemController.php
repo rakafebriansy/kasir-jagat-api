@@ -173,7 +173,7 @@ class ItemController extends Controller
             'description' => 'nullable|string',
             'rack_location' => 'nullable|string|max:255',
             'uom_id' => 'required|uuid|exists:uoms,id',
-            'sku' => 'required|string|unique:items,sku',
+            'sku' => 'nullable|string|unique:items,sku',
             'cost_price' => 'required|numeric|min:0',
             'selling_price' => 'required|numeric|min:0',
             'attributes' => 'nullable|array',
