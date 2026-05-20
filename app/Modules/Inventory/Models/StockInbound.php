@@ -20,8 +20,7 @@ class StockInbound extends Model
         'inbound_date',
         'notes',
         'subtotal',
-        'tax_percentage',
-        'tax_amount',
+
         'total_amount',
     ];
 

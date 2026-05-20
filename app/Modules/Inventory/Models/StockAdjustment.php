@@ -18,8 +18,7 @@ class StockAdjustment extends Model
         'reason',
         'notes',
         'subtotal',
-        'tax_percentage',
-        'tax_amount',
+
         'total_amount',
     ];
 
