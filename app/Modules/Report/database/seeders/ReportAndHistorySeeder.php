@@ -26,9 +26,9 @@ class ReportAndHistorySeeder extends Seeder
      */
     public function run(): void
     {
-        $tenant = Tenant::where('name', 'PT Grosir Nusantara')->first();
+        $tenant = Tenant::first();
         if (!$tenant) {
-            $this->command->warn('Tenant PT Grosir Nusantara not found. Skipping ReportAndHistorySeeder.');
+            $this->command->warn('Tenant not found. Skipping ReportAndHistorySeeder.');
             return;
         }
 
