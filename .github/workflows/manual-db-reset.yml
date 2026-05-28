@@ -3,11 +3,14 @@ name: Manual Database Reset
 on:
   workflow_dispatch:
     inputs:
-      seed_database:
-        description: 'Run Database Seeder? (Yes = migrate:fresh --seed, No = migrate:fresh)'
+      seed_type:
+        description: 'Pilihan Reset'
         required: true
-        type: boolean
-        default: true
+        type: choice
+        options:
+          - 'Dengan Dummy'
+          - 'Tanpa Dummy'
+        default: 'Dengan Dummy'
 
 jobs:
   reset-database:
@@ -26,12 +29,12 @@ jobs:
             
             echo "Menyiapkan ulang database pada server..."
             
-            if [ "${{ github.event.inputs.seed_database }}" == "true" ]; then
-              echo "Menjalankan migrate:fresh dengan seeders..."
-              docker exec kasir_jagat_app php artisan migrate:fresh --seed --force
+            if [ "${{ github.event.inputs.seed_type }}" == "Dengan Dummy" ]; then
+              echo "Menjalankan migrate:fresh --seed dengan DUMMY data..."
+              docker exec -e SEED_DUMMY_DATA=true kasir_jagat_app php artisan migrate:fresh --seed --force
             else
-              echo "Menjalankan migrate:fresh tanpa seeders..."
-              docker exec kasir_jagat_app php artisan migrate:fresh --force
+              echo "Menjalankan migrate:fresh --seed TANPA dummy data..."
+              docker exec -e SEED_DUMMY_DATA=false kasir_jagat_app php artisan migrate:fresh --seed --force
             fi
             
             echo "Database berhasil direset!"
