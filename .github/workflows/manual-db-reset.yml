@@ -1,0 +1,37 @@
+name: Manual Database Reset
+
+on:
+  workflow_dispatch:
+    inputs:
+      seed_database:
+        description: 'Run Database Seeder? (Yes = migrate:fresh --seed, No = migrate:fresh)'
+        required: true
+        type: boolean
+        default: true
+
+jobs:
+  reset-database:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Execute Database Reset via SSH
+        uses: appleboy/ssh-action@v1.0.3
+        with:
+          host: ${{ secrets.SERVER_HOST }}
+          username: ${{ secrets.SERVER_USERNAME }}
+          key: ${{ secrets.SERVER_SSH_KEY }}
+          port: ${{ secrets.SERVER_PORT }}
+          script: |
+            set -e
+            cd /var/www/kasir-jagat-api
+            
+            echo "Menyiapkan ulang database pada server..."
+            
+            if [ "${{ github.event.inputs.seed_database }}" == "true" ]; then
+              echo "Menjalankan migrate:fresh dengan seeders..."
+              docker exec kasir_jagat_app php artisan migrate:fresh --seed --force
+            else
+              echo "Menjalankan migrate:fresh tanpa seeders..."
+              docker exec kasir_jagat_app php artisan migrate:fresh --force
+            fi
+            
+            echo "Database berhasil direset!"
