@@ -13,7 +13,7 @@ class ReportSeeder extends Seeder
 {
     public function run(): void
     {
-        $tenant = Tenant::where('name', 'PT Grosir Nusantara')->first();
+        $tenant = Tenant::first();
         if (!$tenant) return;
 
         $outlet = \App\Modules\Core\Models\Outlet::where('tenant_id', $tenant->id)->first();

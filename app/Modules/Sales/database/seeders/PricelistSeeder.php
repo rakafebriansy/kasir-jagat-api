@@ -12,7 +12,7 @@ class PricelistSeeder extends Seeder
 {
     public function run(): void
     {
-        $tenant = Tenant::where('name', 'PT Grosir Nusantara')->first();
+        $tenant = Tenant::first();
         if (!$tenant) return;
 
         $pricelist = Pricelist::updateOrCreate(

@@ -10,7 +10,7 @@ class CategorySeeder extends Seeder
 {
     public function run(): void
     {
-        $tenant = Tenant::where('name', 'PT Grosir Nusantara')->first();
+        $tenant = Tenant::first();
         if (!$tenant) return;
 
         Category::updateOrCreate(['tenant_id' => $tenant->id, 'name' => 'Sembako'], ['slug' => 'sembako']);

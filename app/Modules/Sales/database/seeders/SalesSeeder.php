@@ -26,7 +26,7 @@ class SalesSeeder extends Seeder
 {
     public function run(): void
     {
-        $tenant = Tenant::where('name', 'PT Grosir Nusantara')->first();
+        $tenant = Tenant::first();
         if (!$tenant) return;
 
         $outlet = Outlet::where('tenant_id', $tenant->id)->where('name', 'Cabang Sidoarjo')->first();

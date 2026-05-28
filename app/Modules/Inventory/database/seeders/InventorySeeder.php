@@ -20,7 +20,7 @@ class InventorySeeder extends Seeder
 {
     public function run(): void
     {
-        $tenant = Tenant::where('name', 'PT Grosir Nusantara')->first();
+        $tenant = Tenant::first();
         if (!$tenant) return;
 
         $outlets = Outlet::where('tenant_id', $tenant->id)->get();
