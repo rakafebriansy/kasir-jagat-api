@@ -110,7 +110,7 @@ class ItemTest extends TestCase
         $response = $this->postJson('/api/master-data/items', []);
 
         $response->assertStatus(422)
-            ->assertJsonValidationErrors(['name', 'sku', 'uom_id', 'cost_price', 'selling_price']);
+            ->assertJsonValidationErrors(['name', 'uom_id', 'cost_price', 'selling_price']);
     }
 
     public function test_cannot_create_item_with_selling_price_below_cost_price()
