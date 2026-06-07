@@ -7,8 +7,6 @@ use App\Modules\Core\Models\Outlet;
 use App\Modules\Core\Models\Tenant;
 use App\Modules\Inventory\Models\Stock;
 use App\Modules\Partner\Models\Customer;
-use App\Modules\Sales\Models\Pricelist;
-use App\Modules\Sales\Models\PricelistItem;
 use App\Modules\Sales\Models\SalesOrder;
 use App\Modules\Sales\Models\SalesOrderLine;
 use App\Modules\Sales\Models\Payment;
@@ -38,34 +36,7 @@ class SalesSeeder extends Seeder
         $user = User::where('tenant_id', $tenant->id)->first();
         $customer = Customer::where('tenant_id', $tenant->id)->first();
 
-        // 1. Create Pricelists
-        $pricelist = Pricelist::create([
-            'tenant_id' => $tenant->id,
-            'name' => 'Reseller VIP',
-            'is_active' => true
-        ]);
-
         $items = Item::with('variants')->where('tenant_id', $tenant->id)->get();
-
-        foreach ($items as $item) {
-            if ($item->variants->isNotEmpty()) {
-                foreach ($item->variants as $variant) {
-                    PricelistItem::create([
-                        'pricelist_id' => $pricelist->id,
-                        'item_id' => $item->id,
-                        'item_variant_id' => $variant->id,
-                        'price' => $variant->selling_price * 0.9 // 10% discount for VIP
-                    ]);
-                }
-            } else {
-                PricelistItem::create([
-                    'pricelist_id' => $pricelist->id,
-                    'item_id' => $item->id,
-                    'item_variant_id' => null,
-                    'price' => $item->selling_price * 0.9 // 10% discount for VIP
-                ]);
-            }
-        }
 
         // 1.5. Initialize high stock for Sidoarjo
         $this->command->info("Initializing base stock (10,000) for all items in Cabang Sidoarjo...");
@@ -146,7 +117,7 @@ class SalesSeeder extends Seeder
                         $variant = $item->variants->isNotEmpty() ? $item->variants->random() : null;
                         
                         $qty = rand(1, 10);
-                        $price = $variant ? $variant->selling_price : $item->selling_price;
+                        $price = $variant ? ($variant->price_tiers[0]['tier_price'] ?? ($item->selling_price ?? 0)) : $item->selling_price;
                         $cost = (float) ($item->cost_price ?? 0);
                         $lineTotal = $qty * $price;
                         $subtotal += $lineTotal;

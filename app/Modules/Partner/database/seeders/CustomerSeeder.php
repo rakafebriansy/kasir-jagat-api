@@ -54,15 +54,8 @@ class CustomerSeeder extends Seeder
             ],
         ];
 
-        $pricelist = \App\Modules\Sales\Models\Pricelist::where('tenant_id', $tenant->id)->first();
-
         foreach ($customers as $index => $customerData) {
             $customer = Customer::create($customerData);
-            
-            // Assign pricelist to every other customer
-            if ($pricelist && $index % 2 == 0) {
-                $customer->update(['pricelist_id' => $pricelist->id]);
-            }
         }
     }
 }

@@ -90,7 +90,7 @@ class ReportAndHistorySeeder extends Seeder
 
                 foreach ($randomVariants as $variant) {
                     $qty = rand(1, 5);
-                    $price = $variant->selling_price;
+                    $price = $variant->price_tiers[0]['tier_price'] ?? ($variant->item->selling_price ?? 0);
                     $lineTotal = $qty * $price;
                     $subtotal += $lineTotal;
 

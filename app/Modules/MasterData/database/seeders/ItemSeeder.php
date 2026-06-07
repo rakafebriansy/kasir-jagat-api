@@ -104,7 +104,7 @@ class ItemSeeder extends Seeder
                     ItemVariant::updateOrCreate(
                         ['item_id' => $item->id, 'name' => $vData['name']],
                         [
-                            'selling_price' => $vData['price'],
+                            'price_tiers' => [['tier_qty' => 1, 'tier_price' => $vData['price']]],
                             'is_active' => true
                         ]
                     );
@@ -113,7 +113,7 @@ class ItemSeeder extends Seeder
                 ItemVariant::updateOrCreate(
                     ['item_id' => $item->id, 'name' => $data['variant'] ?? 'Default'],
                     [
-                        'selling_price' => $data['price'],
+                        'price_tiers' => [['tier_qty' => 1, 'tier_price' => $data['price']]],
                         'is_active' => true
                     ]
                 );
