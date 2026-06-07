@@ -30,58 +30,70 @@ class ItemSeeder extends Seeder
         $catPersonalCare = Category::where('tenant_id', $tenant->id)->where('slug', 'perawatan-tubuh')->first();
 
         $itemsData = [
-            ['cat' => $catBasicGoods, 'name' => 'Beras Rojo Lele 5Kg', 'sku' => 'BRL-5KG', 'uom' => $uomPcs, 'price' => 65000],
-            ['cat' => $catBasicGoods, 'name' => 'Beras Rojo Lele 25Kg', 'sku' => 'BRL-25KG', 'uom' => $uomPcs, 'price' => 315000],
-            ['cat' => $catBasicGoods, 'name' => 'Minyak Goreng Bimoli 2L', 'sku' => 'BIM-2L-DUS', 'uom' => $uomDus, 'price' => 205000, 'variant' => 'Dus isi 6'],
-            ['cat' => $catBasicGoods, 'name' => 'Minyak Goreng Bimoli 2L', 'sku' => 'BIM-2L-PCS', 'uom' => $uomPcs, 'price' => 35000, 'variant' => 'Pcs'],
-            ['cat' => $catBasicGoods, 'name' => 'Gula Pasir Gulaku 1Kg', 'sku' => 'GLK-1KG-DUS', 'uom' => $uomDus, 'price' => 380000, 'variant' => 'Dus isi 24'],
-            ['cat' => $catBasicGoods, 'name' => 'Tepung Terigu Segitiga Biru 1Kg', 'sku' => 'SGB-1KG', 'uom' => $uomDus, 'price' => 140000, 'variant' => 'Dus isi 12'],
-
-            ['cat' => $catDrink, 'name' => 'Kopi Kapal Api Mix', 'sku' => 'KAP-MIX-DUS', 'uom' => $uomDus, 'price' => 135000, 'variant' => 'Dus isi 12 Renteng'],
-            ['cat' => $catDrink, 'name' => 'Kopi Kapal Api Mix', 'sku' => 'KAP-MIX-RTG', 'uom' => $uomRenteng, 'price' => 12000, 'variant' => '1 Renteng isi 10'],
-            ['cat' => $catDrink, 'name' => 'Aqua Botol 600ml', 'sku' => 'AQUA-600-DUS', 'uom' => $uomDus, 'price' => 52000, 'variant' => 'Dus isi 24'],
-            ['cat' => $catDrink, 'name' => 'Aqua Gelas 240ml', 'sku' => 'AQUA-240-DUS', 'uom' => $uomDus, 'price' => 32000, 'variant' => 'Dus isi 48'],
-            ['cat' => $catDrink, 'name' => 'Teh Gelas', 'sku' => 'TEH-GLS-DUS', 'uom' => $uomDus, 'price' => 21000, 'variant' => 'Dus isi 24'],
-            ['cat' => $catDrink, 'name' => 'Susu Indomilk Kental Manis', 'sku' => 'IND-SKM-KLG', 'uom' => $uomLusin, 'price' => 145000, 'variant' => 'Lusin'],
-
-            ['cat' => $catSnack, 'name' => 'Indomie Rasa Kaldu Ayam', 'sku' => 'IND-KLD-DUS', 'uom' => $uomDus, 'price' => 110000, 'variant' => 'Dus isi 40'],
-            ['cat' => $catSnack, 'name' => 'Indomie Mie Goreng', 'sku' => 'IND-GRG-DUS', 'uom' => $uomDus, 'price' => 115000, 'variant' => 'Dus isi 40'],
-            ['cat' => $catSnack, 'name' => 'Taro Net Seaweed', 'sku' => 'TRO-SWD-PACK', 'uom' => $uomPack, 'price' => 45000, 'variant' => 'Pack isi 10'],
-            ['cat' => $catSnack, 'name' => 'Chitato Rasa Sapi Panggang', 'sku' => 'CHT-SP-PACK', 'uom' => $uomPack, 'price' => 55000, 'variant' => 'Pack isi 10'],
-            ['cat' => $catSnack, 'name' => 'Kacang Garuda Rosta', 'sku' => 'GRD-RST-Renteng', 'uom' => $uomRenteng, 'price' => 9500, 'variant' => 'Renteng isi 10'],
-
-            ['cat' => $catPersonalCare, 'name' => 'Sabun Mandi Lifebuoy Merah', 'sku' => 'LFB-MRH-DUS', 'uom' => $uomDus, 'price' => 285000, 'variant' => 'Dus isi 144'],
-            ['cat' => $catPersonalCare, 'name' => 'Sabun Mandi Lifebuoy Merah', 'sku' => 'LFB-MRH-LSN', 'uom' => $uomLusin, 'price' => 25000, 'variant' => 'Lusin'],
-            ['cat' => $catPersonalCare, 'name' => 'Shampoo Clear Menthol 170ml', 'sku' => 'CLR-MEN-170', 'uom' => $uomLusin, 'price' => 240000, 'variant' => 'Lusin isi 12'],
-            ['cat' => $catPersonalCare, 'name' => 'Pasta Gigi Pepsodent 190g', 'sku' => 'PEP-190-DUS', 'uom' => $uomDus, 'price' => 480000, 'variant' => 'Dus isi 48'],
-            ['cat' => $catPersonalCare, 'name' => 'Sikat Gigi Formula', 'sku' => 'FRM-SKT-LSN', 'uom' => $uomLusin, 'price' => 45000, 'variant' => 'Lusin'],
-            ['cat' => $catPersonalCare, 'name' => 'Detergen Rinso Anti Noda 700g', 'sku' => 'RNS-700-BAL', 'uom' => $uomBal, 'price' => 210000, 'variant' => 'Bal isi 12'],
-            
-            // Multi-variant items
             [
-                'cat' => $catDrink, 
-                'name' => 'Susu Indomilk 190ml', 
-                'sku' => 'IND-190', 
-                'uom' => $uomPcs, 
-                'price' => 5000, 
+                'cat' => $catBasicGoods, 'name' => 'Beras Rojo Lele 5Kg', 'sku' => 'BRL-5KG', 'uom' => $uomPcs, 'price' => 65000,
                 'variants' => [
-                    ['name' => 'Coklat', 'sku' => 'IND-190-CKT', 'price' => 5200],
-                    ['name' => 'Vanilla', 'sku' => 'IND-190-VNL', 'price' => 5000],
-                    ['name' => 'Strawberry', 'sku' => 'IND-190-STB', 'price' => 5000],
+                    ['name' => 'Eceran', 'price_tiers' => [['tier_qty' => 1, 'tier_price' => 65000]]],
+                    ['name' => 'Grosir', 'price_tiers' => [['tier_qty' => 1, 'tier_price' => 64000], ['tier_qty' => 5, 'tier_price' => 63000]]],
                 ]
             ],
             [
-                'cat' => $catBasicGoods, 
-                'name' => 'Beras Rojo Lele', 
-                'sku' => 'BRL', 
-                'uom' => $uomPcs, 
-                'price' => 13000, 
+                'cat' => $catBasicGoods, 'name' => 'Minyak Goreng Bimoli 2L', 'sku' => 'BIM-2L', 'uom' => $uomPcs, 'price' => 35000,
                 'variants' => [
-                    ['name' => '5Kg', 'sku' => 'BRL-5KG-VAR', 'price' => 65000],
-                    ['name' => '10Kg', 'sku' => 'BRL-10KG-VAR', 'price' => 128000],
-                    ['name' => '25Kg', 'sku' => 'BRL-25KG-VAR', 'price' => 310000],
+                    ['name' => 'Eceran', 'price_tiers' => [['tier_qty' => 1, 'tier_price' => 35000]]],
+                    ['name' => 'Grosir', 'price_tiers' => [['tier_qty' => 1, 'tier_price' => 34500], ['tier_qty' => 6, 'tier_price' => 34000], ['tier_qty' => 12, 'tier_price' => 33500]]],
+                    ['name' => 'Promo Idul Fitri', 'price_tiers' => [['tier_qty' => 1, 'tier_price' => 32000]]],
                 ]
             ],
+            [
+                'cat' => $catBasicGoods, 'name' => 'Gula Pasir Gulaku 1Kg', 'sku' => 'GLK-1KG', 'uom' => $uomPcs, 'price' => 16000,
+                'variants' => [
+                    ['name' => 'Eceran', 'price_tiers' => [['tier_qty' => 1, 'tier_price' => 16000]]],
+                    ['name' => 'Grosir', 'price_tiers' => [['tier_qty' => 1, 'tier_price' => 15500], ['tier_qty' => 24, 'tier_price' => 15000]]],
+                ]
+            ],
+            [
+                'cat' => $catDrink, 'name' => 'Kopi Kapal Api Mix', 'sku' => 'KAP-MIX', 'uom' => $uomRenteng, 'price' => 12000,
+                'variants' => [
+                    ['name' => 'Eceran', 'price_tiers' => [['tier_qty' => 1, 'tier_price' => 12000]]],
+                    ['name' => 'Grosir', 'price_tiers' => [['tier_qty' => 1, 'tier_price' => 11500], ['tier_qty' => 10, 'tier_price' => 11000]]],
+                ]
+            ],
+            [
+                'cat' => $catDrink, 'name' => 'Aqua Botol 600ml', 'sku' => 'AQUA-600', 'uom' => $uomPcs, 'price' => 3000,
+                'variants' => [
+                    ['name' => 'Eceran', 'price_tiers' => [['tier_qty' => 1, 'tier_price' => 3000]]],
+                    ['name' => 'Grosir', 'price_tiers' => [['tier_qty' => 1, 'tier_price' => 2800], ['tier_qty' => 24, 'tier_price' => 2500]]],
+                ]
+            ],
+            [
+                'cat' => $catSnack, 'name' => 'Indomie Mie Goreng', 'sku' => 'IND-GRG', 'uom' => $uomPcs, 'price' => 3000,
+                'variants' => [
+                    ['name' => 'Eceran', 'price_tiers' => [['tier_qty' => 1, 'tier_price' => 3000]]],
+                    ['name' => 'Grosir', 'price_tiers' => [['tier_qty' => 1, 'tier_price' => 2900], ['tier_qty' => 40, 'tier_price' => 2800]]],
+                ]
+            ],
+            [
+                'cat' => $catSnack, 'name' => 'Taro Net Seaweed', 'sku' => 'TRO-SWD', 'uom' => $uomPcs, 'price' => 5000,
+                'variants' => [
+                    ['name' => 'Eceran', 'price_tiers' => [['tier_qty' => 1, 'tier_price' => 5000]]],
+                    ['name' => 'Grosir', 'price_tiers' => [['tier_qty' => 1, 'tier_price' => 4800], ['tier_qty' => 10, 'tier_price' => 4500]]],
+                ]
+            ],
+            [
+                'cat' => $catPersonalCare, 'name' => 'Sabun Mandi Lifebuoy Merah', 'sku' => 'LFB-MRH', 'uom' => $uomPcs, 'price' => 4000,
+                'variants' => [
+                    ['name' => 'Eceran', 'price_tiers' => [['tier_qty' => 1, 'tier_price' => 4000]]],
+                    ['name' => 'Grosir', 'price_tiers' => [['tier_qty' => 1, 'tier_price' => 3800], ['tier_qty' => 12, 'tier_price' => 3500]]],
+                ]
+            ],
+            [
+                'cat' => $catDrink, 'name' => 'Susu Indomilk 190ml', 'sku' => 'IND-190', 'uom' => $uomPcs, 'price' => 5000,
+                'variants' => [
+                    ['name' => 'Eceran', 'price_tiers' => [['tier_qty' => 1, 'tier_price' => 5000]]],
+                    ['name' => 'Grosir', 'price_tiers' => [['tier_qty' => 1, 'tier_price' => 4800], ['tier_qty' => 24, 'tier_price' => 4500]]],
+                ]
+            ]
         ];
 
         foreach ($itemsData as $data) {
@@ -93,7 +105,7 @@ class ItemSeeder extends Seeder
                     'sku' => $data['sku'],
                     'cost_price' => $data['price'] * 0.8,
                     'selling_price' => $data['price'],
-                    'description' => 'Produk grosir ' . $data['name'],
+                    'description' => 'Produk ' . $data['name'],
                     'attributes' => [],
                     'is_active' => true
                 ]
@@ -104,14 +116,14 @@ class ItemSeeder extends Seeder
                     ItemVariant::updateOrCreate(
                         ['item_id' => $item->id, 'name' => $vData['name']],
                         [
-                            'price_tiers' => [['tier_qty' => 1, 'tier_price' => $vData['price']]],
+                            'price_tiers' => $vData['price_tiers'],
                             'is_active' => true
                         ]
                     );
                 }
             } else {
                 ItemVariant::updateOrCreate(
-                    ['item_id' => $item->id, 'name' => $data['variant'] ?? 'Default'],
+                    ['item_id' => $item->id, 'name' => 'Eceran'],
                     [
                         'price_tiers' => [['tier_qty' => 1, 'tier_price' => $data['price']]],
                         'is_active' => true
