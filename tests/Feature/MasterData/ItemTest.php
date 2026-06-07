@@ -143,8 +143,13 @@ class ItemTest extends TestCase
             'variants' => [
                 [
                     'name' => 'Low Spec',
-                    'selling_price' => 8000, // Below cost price!
-                    'sku' => 'LAPVAR-001-LOW'
+                    'sku' => 'LAPVAR-001-LOW',
+                    'price_tiers' => [
+                        [
+                            'tier_qty' => 1,
+                            'tier_price' => 8000 // Below cost price!
+                        ]
+                    ]
                 ]
             ]
         ];
@@ -152,11 +157,11 @@ class ItemTest extends TestCase
         $response = $this->postJson('/api/master-data/items', $data);
 
         $response->assertStatus(422)
-            ->assertJsonValidationErrors(['variants.0.selling_price'])
+            ->assertJsonValidationErrors(['variants.0.price_tiers.0.tier_price'])
             ->assertJson([
                 'errors' => [
-                    'variants.0.selling_price' => [
-                        'Varian harga jual tidak boleh di bawah harga modal'
+                    'variants.0.price_tiers.0.tier_price' => [
+                        'Harga tier varian tidak boleh di bawah harga modal'
                     ]
                 ]
             ]);

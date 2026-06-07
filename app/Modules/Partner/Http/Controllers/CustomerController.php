@@ -74,13 +74,6 @@ class CustomerController extends Controller
             'phone'        => 'nullable|string',
             'email'        => 'nullable|email',
             'address'      => 'nullable|string',
-            'pricelist_id' => [
-                'nullable',
-                'uuid',
-                \Illuminate\Validation\Rule::exists('pricelists', 'id')->where(function ($query) {
-                    $query->where('tenant_id', auth()->user()->tenant_id);
-                }),
-            ],
         ]);
 
         try {
@@ -121,13 +114,6 @@ class CustomerController extends Controller
             'phone'        => 'nullable|string',
             'email'        => 'nullable|email',
             'address'      => 'nullable|string',
-            'pricelist_id' => [
-                'nullable',
-                'uuid',
-                \Illuminate\Validation\Rule::exists('pricelists', 'id')->where(function ($query) {
-                    $query->where('tenant_id', auth()->user()->tenant_id);
-                }),
-            ],
         ]);
 
         $customer = Customer::where('tenant_id', auth()->user()->tenant_id)->where('id', $id)->first();

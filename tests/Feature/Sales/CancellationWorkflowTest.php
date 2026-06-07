@@ -60,7 +60,9 @@ class CancellationWorkflowTest extends TestCase
             'uom_id' => $uom->id, 
             'sku' => 'X-001', 
             'cost_price' => 8000,
-            'selling_price' => 10000
+            'price_tiers' => [
+                ['tier_qty' => 1, 'tier_price' => 10000]
+            ]
         ]);
 
         $this->stock = Stock::create([

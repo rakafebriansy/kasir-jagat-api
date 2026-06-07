@@ -12,12 +12,12 @@ class ItemVariant extends Model
     protected $fillable = [
         'item_id',
         'name',
-        'selling_price',
+        'price_tiers',
         'is_active'
     ];
 
     protected $casts = [
-        'selling_price' => 'double',
+        'price_tiers' => 'array',
         'is_active' => 'boolean'
     ];
 

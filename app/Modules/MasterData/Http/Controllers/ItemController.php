@@ -89,7 +89,7 @@ class ItemController extends Controller
                     'items.sku as sku',
                     'item_variants.name',
                     'items.cost_price as cost_price',
-                    'item_variants.selling_price',
+                    'item_variants.price_tiers',
                     'uoms.name as uom_name',
                     'item_variants.is_active'
                 ])
@@ -103,6 +103,9 @@ class ItemController extends Controller
                 $itemVariants = $variants->get($item->id, []);
                 foreach ($itemVariants as $v) {
                     $v->is_active = (bool) $v->is_active;
+                    if (is_string($v->price_tiers)) {
+                        $v->price_tiers = json_decode($v->price_tiers, true) ?? [];
+                    }
                 }
                 $item->variants = $itemVariants;
                 
@@ -180,8 +183,9 @@ class ItemController extends Controller
             'is_active' => 'nullable|boolean',
             'variants' => 'nullable|array',
             'variants.*.name' => 'required|string|max:255',
-            'variants.*.selling_price' => 'required|numeric|min:0',
-            'variants.*.sku' => 'nullable|string'
+            'variants.*.price_tiers' => 'nullable|array',
+            'variants.*.price_tiers.*.tier_qty' => 'required|numeric|min:1',
+            'variants.*.price_tiers.*.tier_price' => 'required|numeric|min:0'
         ]);
 
         // Validation: Harga jual tak boleh di bawah harga beli
@@ -216,7 +220,7 @@ class ItemController extends Controller
                         ItemVariant::create([
                             'item_id' => $item->id,
                             'name' => $v['name'],
-                            'selling_price' => $v['selling_price'],
+                            'price_tiers' => isset($v['price_tiers']) ? json_encode($v['price_tiers']) : null,
                             'is_active' => true
                         ]);
                     }
@@ -286,7 +290,7 @@ class ItemController extends Controller
                 'items.sku as sku',
                 'item_variants.name',
                 'items.cost_price as cost_price',
-                'item_variants.selling_price',
+                'item_variants.price_tiers',
                 'uoms.name as uom_name',
                 'item_variants.is_active'
             ])
@@ -295,6 +299,9 @@ class ItemController extends Controller
             
         foreach ($variants as $v) {
             $v->is_active = (bool) $v->is_active;
+            if (is_string($v->price_tiers)) {
+                $v->price_tiers = json_decode($v->price_tiers, true) ?? [];
+            }
         }
 
         return response()->json([
@@ -345,8 +352,9 @@ class ItemController extends Controller
             'variants' => 'nullable|array',
             'variants.*.id' => 'nullable|uuid',
             'variants.*.name' => 'required|string|max:255',
-            'variants.*.selling_price' => 'required|numeric|min:0',
-            'variants.*.sku' => 'nullable|string'
+            'variants.*.price_tiers' => 'nullable|array',
+            'variants.*.price_tiers.*.tier_qty' => 'required|numeric|min:1',
+            'variants.*.price_tiers.*.tier_price' => 'required|numeric|min:0'
         ]);
 
         $item = Item::where('tenant_id', auth()->user()->tenant_id)->where('id', $id)->first();
@@ -364,7 +372,7 @@ class ItemController extends Controller
             ? $validated['variants'] 
             : ItemVariant::where('item_id', $item->id)->get()->map(fn($v) => [
                 'name' => $v->name,
-                'selling_price' => (float)$v->selling_price
+                'price_tiers' => is_string($v->price_tiers) ? json_decode($v->price_tiers, true) : $v->price_tiers
             ])->toArray();
 
         $this->validatePrices($costPrice, $priceUnit, $itemName, $variantsToCheck);
@@ -385,7 +393,7 @@ class ItemController extends Controller
                     foreach ($validated['variants'] as $v) {
                         $variantData = [
                             'name' => $v['name'],
-                            'selling_price' => $v['selling_price'],
+                            'price_tiers' => isset($v['price_tiers']) ? (is_string($v['price_tiers']) ? $v['price_tiers'] : json_encode($v['price_tiers'])) : null,
                             'is_active' => true
                         ];
 
@@ -404,7 +412,6 @@ class ItemController extends Controller
                     // Delete variants not in the list and their associated pricelist items
                     $variantsToDelete = ItemVariant::where('item_id', $item->id)->whereNotIn('id', $variantIds)->pluck('id');
                     if ($variantsToDelete->isNotEmpty()) {
-                        DB::table('pricelist_items')->whereIn('item_variant_id', $variantsToDelete)->delete();
                         ItemVariant::whereIn('id', $variantsToDelete)->delete();
                     }
                 }
@@ -475,11 +482,15 @@ class ItemController extends Controller
         }
 
         foreach ($variants as $index => $v) {
-            $vPrice = (float) $v['selling_price'];
-            if ($vPrice < $costPrice) {
-                throw \Illuminate\Validation\ValidationException::withMessages([
-                    "variants.{$index}.selling_price" => ["Varian harga jual tidak boleh di bawah harga modal"]
-                ]);
+            if (!empty($v['price_tiers'])) {
+                foreach ($v['price_tiers'] as $tierIndex => $tier) {
+                    $tierPrice = (float) $tier['tier_price'];
+                    if ($tierPrice < $costPrice) {
+                        throw \Illuminate\Validation\ValidationException::withMessages([
+                            "variants.{$index}.price_tiers.{$tierIndex}.tier_price" => ["Harga tier varian tidak boleh di bawah harga modal"]
+                        ]);
+                    }
+                }
             }
         }
     }

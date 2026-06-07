@@ -55,7 +55,9 @@ class PosCheckoutTest extends TestCase
             'sku' => 'X-001',
             'name' => 'Standard',
             'cost_price' => 15000,
-            'selling_price' => 20000
+            'price_tiers' => [
+                ['tier_qty' => 1, 'tier_price' => 20000]
+            ]
         ]);
 
         // Initial Stock = 100

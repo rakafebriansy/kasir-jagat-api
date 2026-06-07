@@ -61,7 +61,9 @@ class DestroyValidationTest extends TestCase
             'sku' => 'TEST-SKU',
             'name' => 'Default',
             'cost_price' => 800,
-            'selling_price' => 1000
+            'price_tiers' => [
+                ['tier_qty' => 1, 'tier_price' => 1000]
+            ]
         ]);
 
         $response = $this->deleteJson("/api/master-data/uoms/{$uom->id}");

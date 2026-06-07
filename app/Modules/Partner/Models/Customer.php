@@ -24,16 +24,11 @@ class Customer extends Model
     use HasUuids;
 
     protected $fillable = [
-        'tenant_id', 'name', 'phone', 'email', 'address', 'pricelist_id',
+        'tenant_id', 'name', 'phone', 'email', 'address',
     ];
 
     public function tenant()
     {
         return $this->belongsTo(Tenant::class);
-    }
-
-    public function pricelist()
-    {
-        return $this->belongsTo(\App\Modules\Sales\Models\Pricelist::class);
     }
 }

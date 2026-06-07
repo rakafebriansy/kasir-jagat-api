@@ -18,7 +18,6 @@ use App\Models\BaseModel as Model;
  *     @OA\Property(property="tenant_id", type="string", format="uuid"),
  *     @OA\Property(property="outlet_id", type="string", format="uuid"),
  *     @OA\Property(property="customer_id", type="string", format="uuid", nullable=true),
- *     @OA\Property(property="pricelist_id", type="string", format="uuid", nullable=true),
  *     @OA\Property(property="user_id", type="string", format="uuid"),
  *     @OA\Property(property="order_number", type="string", example="SO-2026-0001"),
  *     @OA\Property(property="date", type="string", format="date", example="2026-03-30"),
@@ -48,7 +47,6 @@ class SalesOrder extends Model
         'tenant_id',
         'outlet_id',
         'customer_id',
-        'pricelist_id',
         'user_id',
         'order_number',
         'subtotal',
@@ -110,10 +108,6 @@ class SalesOrder extends Model
         return $this->hasMany(SaleCancellation::class);
     }
 
-    public function pricelist()
-    {
-        return $this->belongsTo(\App\Modules\Sales\Models\Pricelist::class);
-    }
 
     public function receivable()
     {

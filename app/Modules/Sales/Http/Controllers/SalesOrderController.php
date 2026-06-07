@@ -94,7 +94,6 @@ class SalesOrderController extends Controller
      *             required={"outlet_id", "items"},
      *             @OA\Property(property="outlet_id", type="string", format="uuid"),
      *             @OA\Property(property="customer_id", type="string", format="uuid", nullable=true),
-     *             @OA\Property(property="pricelist_id", type="string", format="uuid", nullable=true),
      *             @OA\Property(property="discount_amount", type="number", example=5000),
      *             @OA\Property(property="additional_charges", type="array", @OA\Items(
      *                 @OA\Property(property="name", type="string", example="Shipping"),
@@ -120,7 +119,6 @@ class SalesOrderController extends Controller
         $validated = $request->validate([
             'outlet_id' => 'required|uuid|exists:outlets,id',
             'customer_id' => 'nullable|uuid|exists:customers,id',
-            'pricelist_id' => 'nullable|uuid|exists:pricelists,id',
             'discount_amount' => 'numeric|min:0',
             'additional_charges' => 'nullable|array',
             'additional_charges.*.name' => 'required_with:additional_charges|string',
@@ -153,15 +151,7 @@ class SalesOrderController extends Controller
             }
         }
 
-        // Validasi: jika pricelist_id dikirim, pastikan customer tergabung di pricelist tersebut
-        if (!empty($validated['pricelist_id']) && !empty($validated['customer_id'])) {
-            $customer = \App\Modules\Partner\Models\Customer::find($validated['customer_id']);
-            if (!$customer || $customer->pricelist_id !== $validated['pricelist_id']) {
-                return response()->json([
-                    'message' => 'Pelanggan tidak tergabung dalam skema harga yang dipilih.'
-                ], 422);
-            }
-        }
+
 
         try {
             DB::beginTransaction();
@@ -184,15 +174,7 @@ class SalesOrderController extends Controller
                     ->keyBy(fn($v) => (string)$v->id) 
                 : collect();
 
-            $pricelistItems = collect();
-            if (!empty($validated['pricelist_id'])) {
-                $pricelistItems = \App\Modules\Sales\Models\PricelistItem::where('pricelist_id', $validated['pricelist_id'])
-                    ->whereIn('item_id', $itemIds)
-                    ->get()
-                    ->keyBy(function($item) {
-                        return (string)$item->item_id . '_' . ($item->item_variant_id ?? 'null');
-                    });
-            }
+
 
             $subtotal = 0;
             $totalAdditionalCharges = 0;
@@ -213,13 +195,7 @@ class SalesOrderController extends Controller
                 $priceUnit = $itemData['price_unit'];
                 $discountAmount = $itemData['discount_amount'] ?? 0;
 
-                // Override price with pricelist
-                if (!empty($validated['pricelist_id'])) {
-                    $plKey = $itemId . '_' . ($variantId ?? 'null');
-                    if ($pricelistItems->has($plKey)) {
-                        $priceUnit = $pricelistItems->get($plKey)->price;
-                    }
-                }
+
 
                 $lineTotal = ($quantity * $priceUnit) - $discountAmount;
                 $subtotal += $lineTotal;
@@ -273,7 +249,6 @@ class SalesOrderController extends Controller
                 'tenant_id' => $tenantId,
                 'outlet_id' => $validated['outlet_id'],
                 'customer_id' => $validated['customer_id'] ?? null,
-                'pricelist_id' => $validated['pricelist_id'] ?? null,
                 'user_id' => $user->id,
                 'order_number' => 'SO/' . date('Ymd') . '/' . strtoupper(bin2hex(random_bytes(4))),
                 'subtotal' => $subtotal,
