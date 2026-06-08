@@ -188,14 +188,6 @@ class ItemController extends Controller
             'variants.*.price_tiers.*.tier_price' => 'required|numeric|min:0'
         ]);
 
-        // Validation: Harga jual tak boleh di bawah harga beli
-        $this->validatePrices(
-            (float) $validated['cost_price'],
-            (float) $validated['selling_price'],
-            $validated['name'],
-            $validated['variants'] ?? []
-        );
-
         try {
             return DB::transaction(function () use ($validated) {
                 $tenantId = auth()->user()->tenant_id;
@@ -363,20 +355,6 @@ class ItemController extends Controller
             return response()->json(['message' => 'Data item tidak ditemukan.'], 404);
         }
 
-        // Validation: Harga jual tak boleh di bawah harga modal
-        $costPrice = isset($validated['cost_price']) ? (float)$validated['cost_price'] : (float)$item->cost_price;
-        $priceUnit = isset($validated['selling_price']) ? (float)$validated['selling_price'] : (float)$item->selling_price;
-        $itemName = $validated['name'] ?? $item->name;
-
-        $variantsToCheck = isset($validated['variants']) 
-            ? $validated['variants'] 
-            : ItemVariant::where('item_id', $item->id)->get()->map(fn($v) => [
-                'name' => $v->name,
-                'price_tiers' => is_string($v->price_tiers) ? json_decode($v->price_tiers, true) : $v->price_tiers
-            ])->toArray();
-
-        $this->validatePrices($costPrice, $priceUnit, $itemName, $variantsToCheck);
-
         try {
             return DB::transaction(function () use ($validated, $id) {
                 $item = Item::where('tenant_id', auth()->user()->tenant_id)->where('id', $id)->first();
@@ -470,28 +448,4 @@ class ItemController extends Controller
         }
     }
 
-    /**
-     * Helper to validate that selling prices are not below the cost price.
-     */
-    private function validatePrices(float $costPrice, float $sellingPrice, string $itemName, array $variants = [], string $errorKey = 'selling_price'): void
-    {
-        if ($sellingPrice < $costPrice) {
-            throw \Illuminate\Validation\ValidationException::withMessages([
-                $errorKey => ["Harga jual tidak boleh di bawah harga modal"]
-            ]);
-        }
-
-        foreach ($variants as $index => $v) {
-            if (!empty($v['price_tiers'])) {
-                foreach ($v['price_tiers'] as $tierIndex => $tier) {
-                    $tierPrice = (float) $tier['tier_price'];
-                    if ($tierPrice < $costPrice) {
-                        throw \Illuminate\Validation\ValidationException::withMessages([
-                            "variants.{$index}.price_tiers.{$tierIndex}.tier_price" => ["Harga tier varian tidak boleh di bawah harga modal"]
-                        ]);
-                    }
-                }
-            }
-        }
-    }
 }
