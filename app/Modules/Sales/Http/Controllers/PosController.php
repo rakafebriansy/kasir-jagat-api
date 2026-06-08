@@ -68,6 +68,7 @@ class PosController extends Controller
             'items.*.price_unit' => 'required|numeric|min:0',
             'items.*.discount_amount' => 'nullable|numeric|min:0',
             'due_date' => 'nullable|date',
+            'notes' => 'nullable|string|max:500',
         ]);
 
         if ($user->role === 'employee') {
@@ -187,6 +188,7 @@ class PosController extends Controller
                     'source' => 'pos',
                     'payment_method' => $validated['payment_method'],
                     'gross_profit' => $grossProfit,
+                    'notes' => $validated['notes'] ?? null,
                 ]);
 
                 // Create Receivable if not fully paid and customer is identified
