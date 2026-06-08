@@ -103,9 +103,16 @@ class ItemController extends Controller
                 $itemVariants = $variants->get($item->id, []);
                 foreach ($itemVariants as $v) {
                     $v->is_active = (bool) $v->is_active;
-                    if (is_string($v->price_tiers)) {
-                        $v->price_tiers = json_decode($v->price_tiers, true) ?? [];
+                    $tiers = $v->price_tiers;
+                    while (is_string($tiers)) {
+                        $decoded = json_decode($tiers, true);
+                        if (json_last_error() !== JSON_ERROR_NONE) {
+                            $tiers = [];
+                            break;
+                        }
+                        $tiers = $decoded;
                     }
+                    $v->price_tiers = is_array($tiers) ? $tiers : [];
                 }
                 $item->variants = $itemVariants;
                 
@@ -212,7 +219,7 @@ class ItemController extends Controller
                         ItemVariant::create([
                             'item_id' => $item->id,
                             'name' => $v['name'],
-                            'price_tiers' => isset($v['price_tiers']) ? json_encode($v['price_tiers']) : null,
+                            'price_tiers' => $v['price_tiers'] ?? null,
                             'is_active' => true
                         ]);
                     }
@@ -291,9 +298,16 @@ class ItemController extends Controller
             
         foreach ($variants as $v) {
             $v->is_active = (bool) $v->is_active;
-            if (is_string($v->price_tiers)) {
-                $v->price_tiers = json_decode($v->price_tiers, true) ?? [];
+            $tiers = $v->price_tiers;
+            while (is_string($tiers)) {
+                $decoded = json_decode($tiers, true);
+                if (json_last_error() !== JSON_ERROR_NONE) {
+                    $tiers = [];
+                    break;
+                }
+                $tiers = $decoded;
             }
+            $v->price_tiers = is_array($tiers) ? $tiers : [];
         }
 
         return response()->json([
@@ -371,7 +385,7 @@ class ItemController extends Controller
                     foreach ($validated['variants'] as $v) {
                         $variantData = [
                             'name' => $v['name'],
-                            'price_tiers' => isset($v['price_tiers']) ? (is_string($v['price_tiers']) ? $v['price_tiers'] : json_encode($v['price_tiers'])) : null,
+                            'price_tiers' => $v['price_tiers'] ?? null,
                             'is_active' => true
                         ];
 
