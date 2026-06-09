@@ -444,7 +444,12 @@ class ItemController extends Controller
                 return response()->json(['message' => 'Data item tidak ditemukan.'], 404);
             }
 
-            $item->delete();
+            DB::transaction(function () use ($item, $id) {
+                DB::table('stocks')->where('item_id', $id)->delete();
+                DB::table('stock_histories')->where('item_id', $id)->delete();
+                DB::table('item_variants')->where('item_id', $id)->delete();
+                $item->delete();
+            });
 
             return response()->json(['message' => 'Item berhasil dihapus.']);
         } catch (\Illuminate\Database\QueryException $e) {
