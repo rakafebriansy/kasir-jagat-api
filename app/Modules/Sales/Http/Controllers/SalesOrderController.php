@@ -58,12 +58,12 @@ class SalesOrderController extends Controller
         }
 
         if ($startDate) {
-            $start = \Carbon\Carbon::parse($startDate, 'Asia/Jakarta')->startOfDay();
+            $start = \Carbon\Carbon::parse($startDate, 'Asia/Jakarta')->startOfDay()->setTimezone('UTC');
             $query->where('created_at', '>=', $start);
         }
         
         if ($endDate) {
-            $end = \Carbon\Carbon::parse($endDate, 'Asia/Jakarta')->endOfDay();
+            $end = \Carbon\Carbon::parse($endDate, 'Asia/Jakarta')->endOfDay()->setTimezone('UTC');
             $query->where('created_at', '<=', $end);
         }
 
