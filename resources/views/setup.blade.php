@@ -1008,6 +1008,15 @@
                             <button class="btn btn-secondary" onclick="runCommand('clear_cache', 'Membersihkan cache framework...')">Clear Cache</button>
                         </div>
 
+                        <!-- Composer Autoload -->
+                        <div class="tool-card">
+                            <div class="tool-info">
+                                <h5>Composer Autoload</h5>
+                                <p>Jalankan composer dump-autoload</p>
+                            </div>
+                            <button class="btn btn-secondary" onclick="runCommand('dump_autoload', 'Menjalankan composer dump-autoload...')">Dump Autoload</button>
+                        </div>
+
                     </div>
                 </div>
 

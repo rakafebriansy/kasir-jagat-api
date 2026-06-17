@@ -32,7 +32,7 @@ class SalesOrderController extends Controller
         $outletId = $request->query('outlet_id');
         $limit = $request->query('limit') ?? $request->query('per_page') ?? 20;
 
-        $query = SalesOrder::with(['lines', 'customer', 'user', 'outlet', 'receivable', 'payments'])
+        $query = SalesOrder::with(['lines', 'customer', 'user', 'outlet', 'receivable', 'payments', 'cancellations'])
             ->where('tenant_id', $tenantId);
 
         // Filter by role-based access
@@ -68,6 +68,9 @@ class SalesOrderController extends Controller
         }
 
         $orders = $query->orderBy('created_at', 'desc')->paginate($limit);
+
+        // Append cancellation_reason only for this endpoint
+        $orders->getCollection()->each->append('cancellation_reason');
 
         return response()->json([
             'success' => true,

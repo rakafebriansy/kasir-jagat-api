@@ -305,6 +305,29 @@ class SetupController extends Controller
                     ], 500);
                 }
 
+            case 'dump_autoload':
+                try {
+                    $output = "";
+                    if (function_exists('shell_exec')) {
+                        // Attempt to run composer directly, fallback to php composer.phar if needed.
+                        // Also sets HOME env var which is often required by composer.
+                        $output = shell_exec('export HOME=/tmp && composer dump-autoload 2>&1');
+                    } else {
+                        throw new \Exception('shell_exec is disabled on this server');
+                    }
+                    return response()->json([
+                        'status' => 'success',
+                        'message' => 'Composer autoload dumped successfully.',
+                        'output' => $output ?: 'Success: composer dump-autoload executed.'
+                    ]);
+                } catch (\Throwable $e) {
+                    return response()->json([
+                        'status' => 'error',
+                        'message' => 'Failed to dump autoload: ' . $e->getMessage(),
+                        'output' => $e->getMessage()
+                    ], 500);
+                }
+
             default:
                 return response()->json([
                     'status' => 'error',

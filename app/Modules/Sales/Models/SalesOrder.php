@@ -73,6 +73,13 @@ class SalesOrder extends Model
         'gross_profit' => 'float',
     ];
 
+    public function getCancellationReasonAttribute()
+    {
+        // Use property (not method) to leverage eager-loaded relationship
+        $cancellation = $this->cancellations->sortByDesc('created_at')->first();
+        return $cancellation ? $cancellation->reason : null;
+    }
+
     public function tenant()
     {
         return $this->belongsTo(Tenant::class);
