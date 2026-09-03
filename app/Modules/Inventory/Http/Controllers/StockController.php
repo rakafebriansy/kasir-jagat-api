@@ -46,13 +46,7 @@ class StockController extends Controller
         $tenantId = $user->tenant_id;
         $outletId = $request->query('outlet_id');
         
-        // 1. Get all active items for this tenant
-        $items = \App\Modules\MasterData\Models\Item::with(['variants'])
-            ->where('tenant_id', $tenantId)
-            ->where('is_active', true)
-            ->get();
-
-        // 2. Validate and fallback outletId if it doesn't exist (protects against cached outdated UUIDs in frontend)
+        // 1. Validate and fallback outletId if it doesn't exist (protects against cached outdated UUIDs in frontend)
         if ($outletId && $outletId !== 'null' && $outletId !== 'undefined') {
             $outletExists = \App\Modules\Core\Models\Outlet::where('tenant_id', $tenantId)->where('id', $outletId)->exists();
             if (!$outletExists) {
@@ -64,65 +58,61 @@ class StockController extends Controller
             $outletId = $firstOutlet ? $firstOutlet->id : null;
         }
 
-        // 3. Get stock records for the specific outlet (or all if null)
-        $stockQuery = \App\Modules\Inventory\Models\Stock::where('tenant_id', $tenantId);
-        if ($outletId) {
-            $stockQuery->where('outlet_id', $outletId);
-        }
-        
-        $stocks = $stockQuery->get()->groupBy(function($s) {
-            return $s->item_id;
-        });
-
-        // 4. Map items to include their unified stock levels
-        $results = [];
-        foreach ($items as $item) {
-            // Find or resolve the Default variant's ID
-            $defaultVariant = $item->variants->where('name', 'Default')->first();
-            $effectiveVariantId = $defaultVariant ? $defaultVariant->id : ($item->variants->first() ? $item->variants->first()->id : null);
-
-            $finalQuantity = 0.0;
-            $stockRecord = null;
-
-            // In Unified Stock concept, sum all stock across all variants for this item
-            if ($stocks->has($item->id)) {
-                $itemStocks = $stocks->get($item->id);
-                foreach ($itemStocks as $s) {
-                    $finalQuantity += (float) $s->quantity;
-                    if (!$stockRecord) {
-                        $stockRecord = $s; // Keep the first record for metadata
-                    }
+        // 2. Fetch all active items and their aggregated stock via single JOIN
+        $query = DB::table('items')
+            ->leftJoin('stocks', function ($join) use ($tenantId, $outletId) {
+                $join->on('items.id', '=', 'stocks.item_id')
+                     ->where('stocks.tenant_id', '=', $tenantId);
+                if ($outletId) {
+                    $join->where('stocks.outlet_id', '=', $outletId);
                 }
-            }
+            })
+            ->where('items.tenant_id', $tenantId)
+            ->where('items.is_active', true)
+            ->select([
+                DB::raw('MAX(stocks.id) as stock_id'),
+                DB::raw('MAX(stocks.outlet_id) as stock_outlet_id'),
+                'items.id as item_id',
+                'items.name as item_name',
+                'items.category_id',
+                'items.sku as item_sku',
+                'items.rack_location',
+                'items.selling_price',
+                'items.cost_price',
+                DB::raw('COALESCE(SUM(stocks.quantity), 0) as quantity'),
+            ])
+            ->groupBy(
+                'items.id', 
+                'items.name', 
+                'items.category_id', 
+                'items.sku', 
+                'items.rack_location', 
+                'items.selling_price', 
+                'items.cost_price'
+            )
+            ->orderBy('items.name');
 
-            $finalOutletId = $outletId;
-            if (!$finalOutletId && $stockRecord) {
-                $finalOutletId = $stockRecord->outlet_id;
-            }
+        $aggregatedStocks = $query->get();
+
+        // 3. Map to exactly the same structure as before
+        $results = [];
+        foreach ($aggregatedStocks as $row) {
+            $finalOutletId = $outletId ?: $row->stock_outlet_id;
 
             $results[] = [
-                'id' => $stockRecord ? $stockRecord->id : null,
+                'id' => $row->stock_id,
                 'outlet_id' => $finalOutletId,
-                'item_id' => $item->id,
-                'item_name' => $item->name,
-                'category_id' => $item->category_id,
-
+                'item_id' => $row->item_id,
+                'item_name' => $row->item_name,
+                'category_id' => $row->category_id,
                 'variant_name' => null, // Display as main product (unified stock)
-                'item_sku' => $item->sku,
-                'rack_location' => $item->rack_location,
-                'selling_price' => $item->selling_price,
-                'cost_price' => $item->cost_price,
-                'quantity' => $finalQuantity
+                'item_sku' => $row->item_sku,
+                'rack_location' => $row->rack_location,
+                'selling_price' => (float) $row->selling_price,
+                'cost_price' => (float) $row->cost_price,
+                'quantity' => (float) $row->quantity,
             ];
         }
-
-        // Sort by name
-        usort($results, function($a, $b) {
-            $cmp = strcasecmp($a['item_name'], $b['item_name']);
-            if ($cmp !== 0) return $cmp;
-            return strcasecmp($a['variant_name'] ?? '', $b['variant_name'] ?? '');
-        });
-
 
         $totalQty = array_sum(array_column($results, 'quantity'));
         \Illuminate\Support\Facades\Log::info("Stock Fetch complete", [
@@ -253,42 +243,45 @@ class StockController extends Controller
             return response()->json(['success' => false, 'message' => 'outlet_id is required'], 400);
         }
 
-        // Fetch history grouped by item_id
-        // For performance, we limit the total records we look at first
-        $history = DB::table('stock_histories')
-            ->join('outlets', 'stock_histories.outlet_id', '=', 'outlets.id')
+        $subquery = DB::table('stock_histories')
+            ->where('tenant_id', $tenantId)
+            ->where('outlet_id', $outletId)
+            ->select([
+                'id', 'item_id', 'outlet_id', 'date', 'quantity_change', 
+                'reference_type', 'reference_id', 'cost_price',
+                DB::raw('ROW_NUMBER() OVER (PARTITION BY item_id ORDER BY date DESC) as rn')
+            ]);
+
+        $history = DB::table(DB::raw("({$subquery->toSql()}) as ranked"))
+            ->mergeBindings($subquery)
+            ->where('rn', '<=', $limitPerItem)
+            ->join('outlets', 'ranked.outlet_id', '=', 'outlets.id')
             ->leftJoin('stock_inbounds', function ($join) {
-                $join->on('stock_histories.reference_id', '=', 'stock_inbounds.id')
-                     ->where('stock_histories.reference_type', '=', 'inbound');
+                $join->on('ranked.reference_id', '=', 'stock_inbounds.id')
+                     ->where('ranked.reference_type', '=', 'inbound');
             })
             ->leftJoin('suppliers', 'stock_inbounds.supplier_id', '=', 'suppliers.id')
             ->leftJoin('stock_adjustments', function ($join) {
-                $join->on('stock_histories.reference_id', '=', 'stock_adjustments.id')
-                     ->where('stock_histories.reference_type', '=', 'adjustment');
+                $join->on('ranked.reference_id', '=', 'stock_adjustments.id')
+                     ->where('ranked.reference_type', '=', 'adjustment');
             })
-            ->where('stock_histories.tenant_id', $tenantId)
-            ->where('stock_histories.outlet_id', $outletId)
             ->select([
-                'stock_histories.id',
-                'stock_histories.item_id',
-
-                'stock_histories.date',
-                'stock_histories.quantity_change',
-                'stock_histories.reference_type',
-                'stock_histories.reference_id',
-                'stock_histories.cost_price',
+                'ranked.id',
+                'ranked.item_id',
+                'ranked.date',
+                'ranked.quantity_change',
+                'ranked.reference_type',
+                'ranked.reference_id',
+                'ranked.cost_price',
                 'outlets.name as outlet_name',
                 'suppliers.name as supplier_name',
                 'stock_adjustments.reason as adjustment_reason',
                 'stock_adjustments.notes as adjustment_notes'
             ])
-            ->orderBy('stock_histories.date', 'desc')
-            ->limit(1000) // Look at last 1000 movements in outlet
+            ->orderBy('ranked.date', 'desc')
             ->get();
 
-        $grouped = $history->groupBy('item_id')->map(function ($items) use ($limitPerItem) {
-            return $items->take($limitPerItem)->values();
-        });
+        $grouped = $history->groupBy('item_id')->map(fn ($items) => $items->values());
 
         return response()->json([
             'success' => true,
