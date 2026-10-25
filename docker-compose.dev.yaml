@@ -12,7 +12,7 @@ services:
     depends_on:
       - db
     networks:
-      - internal-net
+      - kasir-jagat-net
 
   web:
     image: nginx:alpine
@@ -24,7 +24,7 @@ services:
     depends_on:
       - app
     networks:
-      - internal-net
+      - kasir-jagat-net
       - proxy-net
 
   db:
@@ -40,12 +40,12 @@ services:
     volumes:
       - /var/www/data/kasir-db:/var/lib/mysql
     networks:
-      - internal-net
+      - kasir-jagat-net
 
 volumes:
   app_code:
 
 networks:
-  internal-net:
+  kasir-jagat-net:
   proxy-net:
     external: true
