@@ -4,7 +4,7 @@ use Illuminate\Support\Facades\Route;
 use App\Modules\Report\Http\Controllers\InvoiceController;
 use App\Modules\Report\Http\Controllers\PayableReceivableController;
 use App\Modules\Report\Http\Controllers\DashboardController;
-use App\Modules\Report\Http\Controllers\ExportReportController;
+use App\Modules\Report\Http\Controllers\ExportDataController;
 
 Route::name('api.report.')->prefix('report')->middleware(['auth:sanctum'])->group(function () {
     // Invoicing (Both)
@@ -31,8 +31,8 @@ Route::name('api.report.')->prefix('report')->middleware(['auth:sanctum'])->grou
         Route::get('dashboard/summary', [DashboardController::class, 'summary']);
         Route::get('dashboard/sales-report', [DashboardController::class, 'salesReport']);
 
-        // Exports
-        Route::post('exports/request', [ExportReportController::class, 'requestExport']);
-        Route::get('download/{filename}', [ExportReportController::class, 'download'])->name('download');
+        // Exports (JSON data for client-side generation)
+        Route::get('item-sales', [ExportDataController::class, 'itemSales']);
+        Route::get('stock-movement', [ExportDataController::class, 'stockMovement']);
     });
 });

@@ -1,7 +1,6 @@
 FROM php:8.2-fpm-alpine
 
 RUN apk add --no-cache \
-    postgresql-dev \
     libzip-dev \
     zip \
     unzip \
@@ -11,7 +10,7 @@ RUN apk add --no-cache \
     freetype-dev \
     libjpeg-turbo-dev \
     && docker-php-ext-configure gd --with-freetype --with-jpeg \
-    && docker-php-ext-install pdo pdo_pgsql mbstring pcntl bcmath zip gd
+    && docker-php-ext-install pdo pdo_mysql mbstring pcntl bcmath zip gd
 
 COPY --from=composer:latest /usr/bin/composer /usr/bin/composer
 

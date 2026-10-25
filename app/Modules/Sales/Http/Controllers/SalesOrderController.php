@@ -58,16 +58,16 @@ class SalesOrderController extends Controller
         }
 
         if ($startDate) {
-            $start = \Carbon\Carbon::parse($startDate, 'Asia/Jakarta')->startOfDay()->setTimezone('UTC');
+            $start = \Carbon\Carbon::parse($startDate, 'Asia/Jakarta')->startOfDay();
             $query->where('created_at', '>=', $start);
         }
         
         if ($endDate) {
-            $end = \Carbon\Carbon::parse($endDate, 'Asia/Jakarta')->endOfDay()->setTimezone('UTC');
+            $end = \Carbon\Carbon::parse($endDate, 'Asia/Jakarta')->endOfDay();
             $query->where('created_at', '<=', $end);
         }
 
-        $orders = $query->orderBy('created_at', 'desc')->paginate($limit);
+        $orders = $query->orderBy('created_at', 'desc')->orderBy('id', 'desc')->paginate($limit);
 
         // Append cancellation_reason only for this endpoint
         $orders->getCollection()->each->append('cancellation_reason');
