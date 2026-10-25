@@ -51,7 +51,7 @@ class ExportDataController extends Controller
                 return [
                     'name' => (string) $row->name,
                     'code' => (string) $row->code,
-                    'total_qty' => (float) $row->total_qty,
+                    'total_qty' => (int) round($row->total_qty ?? 0),
                     'total_revenue' => (float) $row->total_revenue,
                     'total_profit' => (float) $row->total_profit,
                 ];
@@ -139,8 +139,8 @@ class ExportDataController extends Controller
                 return [
                     'item_name' => (string) $row->item_name,
                     'item_code' => (string) $row->item_code,
-                    'masuk' => (float) $row->masuk,
-                    'keluar' => (float) $row->keluar,
+                    'masuk' => (int) round($row->masuk ?? 0),
+                    'keluar' => (int) round($row->keluar ?? 0),
                 ];
             });
 
