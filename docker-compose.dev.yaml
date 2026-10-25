@@ -38,14 +38,16 @@ services:
     ports:
       - "3306:3306"
     volumes:
-      - /var/www/data/kasir-db:/var/lib/mysql
+      - db_data:/var/lib/mysql
     networks:
       - kasir-jagat-net
 
 volumes:
   app_code:
+  db_data:
 
 networks:
   kasir-jagat-net:
+    name: kasir-jagat-net
   proxy-net:
     external: true
