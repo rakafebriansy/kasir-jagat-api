@@ -1,0 +1,42 @@
+services:
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: kasir_jagat_app
+    restart: always
+    environment:
+      - TZ=Asia/Jakarta
+    volumes:
+      - app_code:/var/www/html
+    depends_on:
+      - db
+
+  web:
+    image: nginx:alpine
+    container_name: kasir_jagat_web
+    restart: always
+    ports:
+      - "80:80"
+    volumes:
+      - ./nginx/default.conf:/etc/nginx/conf.d/default.conf
+      - app_code:/var/www/html
+    depends_on:
+      - app
+
+  db:
+    image: mysql:8.0
+    container_name: kasir_jagat_db
+    restart: always
+    environment:
+      MYSQL_DATABASE: ${DB_DATABASE:-kasir_jagat}
+      MYSQL_ROOT_PASSWORD: ${DB_PASSWORD:-4FVKl558P5O1pm42nvt1}
+      TZ: Asia/Jakarta
+    ports:
+      - "3306:3306"
+    volumes:
+      - db_data:/var/lib/mysql
+
+volumes:
+  app_code:
+  db_data:

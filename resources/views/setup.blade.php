@@ -830,11 +830,11 @@
                         <div class="status-item">
                             <div class="status-info">
                                 <span class="status-name">PHP Engine</span>
-                                <span class="status-desc">Versi server minimal ^8.2</span>
+                                <span class="status-desc">Versi server minimal ^8.4</span>
                             </div>
                             <div class="status-badge ok" id="status-php">
                                 <span class="badge-dot"></span>
-                                <span class="badge-text">v8.2+</span>
+                                <span class="badge-text">v8.4+</span>
                             </div>
                         </div>
 
