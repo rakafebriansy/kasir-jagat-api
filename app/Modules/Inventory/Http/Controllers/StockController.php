@@ -3,6 +3,7 @@
 namespace App\Modules\Inventory\Http\Controllers;
 
 use App\Http\Controllers\Controller;
+use App\Modules\Core\Models\Outlet;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use OpenApi\Annotations as OA;
@@ -16,17 +17,22 @@ class StockController extends Controller
      *     description="Retrieve physical stock quantities per outlet for storable products.",
      *     tags={"Inventory - Stocks"},
      *     security={{"bearerAuth": {}}},
+     *
      *     @OA\Parameter(
      *         name="outlet_id",
      *         in="query",
      *         required=false,
      *         description="Filter by specific outlet UUID",
+     *
      *         @OA\Schema(type="string", format="uuid")
      *     ),
+     *
      *     @OA\Response(
      *         response="200",
      *         description="Successful stock listing",
+     *
      *         @OA\JsonContent(
+     *
      *             @OA\Property(property="message", type="string", example="Daftar stok berhasil diambil."),
      *             @OA\Property(property="data", type="array", @OA\Items(
      *                 @OA\Property(property="id", type="string", format="uuid"),
@@ -45,16 +51,16 @@ class StockController extends Controller
         $user = auth()->user();
         $tenantId = $user->tenant_id;
         $outletId = $request->query('outlet_id');
-        
+
         // 1. Validate and fallback outletId if it doesn't exist (protects against cached outdated UUIDs in frontend)
         if ($outletId && $outletId !== 'null' && $outletId !== 'undefined') {
-            $outletExists = \App\Modules\Core\Models\Outlet::where('tenant_id', $tenantId)->where('id', $outletId)->exists();
-            if (!$outletExists) {
-                $firstOutlet = \App\Modules\Core\Models\Outlet::where('tenant_id', $tenantId)->first();
+            $outletExists = Outlet::where('tenant_id', $tenantId)->where('id', $outletId)->exists();
+            if (! $outletExists) {
+                $firstOutlet = Outlet::where('tenant_id', $tenantId)->first();
                 $outletId = $firstOutlet ? $firstOutlet->id : null;
             }
         } else {
-            $firstOutlet = \App\Modules\Core\Models\Outlet::where('tenant_id', $tenantId)->first();
+            $firstOutlet = Outlet::where('tenant_id', $tenantId)->first();
             $outletId = $firstOutlet ? $firstOutlet->id : null;
         }
 
@@ -62,7 +68,7 @@ class StockController extends Controller
         $query = DB::table('items')
             ->leftJoin('stocks', function ($join) use ($tenantId, $outletId) {
                 $join->on('items.id', '=', 'stocks.item_id')
-                     ->where('stocks.tenant_id', '=', $tenantId);
+                    ->where('stocks.tenant_id', '=', $tenantId);
                 if ($outletId) {
                     $join->where('stocks.outlet_id', '=', $outletId);
                 }
@@ -82,12 +88,12 @@ class StockController extends Controller
                 DB::raw('COALESCE(SUM(stocks.quantity), 0) as quantity'),
             ])
             ->groupBy(
-                'items.id', 
-                'items.name', 
-                'items.category_id', 
-                'items.sku', 
-                'items.rack_location', 
-                'items.selling_price', 
+                'items.id',
+                'items.name',
+                'items.category_id',
+                'items.sku',
+                'items.rack_location',
+                'items.selling_price',
                 'items.cost_price'
             )
             ->orderBy('items.name');
@@ -114,18 +120,10 @@ class StockController extends Controller
             ];
         }
 
-        $totalQty = array_sum(array_column($results, 'quantity'));
-        \Illuminate\Support\Facades\Log::info("Stock Fetch complete", [
-            'tenant_id' => $tenantId,
-            'outlet_id' => $outletId,
-            'results_count' => count($results),
-            'total_quantity' => $totalQty
-        ]);
-
         return response()->json([
             'success' => true,
             'message' => 'Daftar stok berhasil diambil.',
-            'data' => $results
+            'data' => $results,
         ]);
     }
 
@@ -136,22 +134,29 @@ class StockController extends Controller
      *     description="Retrieve all stock movements for a specific item.",
      *     tags={"Inventory - Stocks"},
      *     security={{"bearerAuth": {}}},
+     *
      *     @OA\Parameter(
      *         name="item_id",
      *         in="query",
      *         required=false,
+     *
      *         @OA\Schema(type="string", format="uuid")
      *     ),
+     *
      *     @OA\Parameter(
      *         name="outlet_id",
      *         in="query",
      *         required=false,
+     *
      *         @OA\Schema(type="string", format="uuid")
      *     ),
+     *
      *     @OA\Response(
      *         response="200",
      *         description="Successful history listing",
+     *
      *         @OA\JsonContent(
+     *
      *             @OA\Property(property="data", type="array", @OA\Items(
      *                 @OA\Property(property="date", type="string", format="date-time"),
      *                 @OA\Property(property="quantity_change", type="number"),
@@ -174,12 +179,12 @@ class StockController extends Controller
             ->join('outlets', 'stock_histories.outlet_id', '=', 'outlets.id')
             ->leftJoin('stock_inbounds', function ($join) {
                 $join->on('stock_histories.reference_id', '=', 'stock_inbounds.id')
-                     ->where('stock_histories.reference_type', '=', 'inbound');
+                    ->where('stock_histories.reference_type', '=', 'inbound');
             })
             ->leftJoin('suppliers', 'stock_inbounds.supplier_id', '=', 'suppliers.id')
             ->leftJoin('stock_adjustments', function ($join) {
                 $join->on('stock_histories.reference_id', '=', 'stock_adjustments.id')
-                     ->where('stock_histories.reference_type', '=', 'adjustment');
+                    ->where('stock_histories.reference_type', '=', 'adjustment');
             })
             ->where('stock_histories.tenant_id', $tenantId)
             ->select([
@@ -192,7 +197,7 @@ class StockController extends Controller
                 'outlets.name as outlet_name',
                 'suppliers.name as supplier_name',
                 'stock_adjustments.reason as adjustment_reason',
-                'stock_adjustments.notes as adjustment_notes'
+                'stock_adjustments.notes as adjustment_notes',
             ])
             ->orderBy('stock_histories.date', 'desc');
 
@@ -203,7 +208,6 @@ class StockController extends Controller
         if ($outletId) {
             $query->where('stock_histories.outlet_id', $outletId);
         }
-
 
         $history = $query->paginate($limit);
 
@@ -216,7 +220,7 @@ class StockController extends Controller
                 'last_page' => $history->lastPage(),
                 'per_page' => $history->perPage(),
                 'total' => $history->total(),
-            ]
+            ],
         ]);
     }
 
@@ -227,8 +231,10 @@ class StockController extends Controller
      *     description="Retrieve top movements for all items in an outlet to support offline caching.",
      *     tags={"Inventory - Stocks"},
      *     security={{"bearerAuth": {}}},
+     *
      *     @OA\Parameter(name="outlet_id", in="query", required=true, @OA\Schema(type="string", format="uuid")),
      *     @OA\Parameter(name="limit_per_item", in="query", @OA\Schema(type="integer", default=10)),
+     *
      *     @OA\Response(response="200", description="Successful"),
      *     @OA\Response(response="400", description="Invalid input")
      * )
@@ -237,9 +243,9 @@ class StockController extends Controller
     {
         $tenantId = auth()->user()->tenant_id;
         $outletId = $request->query('outlet_id');
-        $limitPerItem = (int)($request->query('limit_per_item') ?? 10);
+        $limitPerItem = (int) ($request->query('limit_per_item') ?? 10);
 
-        if (!$outletId) {
+        if (! $outletId) {
             return response()->json(['success' => false, 'message' => 'outlet_id is required'], 400);
         }
 
@@ -247,9 +253,9 @@ class StockController extends Controller
             ->where('tenant_id', $tenantId)
             ->where('outlet_id', $outletId)
             ->select([
-                'id', 'item_id', 'outlet_id', 'date', 'quantity_change', 
+                'id', 'item_id', 'outlet_id', 'date', 'quantity_change',
                 'reference_type', 'reference_id', 'cost_price',
-                DB::raw('ROW_NUMBER() OVER (PARTITION BY item_id ORDER BY date DESC) as rn')
+                DB::raw('ROW_NUMBER() OVER (PARTITION BY item_id ORDER BY date DESC) as rn'),
             ]);
 
         $history = DB::table(DB::raw("({$subquery->toSql()}) as ranked"))
@@ -258,12 +264,12 @@ class StockController extends Controller
             ->join('outlets', 'ranked.outlet_id', '=', 'outlets.id')
             ->leftJoin('stock_inbounds', function ($join) {
                 $join->on('ranked.reference_id', '=', 'stock_inbounds.id')
-                     ->where('ranked.reference_type', '=', 'inbound');
+                    ->where('ranked.reference_type', '=', 'inbound');
             })
             ->leftJoin('suppliers', 'stock_inbounds.supplier_id', '=', 'suppliers.id')
             ->leftJoin('stock_adjustments', function ($join) {
                 $join->on('ranked.reference_id', '=', 'stock_adjustments.id')
-                     ->where('ranked.reference_type', '=', 'adjustment');
+                    ->where('ranked.reference_type', '=', 'adjustment');
             })
             ->select([
                 'ranked.id',
@@ -276,7 +282,7 @@ class StockController extends Controller
                 'outlets.name as outlet_name',
                 'suppliers.name as supplier_name',
                 'stock_adjustments.reason as adjustment_reason',
-                'stock_adjustments.notes as adjustment_notes'
+                'stock_adjustments.notes as adjustment_notes',
             ])
             ->orderBy('ranked.date', 'desc')
             ->get();
@@ -286,7 +292,7 @@ class StockController extends Controller
         return response()->json([
             'success' => true,
             'message' => 'Bulk history retrieved.',
-            'data' => $grouped
+            'data' => $grouped,
         ]);
     }
 }

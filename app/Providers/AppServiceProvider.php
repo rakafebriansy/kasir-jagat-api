@@ -3,28 +3,23 @@
 namespace App\Providers;
 
 use App\Models\PersonalAccessToken;
+use Carbon\CarbonImmutable;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\ServiceProvider;
 use Laravel\Sanctum\Sanctum;
+use RuntimeException;
 
 class AppServiceProvider extends ServiceProvider
 {
-    /**
-     * Register any application services.
-     */
-    public function register(): void
-    {
-        //
-    }
+    public function register(): void {}
 
-    /**
-     * Bootstrap any application services.
-     */
     public function boot(): void
     {
+        $this->ensureTimezoneMatchesDatabase();
+
         $rate = config('app.rate_limit');
         Schema::defaultStringLength(191);
 
@@ -32,7 +27,25 @@ class AppServiceProvider extends ServiceProvider
             return Limit::perMinute($rate)->by($request->ip());
         });
 
-        // Use custom token model that throttles last_used_at updates to once per 5 minutes
         Sanctum::usePersonalAccessTokenModel(PersonalAccessToken::class);
+    }
+
+    private function ensureTimezoneMatchesDatabase(): void
+    {
+        $defaultConnection = config('database.default');
+        $dbOffset = config("database.connections.{$defaultConnection}.timezone");
+        if ($dbOffset === null) {
+            return;
+        }
+
+        $appTimezone = config('app.timezone');
+        if (empty($appTimezone)) {
+            throw new RuntimeException('APP_TIMEZONE is not configured.');
+        }
+
+        $appOffset = CarbonImmutable::now($appTimezone)->format('P');
+        if ($appOffset !== $dbOffset) {
+            throw new RuntimeException("APP_TIMEZONE offset {$appOffset} does not match database session timezone {$dbOffset}.");
+        }
     }
 }
