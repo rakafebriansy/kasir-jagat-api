@@ -20,11 +20,13 @@ class AppServiceProvider extends ServiceProvider
     {
         $this->ensureTimezoneMatchesDatabase();
 
-        $rate = config('app.rate_limit');
         Schema::defaultStringLength(191);
 
-        RateLimiter::for('api', function (Request $request) use ($rate) {
-            return Limit::perMinute($rate)->by($request->ip());
+        RateLimiter::for('api', function (Request $request) {
+            $rate = (int) config('app.rate_limit', 120);
+            $user = $request->user('sanctum');
+
+            return Limit::perMinute($rate)->by($user ? 'user:'.$user->getAuthIdentifier() : 'ip:'.$request->ip());
         });
 
         Sanctum::usePersonalAccessTokenModel(PersonalAccessToken::class);

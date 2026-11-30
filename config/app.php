@@ -125,7 +125,7 @@ return [
 
     // RATE LIMIT
 
-    'rate_limit' => env('APP_RATE_LIMIT', 60),
+    'rate_limit' => (int) env('APP_RATE_LIMIT', 120),
 
     'setup_token' => env('SETUP_TOKEN'),
 
