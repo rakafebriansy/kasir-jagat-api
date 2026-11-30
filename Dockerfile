@@ -9,8 +9,14 @@ RUN apk add --no-cache \
     libpng-dev \
     freetype-dev \
     libjpeg-turbo-dev \
+    mariadb-client \
+    $PHPIZE_DEPS \
+    linux-headers \
     && docker-php-ext-configure gd --with-freetype --with-jpeg \
-    && docker-php-ext-install pdo pdo_mysql mbstring pcntl bcmath zip gd
+    && docker-php-ext-install pdo pdo_mysql mbstring pcntl bcmath zip gd opcache \
+    && pecl install redis \
+    && docker-php-ext-enable redis \
+    && apk del $PHPIZE_DEPS linux-headers
 
 COPY --from=composer:latest /usr/bin/composer /usr/bin/composer
 
