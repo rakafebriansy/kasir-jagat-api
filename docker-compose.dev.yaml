@@ -33,7 +33,7 @@ services:
     restart: always
     environment:
       MYSQL_DATABASE: ${DB_DATABASE:-kasir_jagat}
-      MYSQL_ROOT_PASSWORD: ${DB_PASSWORD:-4FVKl558P5O1pm42nvt1}
+      MYSQL_ROOT_PASSWORD: ${DB_PASSWORD:?DB_PASSWORD is required}
       TZ: Asia/Jakarta
     ports:
       - "127.0.0.1:3306:3306"

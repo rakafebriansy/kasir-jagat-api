@@ -20,16 +20,14 @@ class BackupController extends Controller
     public function authenticate(Request $request)
     {
         $request->validate(['password' => 'required|string']);
-        // Use a simple hardcoded password or check against a config/env variable.
-        // For security, we'll check against a static secure password or admin user.
-        // Since we don't know the admin password here easily, let's use a config 'app.backup_password' or fallback
-        $correctPassword = config('app.backup_password', 'adminjagat123');
-        
-        if ($request->password === $correctPassword) {
+        $correctPassword = (string) config('app.backup_password');
+
+        if ($correctPassword !== '' && is_string($request->password) && hash_equals($correctPassword, $request->password)) {
+            $request->session()->regenerate();
             session(['backup_authenticated' => true]);
             return redirect()->route('backup.index');
         }
-        
+
         return redirect()->back()->with('error', 'Password salah.');
     }
 
@@ -135,11 +133,13 @@ class BackupController extends Controller
     public function runBackup(Request $request)
     {
         $setting = BackupSetting::first();
-        $isWebhook = $request->has('key');
+        $isWebhook = $request->is('api/*') || $request->has('key');
 
-        // Webhook authentication check
         if ($isWebhook) {
-            if (!$setting || $request->query('key') !== $setting->secret_key) {
+            $key = $request->query('key');
+            $configuredKey = $setting?->secret_key;
+
+            if (empty($configuredKey) || !is_string($key) || !hash_equals($configuredKey, $key)) {
                 return response()->json([
                     'success' => false,
                     'message' => 'Kunci rahasia (secret key) tidak valid.'

@@ -10,23 +10,18 @@ use Illuminate\Support\Facades\Schema;
 
 class SetupController extends Controller
 {
-    /**
-     * Secret setup token.
-     * Fallback to 'kasirjagatsetup2026' if SETUP_TOKEN is not configured in .env.
-     */
-    private function getSetupToken()
+    private function configuredToken(): string
     {
-        return env('SETUP_TOKEN', 'kasirjagatsetup2026');
+        $token = (string) config('app.setup_token');
+        abort_if($token === '', 404);
+        return $token;
     }
 
-    /**
-     * Check if the provided token matches the configured setup token.
-     */
-    private function checkToken(Request $request)
+    private function checkToken(Request $request): bool
     {
-        $configuredToken = $this->getSetupToken();
+        $configuredToken = $this->configuredToken();
         $providedToken = $request->header('X-Setup-Token') ?? $request->input('token');
-        return !empty($providedToken) && $providedToken === $configuredToken;
+        return is_string($providedToken) && hash_equals($configuredToken, $providedToken);
     }
 
     /**
@@ -412,21 +407,16 @@ class SetupController extends Controller
             'migrations_count' => $migrationsCount,
             'storage_link_exists' => $storageLinkExists,
             'storage_link_is_valid' => $storageLinkIsValid,
-            'token_customized' => env('SETUP_TOKEN') !== null,
+            'token_customized' => !empty(config('app.setup_token')),
         ];
     }
 
-    /**
-     * Render the beautiful, responsive setup dashboard.
-     */
     private function renderView(Request $request)
     {
-        $tokenCustomized = env('SETUP_TOKEN') !== null;
-        $fallbackToken = 'kasirjagatsetup2026';
-
-        // Check if a token is pre-saved in query parameters to make direct access easier
+        $this->configuredToken();
+        $tokenCustomized = true;
         $preProvidedToken = $request->input('token', '');
 
-        return view('setup', compact('tokenCustomized', 'fallbackToken', 'preProvidedToken'));
+        return view('setup', compact('tokenCustomized', 'preProvidedToken'));
     }
 }

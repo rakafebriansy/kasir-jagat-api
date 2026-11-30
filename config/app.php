@@ -126,4 +126,8 @@ return [
     // RATE LIMIT
 
     'rate_limit' => env('APP_RATE_LIMIT', 60),
+
+    'setup_token' => env('SETUP_TOKEN'),
+
+    'backup_password' => env('BACKUP_PASSWORD'),
 ];

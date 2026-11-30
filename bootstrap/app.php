@@ -15,6 +15,7 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->alias([
             'role' => \App\Modules\Core\Http\Middleware\RoleMiddleware::class,
             'permission' => \App\Modules\Core\Http\Middleware\PermissionMiddleware::class,
+            'backup.auth' => \App\Modules\Backup\Http\Middleware\EnsureBackupAuthenticated::class,
         ]);
 
         $middleware->redirectTo(fn ($request) => null);

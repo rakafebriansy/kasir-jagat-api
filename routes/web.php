@@ -25,6 +25,7 @@ Route::middleware('web')->group(function () {
 use App\Http\Controllers\SetupController;
 
 Route::match(['get', 'post'], '/setup', [SetupController::class, 'handle'])
+    ->middleware('throttle:5,1')
     ->withoutMiddleware([
         \Illuminate\Foundation\Http\Middleware\ValidateCsrfToken::class,
         \Illuminate\Session\Middleware\StartSession::class,
