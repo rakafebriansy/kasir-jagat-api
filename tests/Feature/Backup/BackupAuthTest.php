@@ -3,17 +3,40 @@
 namespace Tests\Feature\Backup;
 
 use App\Modules\Backup\Models\BackupSetting;
+use App\Modules\Backup\Services\BackupProcessLauncher;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Cache;
 use Tests\TestCase;
 
 class BackupAuthTest extends TestCase
 {
     use RefreshDatabase;
 
+    private object $fakeLauncher;
+
     protected function setUp(): void
     {
         parent::setUp();
         config(['app.backup_password' => null]);
+
+        $this->fakeLauncher = new class extends BackupProcessLauncher
+        {
+            public bool $available = true;
+
+            public int $launches = 0;
+
+            public function isAvailable(): bool
+            {
+                return $this->available;
+            }
+
+            public function launch(): void
+            {
+                $this->launches++;
+            }
+        };
+
+        $this->app->instance(BackupProcessLauncher::class, $this->fakeLauncher);
     }
 
     public function test_backup_login_fails_when_password_not_configured_even_with_old_default_password(): void
@@ -93,27 +116,73 @@ class BackupAuthTest extends TestCase
             ['secret_key' => 'valid-secret-key-abcdef']
         );
 
-        // Missing key
-        $response = $this->getJson('/api/api/backup/run');
-        $response->assertStatus(403);
+        $this->getJson('/api/backup/run')->assertStatus(403);
 
-        // Invalid key
-        $response = $this->getJson('/api/api/backup/run?key=wrong-key');
-        $response->assertStatus(403);
+        $this->getJson('/api/backup/run', ['X-Backup-Key' => 'wrong-key'])->assertStatus(403);
+
+        $this->getJson('/api/backup/run?key=valid-secret-key-abcdef')->assertStatus(403);
     }
 
-    public function test_backup_webhook_succeeds_with_valid_key(): void
+    public function test_backup_webhook_succeeds_with_valid_key_header_and_double_prefix_returns_404(): void
     {
         BackupSetting::updateOrCreate(
             ['id' => 'default'],
             ['secret_key' => 'valid-secret-key-abcdef']
         );
 
-        $response = $this->getJson('/api/api/backup/run?key=valid-secret-key-abcdef');
+        $this->getJson('/api/api/backup/run', ['X-Backup-Key' => 'valid-secret-key-abcdef'])
+            ->assertStatus(404);
+
+        $response = $this->getJson('/api/backup/run', ['X-Backup-Key' => 'valid-secret-key-abcdef']);
         $response->assertStatus(200)
             ->assertJson([
                 'success' => true,
             ]);
+        $this->assertSame(1, $this->fakeLauncher->launches);
+    }
+
+    public function test_backup_webhook_returns_503_when_process_launcher_is_unavailable(): void
+    {
+        BackupSetting::updateOrCreate(
+            ['id' => 'default'],
+            ['secret_key' => 'valid-secret-key-abcdef']
+        );
+        $this->fakeLauncher->available = false;
+
+        $this->getJson('/api/backup/run', ['X-Backup-Key' => 'valid-secret-key-abcdef'])
+            ->assertStatus(503)
+            ->assertJson([
+                'success' => false,
+            ]);
+        $this->assertSame(0, $this->fakeLauncher->launches);
+    }
+
+    public function test_manual_backup_run_redirects_with_error_when_process_launcher_is_unavailable(): void
+    {
+        $this->fakeLauncher->available = false;
+
+        $this->withSession(['backup_authenticated' => true])
+            ->post('/backup/run?key=ignored')
+            ->assertRedirect()
+            ->assertSessionHas('error');
+        $this->assertSame(0, $this->fakeLauncher->launches);
+    }
+
+    public function test_backup_webhook_skips_launch_when_backup_is_already_running(): void
+    {
+        BackupSetting::updateOrCreate(
+            ['id' => 'default'],
+            ['secret_key' => 'valid-secret-key-abcdef']
+        );
+        Cache::put('backup_running_status', true, 60);
+
+        $this->getJson('/api/backup/run', ['X-Backup-Key' => 'valid-secret-key-abcdef'])
+            ->assertStatus(200)
+            ->assertJson([
+                'success' => false,
+                'message' => 'Backup is already running.',
+            ]);
+        $this->assertSame(0, $this->fakeLauncher->launches);
     }
 
     public function test_backup_login_with_unicode_and_special_character_password(): void
@@ -129,14 +198,14 @@ class BackupAuthTest extends TestCase
         $this->assertTrue(session('backup_authenticated'));
     }
 
-    public function test_backup_webhook_fails_when_key_parameter_is_empty_string(): void
+    public function test_backup_webhook_fails_when_key_header_is_empty_string(): void
     {
         BackupSetting::updateOrCreate(
             ['id' => 'default'],
             ['secret_key' => 'valid-secret-key-abcdef']
         );
 
-        $response = $this->getJson('/api/api/backup/run?key=');
+        $response = $this->getJson('/api/backup/run', ['X-Backup-Key' => '']);
         $response->assertStatus(403);
     }
 
@@ -144,8 +213,22 @@ class BackupAuthTest extends TestCase
     {
         BackupSetting::query()->delete();
 
-        $response = $this->getJson('/api/api/backup/run?key=some-random-key');
+        $response = $this->getJson('/api/backup/run', ['X-Backup-Key' => 'some-random-key']);
         $response->assertStatus(403);
+    }
+
+    public function test_backup_config_view_shows_artisan_recommendation_and_header_webhook(): void
+    {
+        BackupSetting::updateOrCreate(
+            ['id' => 'default'],
+            ['secret_key' => 'valid-secret-key-abcdef']
+        );
+
+        $this->withSession(['backup_authenticated' => true])
+            ->get('/backup')
+            ->assertOk()
+            ->assertSee('X-Backup-Key')
+            ->assertDontSee('/api/backup/run?key=');
     }
 
     public function test_unauthenticated_ajax_request_returns_401(): void

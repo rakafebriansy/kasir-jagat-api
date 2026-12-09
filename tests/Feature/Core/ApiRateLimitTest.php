@@ -101,12 +101,12 @@ class ApiRateLimitTest extends TestCase
 
         for ($i = 0; $i < 3; $i++) {
             $response = $this->withServerVariables(['REMOTE_ADDR' => $guestIp])
-                ->getJson('/api/api/backup/run?key=invalid');
+                ->getJson('/api/backup/run', ['X-Backup-Key' => 'invalid']);
             $response->assertStatus(403);
         }
 
         $response = $this->withServerVariables(['REMOTE_ADDR' => $guestIp])
-            ->getJson('/api/api/backup/run?key=invalid');
+            ->getJson('/api/backup/run', ['X-Backup-Key' => 'invalid']);
 
         $response->assertStatus(429);
     }
