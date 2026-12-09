@@ -6,12 +6,15 @@ use App\Models\User;
 use App\Modules\Core\Models\Outlet;
 use App\Modules\Core\Models\Tenant;
 use App\Modules\Inventory\Models\StockHistory;
+use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
 use Laravel\Sanctum\Sanctum;
+use PDOException;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
 
@@ -200,6 +203,47 @@ class StockHistoryDeltaTest extends TestCase
         $query = collect(DB::getQueryLog())->first(fn ($entry) => str_contains(strtolower($entry['query']), 'row_number'));
         $this->assertStringNotContainsString('force index', $query['query']);
         DB::disableQueryLog();
+    }
+
+    public function test_delta_falls_back_without_index_hint_when_index_is_missing(): void
+    {
+        $item = (string) Str::uuid();
+        $recent = $this->movement($item, 60);
+        $this->movement($item, 7200);
+        Log::spy();
+        $hintedAttempts = 0;
+        DB::connection()->beforeExecuting(function (string $sql) use (&$hintedAttempts) {
+            if (str_contains($sql, 'force index')) {
+                $hintedAttempts++;
+                $previous = new PDOException("SQLSTATE[42000]: Key 'idx_history_outlet_created' doesn't exist");
+                $previous->errorInfo = ['42000', 1176, "Key 'idx_history_outlet_created' doesn't exist"];
+                throw new QueryException('mysql', $sql, [], $previous);
+            }
+        });
+
+        $since = (string) ($this->started->timestamp - 300);
+        $this->getJson($this->endpoint(['since' => $since]))->assertOk()
+            ->assertJsonPath('meta.mode', 'delta')
+            ->assertJsonCount(1, "data.$item")
+            ->assertJsonPath("data.$item.0.id", $recent->id);
+
+        $this->assertSame(1, $hintedAttempts);
+        Log::shouldHaveReceived('warning')->once();
+    }
+
+    public function test_delta_does_not_swallow_unrelated_query_errors(): void
+    {
+        DB::connection()->beforeExecuting(function (string $sql) {
+            if (str_contains($sql, 'force index')) {
+                $previous = new PDOException('SQLSTATE[HY000]: General error');
+                $previous->errorInfo = ['HY000', 2006, 'MySQL server has gone away'];
+                throw new QueryException('mysql', $sql, [], $previous);
+            }
+        });
+
+        $this->withoutExceptionHandling();
+        $this->expectException(QueryException::class);
+        $this->getJson($this->endpoint(['since' => (string) $this->started->timestamp]));
     }
 
     public function test_missing_outlet_and_unauthenticated_access_keep_existing_errors(): void

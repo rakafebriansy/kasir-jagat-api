@@ -4,9 +4,12 @@ namespace App\Modules\Inventory\Http\Controllers;
 
 use App\Http\Controllers\Controller;
 use App\Modules\Core\Models\Outlet;
+use Illuminate\Database\QueryException;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 use OpenApi\Annotations as OA;
 
 class StockController extends Controller
@@ -14,6 +17,10 @@ class StockController extends Controller
     private const HISTORY_CURSOR_OVERLAP_SECONDS = 300;
 
     private const HISTORY_CURSOR_MAX_DIGITS = 10;
+
+    private const HISTORY_DELTA_INDEX = 'idx_history_outlet_created';
+
+    private const MYSQL_UNKNOWN_KEY_ERROR = 1176;
 
     /**
      * @OA\Get(
@@ -258,10 +265,42 @@ class StockController extends Controller
 
         $since = $this->parseHistoryCursor($request->query('since'));
 
+        $useIndexHint = $since !== null && DB::getDriverName() === 'mysql';
+
+        try {
+            $history = $this->fetchBulkHistory($tenantId, $outletId, $since, $limitPerItem, $useIndexHint);
+        } catch (QueryException $exception) {
+            // The delta index ships in a migration; if the code is deployed before it runs,
+            // fall back to the optimizer's choice instead of failing every delta sync.
+            if (! $useIndexHint || ($exception->errorInfo[1] ?? null) !== self::MYSQL_UNKNOWN_KEY_ERROR) {
+                throw $exception;
+            }
+
+            Log::warning('Stock history delta index is missing; run pending migrations.', [
+                'index' => self::HISTORY_DELTA_INDEX,
+            ]);
+            $history = $this->fetchBulkHistory($tenantId, $outletId, $since, $limitPerItem, false);
+        }
+
+        $grouped = $history->groupBy('item_id')->map(fn ($items) => $items->values());
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Bulk history retrieved.',
+            'data' => $grouped,
+            'meta' => [
+                'mode' => $since === null ? 'full' : 'delta',
+                'next_since' => $nextSince,
+            ],
+        ]);
+    }
+
+    private function fetchBulkHistory(mixed $tenantId, mixed $outletId, ?Carbon $since, int $limitPerItem, bool $useIndexHint): Collection
+    {
         $subquery = DB::table('stock_histories')
             ->when(
-                $since !== null && DB::getDriverName() === 'mysql',
-                fn ($query) => $query->from(DB::raw('`stock_histories` force index (idx_history_outlet_created)'))
+                $useIndexHint,
+                fn ($query) => $query->from(DB::raw('`stock_histories` force index ('.self::HISTORY_DELTA_INDEX.')'))
             )
             ->where('tenant_id', $tenantId)
             ->where('outlet_id', $outletId)
@@ -272,7 +311,7 @@ class StockController extends Controller
                 DB::raw('ROW_NUMBER() OVER (PARTITION BY item_id ORDER BY date DESC, id DESC) as rn'),
             ]);
 
-        $history = DB::query()->fromSub($subquery, 'ranked')
+        return DB::query()->fromSub($subquery, 'ranked')
             ->where('rn', '<=', $limitPerItem)
             ->join('outlets', 'ranked.outlet_id', '=', 'outlets.id')
             ->leftJoin('stock_inbounds', function ($join) {
@@ -300,18 +339,6 @@ class StockController extends Controller
             ->orderBy('ranked.date', 'desc')
             ->orderBy('ranked.id', 'desc')
             ->get();
-
-        $grouped = $history->groupBy('item_id')->map(fn ($items) => $items->values());
-
-        return response()->json([
-            'success' => true,
-            'message' => 'Bulk history retrieved.',
-            'data' => $grouped,
-            'meta' => [
-                'mode' => $since === null ? 'full' : 'delta',
-                'next_since' => $nextSince,
-            ],
-        ]);
     }
 
     private function parseHistoryCursor(mixed $value): ?Carbon
