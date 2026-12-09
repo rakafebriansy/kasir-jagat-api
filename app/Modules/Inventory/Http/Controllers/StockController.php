@@ -5,11 +5,16 @@ namespace App\Modules\Inventory\Http\Controllers;
 use App\Http\Controllers\Controller;
 use App\Modules\Core\Models\Outlet;
 use Illuminate\Http\Request;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use OpenApi\Annotations as OA;
 
 class StockController extends Controller
 {
+    private const HISTORY_CURSOR_OVERLAP_SECONDS = 300;
+
+    private const HISTORY_CURSOR_MAX_DIGITS = 10;
+
     /**
      * @OA\Get(
      *     path="/api/inventory/stocks",
@@ -234,6 +239,7 @@ class StockController extends Controller
      *
      *     @OA\Parameter(name="outlet_id", in="query", required=true, @OA\Schema(type="string", format="uuid")),
      *     @OA\Parameter(name="limit_per_item", in="query", @OA\Schema(type="integer", default=10)),
+     *     @OA\Parameter(name="since", in="query", required=false, @OA\Schema(type="integer")),
      *
      *     @OA\Response(response="200", description="Successful"),
      *     @OA\Response(response="400", description="Invalid input")
@@ -241,6 +247,7 @@ class StockController extends Controller
      */
     public function bulkHistory(Request $request)
     {
+        $nextSince = now()->getTimestamp() - self::HISTORY_CURSOR_OVERLAP_SECONDS;
         $tenantId = auth()->user()->tenant_id;
         $outletId = $request->query('outlet_id');
         $limitPerItem = (int) ($request->query('limit_per_item') ?? 10);
@@ -249,17 +256,23 @@ class StockController extends Controller
             return response()->json(['success' => false, 'message' => 'outlet_id is required'], 400);
         }
 
+        $since = $this->parseHistoryCursor($request->query('since'));
+
         $subquery = DB::table('stock_histories')
+            ->when(
+                $since !== null && DB::getDriverName() === 'mysql',
+                fn ($query) => $query->from(DB::raw('`stock_histories` force index (idx_history_outlet_created)'))
+            )
             ->where('tenant_id', $tenantId)
             ->where('outlet_id', $outletId)
+            ->when($since !== null, fn ($query) => $query->where('created_at', '>=', $since))
             ->select([
                 'id', 'item_id', 'outlet_id', 'date', 'quantity_change',
                 'reference_type', 'reference_id', 'cost_price',
-                DB::raw('ROW_NUMBER() OVER (PARTITION BY item_id ORDER BY date DESC) as rn'),
+                DB::raw('ROW_NUMBER() OVER (PARTITION BY item_id ORDER BY date DESC, id DESC) as rn'),
             ]);
 
-        $history = DB::table(DB::raw("({$subquery->toSql()}) as ranked"))
-            ->mergeBindings($subquery)
+        $history = DB::query()->fromSub($subquery, 'ranked')
             ->where('rn', '<=', $limitPerItem)
             ->join('outlets', 'ranked.outlet_id', '=', 'outlets.id')
             ->leftJoin('stock_inbounds', function ($join) {
@@ -285,6 +298,7 @@ class StockController extends Controller
                 'stock_adjustments.notes as adjustment_notes',
             ])
             ->orderBy('ranked.date', 'desc')
+            ->orderBy('ranked.id', 'desc')
             ->get();
 
         $grouped = $history->groupBy('item_id')->map(fn ($items) => $items->values());
@@ -293,6 +307,19 @@ class StockController extends Controller
             'success' => true,
             'message' => 'Bulk history retrieved.',
             'data' => $grouped,
+            'meta' => [
+                'mode' => $since === null ? 'full' : 'delta',
+                'next_since' => $nextSince,
+            ],
         ]);
+    }
+
+    private function parseHistoryCursor(mixed $value): ?Carbon
+    {
+        if (! is_string($value) || ! ctype_digit($value) || strlen($value) > self::HISTORY_CURSOR_MAX_DIGITS) {
+            return null;
+        }
+
+        return Carbon::createFromTimestamp((int) $value, config('app.timezone'));
     }
 }
