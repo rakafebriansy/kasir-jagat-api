@@ -5,12 +5,12 @@ namespace App\Modules\Backup\Http\Controllers;
 use App\Http\Controllers\Controller;
 use App\Modules\Backup\Models\BackupLog;
 use App\Modules\Backup\Models\BackupSetting;
-use App\Modules\Backup\Services\BackupEngineService;
-use App\Modules\Backup\Services\GoogleDriveService;
-use Exception;
+use App\Modules\Backup\Services\BackupProcessLauncher;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Str;
 
 class BackupController extends Controller
 {
@@ -25,6 +25,7 @@ class BackupController extends Controller
         if ($correctPassword !== '' && is_string($request->password) && hash_equals($correctPassword, $request->password)) {
             $request->session()->regenerate();
             session(['backup_authenticated' => true]);
+
             return redirect()->route('backup.index');
         }
 
@@ -36,7 +37,7 @@ class BackupController extends Controller
      */
     public function index(Request $request)
     {
-        if (!session('backup_authenticated')) {
+        if (! session('backup_authenticated')) {
             return view('Backup::login');
         }
 
@@ -48,14 +49,14 @@ class BackupController extends Controller
                 'backup_day' => 1,
                 'backup_hour' => 2,
                 'backup_minute' => 0,
-                'secret_key' => \Illuminate\Support\Str::random(32)
+                'secret_key' => Str::random(32),
             ]
         );
 
         // Mask credentials for view
-        $setting->has_folder_id = !empty($setting->google_drive_folder_id);
-        $setting->has_service_json = !empty($setting->google_service_account_json);
-        
+        $setting->has_folder_id = ! empty($setting->google_drive_folder_id);
+        $setting->has_service_json = ! empty($setting->google_service_account_json);
+
         // Remove actual values before passing to view
         $setting->google_drive_folder_id = null;
         $setting->google_service_account_json = null;
@@ -70,7 +71,7 @@ class BackupController extends Controller
      */
     public function saveSettings(Request $request)
     {
-        if (!session('backup_authenticated')) {
+        if (! session('backup_authenticated')) {
             return redirect()->route('backup.index');
         }
 
@@ -88,17 +89,18 @@ class BackupController extends Controller
 
         // Custom validation for Telegram credentials when target is drive or both
         if ($request->backup_target === 'drive' || $request->backup_target === 'both') {
-            $hasToken = !empty($setting->telegram_bot_token) || !empty($request->telegram_bot_token);
-            $hasChat = !empty($setting->telegram_chat_id) || !empty($request->telegram_chat_id);
+            $hasToken = ! empty($setting->telegram_bot_token) || ! empty($request->telegram_bot_token);
+            $hasChat = ! empty($setting->telegram_chat_id) || ! empty($request->telegram_chat_id);
 
-            if (!$hasToken || !$hasChat) {
+            if (! $hasToken || ! $hasChat) {
                 $errors = [];
-                if (!$hasToken) {
+                if (! $hasToken) {
                     $errors['telegram_bot_token'] = 'Token Bot Telegram wajib diisi jika memilih target Cloud/Keduanya.';
                 }
-                if (!$hasChat) {
+                if (! $hasChat) {
                     $errors['telegram_chat_id'] = 'Chat ID Telegram wajib diisi jika memilih target Cloud/Keduanya.';
                 }
+
                 return redirect()->back()->withErrors($errors)->withInput();
             }
         }
@@ -108,18 +110,18 @@ class BackupController extends Controller
         $setting->backup_day = $request->backup_frequency === 'daily' ? 1 : ($request->backup_day ?? 1);
         $setting->backup_hour = $request->backup_hour;
         $setting->backup_minute = $request->backup_minute;
-        
-        if ($request->has('telegram_bot_token') && !empty($request->telegram_bot_token)) {
+
+        if ($request->has('telegram_bot_token') && ! empty($request->telegram_bot_token)) {
             $setting->telegram_bot_token = $request->telegram_bot_token;
         }
 
-        if ($request->has('telegram_chat_id') && !empty($request->telegram_chat_id)) {
+        if ($request->has('telegram_chat_id') && ! empty($request->telegram_chat_id)) {
             $setting->telegram_chat_id = $request->telegram_chat_id;
         }
 
         // Generate key if missing
         if (empty($setting->secret_key)) {
-            $setting->secret_key = \Illuminate\Support\Str::random(32);
+            $setting->secret_key = Str::random(32);
         }
 
         $setting->save();
@@ -130,50 +132,52 @@ class BackupController extends Controller
     /**
      * Trigger backup (manually or via cPanel cron webhook)
      */
-    public function runBackup(Request $request)
+    public function runBackup(Request $request, BackupProcessLauncher $launcher)
     {
         $setting = BackupSetting::first();
-        $isWebhook = $request->is('api/*') || $request->has('key');
+        $isWebhook = $request->is('api/*');
 
         if ($isWebhook) {
-            $key = $request->query('key');
+            $key = $request->header('X-Backup-Key');
             $configuredKey = $setting?->secret_key;
 
-            if (empty($configuredKey) || !is_string($key) || !hash_equals($configuredKey, $key)) {
+            if (empty($configuredKey) || ! is_string($key) || ! hash_equals($configuredKey, $key)) {
                 return response()->json([
                     'success' => false,
-                    'message' => 'Kunci rahasia (secret key) tidak valid.'
+                    'message' => 'Kunci rahasia (secret key) tidak valid.',
                 ], 403);
             }
         }
 
         // Prevent overlapping backups
-        if (\Illuminate\Support\Facades\Cache::has('backup_running_status')) {
+        if (Cache::has('backup_running_status')) {
             if ($isWebhook) {
                 return response()->json(['success' => false, 'message' => 'Backup is already running.']);
             }
+
             return redirect()->back()->with('error', 'Proses backup masih berjalan di latar belakang. Harap tunggu.');
         }
 
-        // Run artisan command asynchronously
-        $artisan = base_path('artisan');
-        $command = "php \"{$artisan}\" backup:run";
+        if (! $launcher->isAvailable()) {
+            $message = 'Hosting menonaktifkan fungsi exec, sehingga backup tidak bisa dijalankan dari web. Gunakan cron PHP Artisan di halaman Backup.';
+            if ($isWebhook) {
+                return response()->json(['success' => false, 'message' => $message], 503);
+            }
 
-        if (strtoupper(substr(PHP_OS, 0, 3)) === 'WIN') {
-            pclose(popen("start /B " . $command . " > NUL", "r"));
-        } else {
-            exec($command . " > /dev/null 2>&1 &");
+            return redirect()->back()->with('error', $message);
         }
+
+        $launcher->launch();
 
         if ($isWebhook) {
             return response()->json([
                 'success' => true,
-                'message' => 'Backup process has been started in the background.'
+                'message' => 'Backup process has been started in the background.',
             ]);
         }
 
         return redirect()->back()->with('success', 'Proses pencadangan sedang berjalan di latar belakang! Anda bisa menyegarkan (refresh) halaman ini beberapa saat lagi untuk melihat hasilnya di tabel log bawah.');
-}
+    }
 
     /**
      * Download local backup file
@@ -181,9 +185,9 @@ class BackupController extends Controller
     public function downloadBackup($id)
     {
         $log = BackupLog::findOrFail($id);
-        $filePath = storage_path('app/backups/' . $log->filename);
+        $filePath = storage_path('app/backups/'.$log->filename);
 
-        if (!File::exists($filePath)) {
+        if (! File::exists($filePath)) {
             return redirect()->back()->with('error', 'File backup tidak ditemukan atau sudah dihapus dari server lokal.');
         }
 
@@ -196,7 +200,7 @@ class BackupController extends Controller
     public function deleteBackup($id)
     {
         $log = BackupLog::findOrFail($id);
-        $filePath = storage_path('app/backups/' . $log->filename);
+        $filePath = storage_path('app/backups/'.$log->filename);
 
         if (File::exists($filePath)) {
             File::delete($filePath);

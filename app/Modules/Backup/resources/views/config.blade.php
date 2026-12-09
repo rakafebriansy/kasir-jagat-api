@@ -318,17 +318,17 @@
                     </p>
 
                     <div class="space-y-6">
-                        <!-- Option A: Secure Webhook Curl -->
                         <div class="space-y-2">
                             <div class="flex items-center justify-between">
-                                <span class="text-xs font-bold text-indigo-400">PILIHAN 1: Secure Webhook (Rekomendasi)</span>
-                                <span class="text-[9px] font-semibold text-emerald-400 bg-emerald-950 px-2 py-0.5 rounded-md">Paling Aman</span>
+                                <span class="text-xs font-bold text-indigo-400">PILIHAN 1: PHP Artisan Command (Rekomendasi)</span>
+                                <span class="text-[9px] font-semibold text-emerald-400 bg-emerald-950 px-2 py-0.5 rounded-md">CLI Internal</span>
                             </div>
                             <div class="relative bg-slate-950/90 rounded-2xl p-4 border border-slate-800">
-                                <code id="cron-webhook-code" class="block text-[10.5px] font-mono text-slate-300 break-all leading-normal select-all select-none">
-                                    0 2 * * * curl -s "{{ url('/api/backup/run?key=' . $setting->secret_key) }}" >/dev/null 2>&1
+                                <code id="cron-cli-code" class="block text-[10.5px] font-mono text-slate-300 break-all leading-normal select-all select-none">
+                                    0 2 * * * php {{ base_path('artisan') }} backup:run >/dev/null 2>&1
                                 </code>
-                                <button onclick="copyText('cron-webhook-code')" class="mt-3 flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-900 border border-slate-750 text-slate-400 hover:text-white text-[10px] font-semibold transition cursor-pointer">
+                                <p class="mt-2 text-[10px] text-slate-400">Jika versi PHP default server berbeda, ganti <code>php</code> dengan path PHP situs Anda.</p>
+                                <button onclick="copyText('cron-cli-code')" class="mt-3 flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-900 border border-slate-750 text-slate-400 hover:text-white text-[10px] font-semibold transition cursor-pointer">
                                     <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 5H6a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2v-1M8 5a2 2 0 002 2h2a2 2 0 002-2M8 5a2 2 0 012-2h2a2 2 0 012 2m0 0h2a2 2 0 012 2v3m2 4H10m0 0l3-3m-3 3l3 3"></path>
                                     </svg>
@@ -337,17 +337,16 @@
                             </div>
                         </div>
 
-                        <!-- Option B: PHP Artisan Cron Command -->
                         <div class="space-y-2">
                             <div class="flex items-center justify-between">
-                                <span class="text-xs font-bold text-slate-400">PILIHAN 2: PHP Artisan Command</span>
-                                <span class="text-[9px] font-semibold text-slate-400 bg-slate-850 px-2 py-0.5 rounded-md">CLI Internal</span>
+                                <span class="text-xs font-bold text-slate-400">PILIHAN 2: Secure Webhook</span>
+                                <span class="text-[9px] font-semibold text-slate-400 bg-slate-850 px-2 py-0.5 rounded-md">Penjadwal Eksternal</span>
                             </div>
                             <div class="relative bg-slate-950/90 rounded-2xl p-4 border border-slate-800">
-                                <code id="cron-cli-code" class="block text-[10.5px] font-mono text-slate-300 break-all leading-normal select-all select-none">
-                                    0 2 * * * php {{ base_path('artisan') }} backup:run >/dev/null 2>&1
+                                <code id="cron-webhook-code" class="block text-[10.5px] font-mono text-slate-300 break-all leading-normal select-all select-none">
+                                    0 2 * * * curl -s -H "X-Backup-Key: {{ $setting->secret_key }}" "{{ url('/api/backup/run') }}" >/dev/null 2>&1
                                 </code>
-                                <button onclick="copyText('cron-cli-code')" class="mt-3 flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-900 border border-slate-750 text-slate-400 hover:text-white text-[10px] font-semibold transition cursor-pointer">
+                                <button onclick="copyText('cron-webhook-code')" class="mt-3 flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-900 border border-slate-750 text-slate-400 hover:text-white text-[10px] font-semibold transition cursor-pointer">
                                     <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 5H6a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2v-1M8 5a2 2 0 002 2h2a2 2 0 002-2M8 5a2 2 0 012-2h2a2 2 0 012 2m0 0h2a2 2 0 012 2v3m2 4H10m0 0l3-3m-3 3l3 3"></path>
                                     </svg>
@@ -552,8 +551,8 @@
 
             // Update option 1 (Webhook Curl)
             const webhookCode = document.getElementById('cron-webhook-code');
-            const webhookUrl = `${appUrl}/api/backup/run?key=${secretKey}`;
-            webhookCode.textContent = `${cronSchedule} curl -s "${webhookUrl}" >/dev/null 2>&1`;
+            const webhookUrl = `${appUrl}/api/backup/run`;
+            webhookCode.textContent = `${cronSchedule} curl -s -H "X-Backup-Key: ${secretKey}" "${webhookUrl}" >/dev/null 2>&1`;
 
             // Update option 2 (Artisan CLI)
             const cliCode = document.getElementById('cron-cli-code');
