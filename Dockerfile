@@ -10,6 +10,7 @@ RUN apk add --no-cache \
     freetype-dev \
     libjpeg-turbo-dev \
     mariadb-client \
+    mariadb-connector-c \
     $PHPIZE_DEPS \
     linux-headers \
     && docker-php-ext-configure gd --with-freetype --with-jpeg \

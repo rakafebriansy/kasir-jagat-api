@@ -1,0 +1,13 @@
+.git
+.env
+.env.*
+!.env.example
+!.env.prod.example
+vendor
+node_modules
+storage/logs/*
+!storage/logs/.gitignore
+storage/app/backups
+*.sql
+*.zip
+.graphify
