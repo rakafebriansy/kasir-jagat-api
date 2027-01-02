@@ -2,10 +2,13 @@
 
 namespace Tests\Feature\Backup;
 
+use App\Modules\Backup\Models\BackupLog;
 use App\Modules\Backup\Models\BackupSetting;
 use App\Modules\Backup\Services\BackupProcessLauncher;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\File;
 use Tests\TestCase;
 
 class BackupAuthTest extends TestCase
@@ -229,6 +232,89 @@ class BackupAuthTest extends TestCase
             ->assertOk()
             ->assertSee('X-Backup-Key')
             ->assertDontSee('/api/backup/run?key=');
+    }
+
+    public function test_backup_config_view_hides_telegram_backup_options(): void
+    {
+        BackupSetting::updateOrCreate(
+            ['id' => 'default'],
+            ['secret_key' => 'valid-secret-key-abcdef']
+        );
+
+        $this->withSession(['backup_authenticated' => true])
+            ->get('/backup')
+            ->assertOk()
+            ->assertSee('Local Only')
+            ->assertDontSee('Telegram Bot')
+            ->assertDontSee('telegram_bot_token')
+            ->assertDontSee('telegram_chat_id');
+    }
+
+    public function test_backup_save_settings_only_accepts_local_target(): void
+    {
+        $this->withSession(['backup_authenticated' => true])
+            ->post('/backup/settings', [
+                'backup_target' => 'drive',
+                'backup_frequency' => 'daily',
+                'backup_hour' => 2,
+                'backup_minute' => 0,
+                'telegram_bot_token' => '123:token',
+                'telegram_chat_id' => '-100123',
+            ])
+            ->assertSessionHasErrors('backup_target');
+
+        $this->withSession(['backup_authenticated' => true])
+            ->post('/backup/settings', [
+                'backup_target' => 'both',
+                'backup_frequency' => 'daily',
+                'backup_hour' => 2,
+                'backup_minute' => 0,
+            ])
+            ->assertSessionHasErrors('backup_target');
+
+        $this->withSession(['backup_authenticated' => true])
+            ->post('/backup/settings', [
+                'backup_target' => 'local',
+                'backup_frequency' => 'weekly',
+                'backup_day' => 0,
+                'backup_hour' => 3,
+                'backup_minute' => 0,
+            ])
+            ->assertRedirect()
+            ->assertSessionHas('success');
+
+        $this->assertDatabaseHas('backup_settings', [
+            'id' => 'default',
+            'backup_target' => 'local',
+            'backup_frequency' => 'weekly',
+        ]);
+    }
+
+    public function test_backup_run_command_ignores_legacy_telegram_target(): void
+    {
+        BackupSetting::updateOrCreate(
+            ['id' => 'default'],
+            [
+                'backup_target' => 'drive',
+                'secret_key' => 'valid-secret-key-abcdef',
+            ]
+        );
+
+        $exitCode = $this->artisan('backup:run')->run();
+
+        $log = BackupLog::latest('created_at')->first();
+        $this->assertNotNull($log);
+        $this->assertSame('local', $log->target);
+        $this->assertStringNotContainsString('Telegram', (string) $log->error_message);
+
+        if (DB::getDriverName() === 'mysql') {
+            $this->assertSame(0, $exitCode);
+            $this->assertSame('success', $log->status);
+            $backupPath = storage_path('app/backups/'.$log->filename);
+            if (File::exists($backupPath)) {
+                File::delete($backupPath);
+            }
+        }
     }
 
     public function test_unauthenticated_ajax_request_returns_401(): void

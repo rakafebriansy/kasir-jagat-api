@@ -158,44 +158,17 @@
                         <!-- Target Backup -->
                         <div>
                             <label class="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-3">Tujuan Penyimpanan Backup</label>
-                            <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
-                                
-                                <!-- Local Option -->
-                                <label class="relative flex flex-col p-4 rounded-2xl border-2 cursor-pointer transition-all duration-200 select-none bg-slate-900/50 hover:bg-slate-800/30 {{ $setting->backup_target === 'local' ? 'border-indigo-600 bg-indigo-950/20' : 'border-slate-800' }}" id="label-target-local">
-                                    <input type="radio" name="backup_target" value="local" class="sr-only" {{ $setting->backup_target === 'local' ? 'checked' : '' }} onchange="updateTargetStyle('local')">
+                            <div class="grid grid-cols-1 gap-3">
+                                <label class="relative flex flex-col p-4 rounded-2xl border-2 cursor-pointer transition-all duration-200 select-none border-indigo-600 bg-indigo-950/20" id="label-target-local">
+                                    <input type="radio" name="backup_target" value="local" class="sr-only" checked>
                                     <div class="flex items-center justify-between mb-2">
                                         <span class="text-sm font-bold text-slate-200">Local Only</span>
-                                        <div class="h-4 w-4 rounded-full border flex items-center justify-center {{ $setting->backup_target === 'local' ? 'border-indigo-500 bg-indigo-500' : 'border-slate-600' }}" id="radio-dot-local">
+                                        <div class="h-4 w-4 rounded-full border flex items-center justify-center border-indigo-500 bg-indigo-500" id="radio-dot-local">
                                             <div class="h-1.5 w-1.5 rounded-full bg-white"></div>
                                         </div>
                                     </div>
                                     <span class="text-[10px] text-slate-400 leading-normal">Simpan database .sql di direktori server lokal.</span>
                                 </label>
-                                
-                                <!-- Drive Option -->
-                                <label class="relative flex flex-col p-4 rounded-2xl border-2 cursor-pointer transition-all duration-200 select-none bg-slate-900/50 hover:bg-slate-800/30 {{ $setting->backup_target === 'drive' ? 'border-indigo-600 bg-indigo-950/20' : 'border-slate-800' }}" id="label-target-drive">
-                                    <input type="radio" name="backup_target" value="drive" class="sr-only" {{ $setting->backup_target === 'drive' ? 'checked' : '' }} onchange="updateTargetStyle('drive')">
-                                    <div class="flex items-center justify-between mb-2">
-                                        <span class="text-sm font-bold text-slate-200">Telegram Bot</span>
-                                        <div class="h-4 w-4 rounded-full border flex items-center justify-center {{ $setting->backup_target === 'drive' ? 'border-indigo-500 bg-indigo-500' : 'border-slate-600' }}" id="radio-dot-drive">
-                                            <div class="h-1.5 w-1.5 rounded-full bg-white"></div>
-                                        </div>
-                                    </div>
-                                    <span class="text-[10px] text-slate-400 leading-normal">Kirim langsung ke Telegram & bersihkan lokal.</span>
-                                </label>
-                                
-                                <!-- Both Option -->
-                                <label class="relative flex flex-col p-4 rounded-2xl border-2 cursor-pointer transition-all duration-200 select-none bg-slate-900/50 hover:bg-slate-800/30 {{ $setting->backup_target === 'both' ? 'border-indigo-600 bg-indigo-950/20' : 'border-slate-800' }}" id="label-target-both">
-                                    <input type="radio" name="backup_target" value="both" class="sr-only" {{ $setting->backup_target === 'both' ? 'checked' : '' }} onchange="updateTargetStyle('both')">
-                                    <div class="flex items-center justify-between mb-2">
-                                        <span class="text-sm font-bold text-slate-200">Keduanya (Dual)</span>
-                                        <div class="h-4 w-4 rounded-full border flex items-center justify-center {{ $setting->backup_target === 'both' ? 'border-indigo-500 bg-indigo-500' : 'border-slate-600' }}" id="radio-dot-both">
-                                            <div class="h-1.5 w-1.5 rounded-full bg-white"></div>
-                                        </div>
-                                    </div>
-                                    <span class="text-[10px] text-slate-400 leading-normal">Simpan salinan lokal & upload cadangan ke Telegram Bot.</span>
-                                </label>
-                                
                             </div>
                         </div>
 
@@ -252,42 +225,6 @@
                             <p class="text-[9.5px] text-slate-500 mt-1.5 leading-normal">
                                 Kunci pengaman unik ini melindungi URL webhook backup Anda agar tidak bisa di-trigger oleh pihak lain.
                             </p>
-                        </div>
-
-                        <!-- Telegram Credentials Container (Visible only if Drive or Both selected) -->
-                        <div id="drive-configs-container" class="space-y-4 pt-4 border-t border-slate-850 {{ $setting->backup_target === 'local' ? 'hidden' : '' }}">
-                            
-                            <div>
-                                <label class="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-2 flex justify-between">
-                                    Token Bot Telegram
-                                    @if($setting->has_bot_token)
-                                        <span class="text-[10px] text-emerald-400 font-bold bg-emerald-900/30 px-2 py-0.5 rounded">Telah Dikonfigurasi</span>
-                                    @endif
-                                </label>
-                                <input type="text" name="telegram_bot_token" placeholder="{{ $setting->has_bot_token ? 'Telah tersimpan. Isi baru untuk mengubah...' : 'Contoh: 123456789:ABCdefGHIjklMNOpqrsTUVwxyz' }}" value="" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-4 py-3 text-sm text-slate-200 placeholder-slate-650 focus:outline-none focus:border-indigo-500 transition duration-200">
-                                @error('telegram_bot_token')
-                                    <p class="text-xs text-rose-500 mt-1.5 font-medium">{{ $message }}</p>
-                                @enderror
-                                <p class="text-[10px] text-slate-500 mt-1.5 leading-normal">
-                                    Isi dengan Token Bot Telegram Anda yang didapatkan dari @BotFather. Biarkan kosong jika tidak ingin mengubah konfigurasi saat ini.
-                                </p>
-                            </div>
-
-                            <div>
-                                <label class="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-2 flex justify-between">
-                                    Chat ID Telegram
-                                    @if($setting->has_chat_id)
-                                        <span class="text-[10px] text-emerald-400 font-bold bg-emerald-900/30 px-2 py-0.5 rounded">Telah Dikonfigurasi</span>
-                                    @endif
-                                </label>
-                                <input type="text" name="telegram_chat_id" placeholder="{{ $setting->has_chat_id ? 'Telah tersimpan. Isi baru untuk mengubah...' : 'Contoh: -1001234567890' }}" value="" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-4 py-3 text-sm text-slate-200 placeholder-slate-650 focus:outline-none focus:border-indigo-500 transition duration-200">
-                                @error('telegram_chat_id')
-                                    <p class="text-xs text-rose-500 mt-1.5 font-medium">{{ $message }}</p>
-                                @enderror
-                                <p class="text-[10px] text-slate-500 mt-1.5 leading-normal">
-                                    Masukkan Chat ID tujuan pengiriman file backup (bisa grup, channel, atau ID pengguna pribadi). Tambahkan tanda minus (-) di depan jika berupa ID Grup/Channel. Biarkan kosong jika tidak ingin mengubah konfigurasi saat ini.
-                                </p>
-                            </div>
                         </div>
 
                         <!-- Save Action Button -->
@@ -467,38 +404,6 @@
         const secretKey = "{{ $setting->secret_key }}";
         const appUrl = "{{ url('/') }}";
         const artisanPath = "{{ base_path('artisan') }}";
-
-        function updateTargetStyle(target) {
-            // Reset active classes
-            ['local', 'drive', 'both'].forEach(t => {
-                const label = document.getElementById('label-target-' + t);
-                const dot = document.getElementById('radio-dot-' + t);
-                
-                label.classList.remove('border-indigo-600', 'bg-indigo-950/20');
-                label.classList.add('border-slate-800');
-                
-                dot.classList.remove('border-indigo-500', 'bg-indigo-500');
-                dot.classList.add('border-slate-600');
-            });
-
-            // Set active
-            const activeLabel = document.getElementById('label-target-' + target);
-            const activeDot = document.getElementById('radio-dot-' + target);
-            
-            activeLabel.classList.remove('border-slate-800');
-            activeLabel.classList.add('border-indigo-600', 'bg-indigo-950/20');
-            
-            activeDot.classList.remove('border-slate-600');
-            activeDot.classList.add('border-indigo-500', 'bg-indigo-500');
-
-            // Hide/Show Google Drive options
-            const driveContainer = document.getElementById('drive-configs-container');
-            if (target === 'local') {
-                driveContainer.classList.add('hidden');
-            } else {
-                driveContainer.classList.remove('hidden');
-            }
-        }
 
         const currentSettingDay = {{ $setting->backup_day ?? 1 }};
 

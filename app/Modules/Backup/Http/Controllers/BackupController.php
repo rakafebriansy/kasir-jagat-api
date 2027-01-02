@@ -76,48 +76,20 @@ class BackupController extends Controller
         }
 
         $request->validate([
-            'backup_target' => 'required|in:local,drive,both',
+            'backup_target' => 'required|in:local',
             'backup_frequency' => 'required|in:daily,weekly,monthly',
             'backup_day' => 'nullable|integer|min:0|max:31',
             'backup_hour' => 'required|integer|min:0|max:23',
             'backup_minute' => 'required|integer|min:0|max:59',
-            'telegram_bot_token' => 'nullable|string',
-            'telegram_chat_id' => 'nullable|string',
         ]);
 
         $setting = BackupSetting::firstOrNew(['id' => 'default']);
-
-        // Custom validation for Telegram credentials when target is drive or both
-        if ($request->backup_target === 'drive' || $request->backup_target === 'both') {
-            $hasToken = ! empty($setting->telegram_bot_token) || ! empty($request->telegram_bot_token);
-            $hasChat = ! empty($setting->telegram_chat_id) || ! empty($request->telegram_chat_id);
-
-            if (! $hasToken || ! $hasChat) {
-                $errors = [];
-                if (! $hasToken) {
-                    $errors['telegram_bot_token'] = 'Token Bot Telegram wajib diisi jika memilih target Cloud/Keduanya.';
-                }
-                if (! $hasChat) {
-                    $errors['telegram_chat_id'] = 'Chat ID Telegram wajib diisi jika memilih target Cloud/Keduanya.';
-                }
-
-                return redirect()->back()->withErrors($errors)->withInput();
-            }
-        }
 
         $setting->backup_target = $request->backup_target;
         $setting->backup_frequency = $request->backup_frequency;
         $setting->backup_day = $request->backup_frequency === 'daily' ? 1 : ($request->backup_day ?? 1);
         $setting->backup_hour = $request->backup_hour;
         $setting->backup_minute = $request->backup_minute;
-
-        if ($request->has('telegram_bot_token') && ! empty($request->telegram_bot_token)) {
-            $setting->telegram_bot_token = $request->telegram_bot_token;
-        }
-
-        if ($request->has('telegram_chat_id') && ! empty($request->telegram_chat_id)) {
-            $setting->telegram_chat_id = $request->telegram_chat_id;
-        }
 
         // Generate key if missing
         if (empty($setting->secret_key)) {
